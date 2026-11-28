@@ -163,7 +163,7 @@ Do:
   - screenshots of the corners.
   - Port the script's earlier `surface_wire[facing=...]` lines to face properties.
 Done when: `nix develop -c ./gradlew test` and `! grep -q BlockStateProperties.FACING src/main/java/com/aerostone/SurfaceWireBlock.java` and `test ! -e src/main/resources/assets/aerostone/models/block/surface_wire_wall.json` and `scripts/inworld-solid-wires.sh`
-Status: todo
+Status: done
 
 ## Step 9: Cut sides stored per wire cell
 Files: src/main/java/com/aerostone/WireBlockEntity.java (new), src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/WirePipeBlock.java, src/main/java/com/aerostone/SurfaceWireBlock.java, scripts/inworld-solid-wires.sh

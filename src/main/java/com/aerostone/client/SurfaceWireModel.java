@@ -4,8 +4,10 @@ import com.aerostone.SurfaceWireBlock;
 import com.aerostone.SurfaceWireBlock.Side;
 import com.mojang.math.Transformation;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -22,6 +24,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.SimpleModelState;
@@ -39,8 +42,8 @@ public record SurfaceWireModel(String wire, String pipe) implements IUnbakedGeom
     public static final IGeometryLoader<SurfaceWireModel> LOADER = (json, ctx) ->
             new SurfaceWireModel(GsonHelper.getAsString(json, "wire"), GsonHelper.getAsString(json, "pipe"));
 
-    private static final String[] WIRE_PARTS = {"dot", "arm", "cap", "reach", "wall"};
-    private static final ModelProperty<Map<Direction, Side>> SIDES = new ModelProperty<>();
+    private static final String[] WIRE_PARTS = {"dot", "arm", "cap", "reach", "inner"};
+    private static final ModelProperty<Map<Direction, Map<Direction, Side>>> SIDES = new ModelProperty<>();
 
     private static ResourceLocation part(String prefix, String name) {
         return ResourceLocation.parse(prefix + name);
@@ -115,6 +118,10 @@ public record SurfaceWireModel(String wire, String pipe) implements IUnbakedGeom
             return ModelData.of(SIDES, ((SurfaceWireBlock) state.getBlock()).sides(state, level, pos));
         }
 
+        private void addPipe(List<BakedQuad> out, Set<Direction> drawn, Direction d) {
+            if (drawn.add(d)) out.addAll(get("pipe", d.getAxis() == Direction.Axis.Y ? Direction.NORTH : Direction.UP, d));
+        }
+
         private List<BakedQuad> get(String part, Direction up, Direction north) {
             return quads.get(part)[up.ordinal()][north.ordinal()];
         }
@@ -123,43 +130,38 @@ public record SurfaceWireModel(String wire, String pipe) implements IUnbakedGeom
         public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data,
                 RenderType type) {
             if (side != null || state == null) return List.of();
-            Direction f = state.getValue(SurfaceWireBlock.FACING);
-            Direction s = f.getAxis() == Direction.Axis.Y ? Direction.NORTH : Direction.UP;
-            List<BakedQuad> out = new ArrayList<>(get("dot", f, s));
-            Map<Direction, Side> sides = data.get(SIDES);
-            if (sides == null) return out;
-            boolean piped = false;
-            for (Map.Entry<Direction, Side> e : sides.entrySet()) {
-                Direction d = e.getKey();
-                switch (e.getValue()) {
-                    case WIRE -> out.addAll(get("arm", f, d));
-                    case OUTER -> {
-                        out.addAll(get("arm", f, d));
-                        if (f.ordinal() < d.ordinal()) out.addAll(get("cap", f, d));
-                    }
-                    case DROP -> {
-                        out.addAll(get("arm", f, d));
-                        out.addAll(get("cap", f, d));
-                    }
-                    case INNER, CLIMB -> {
-                        out.addAll(get("arm", f, d));
-                        out.addAll(get("wall", f, d));
-                    }
-                    case CONNECTOR -> {
-                        out.addAll(get("arm", f, d));
-                        out.addAll(get("reach", f, d));
-                    }
-                    case PIPE -> {
-                        out.addAll(d == f ? get("pipe", s, f) : get("pipe", f, d));
-                        if (!piped) {
-                            piped = true;
-                            out.addAll(core);
-                            out.addAll(get("pipe", s, f.getOpposite()));
+            Map<Direction, Map<Direction, Side>> all = data.get(SIDES);
+            List<BakedQuad> out = new ArrayList<>();
+            // the arms and stubs of the cell's pipes, each drawn once however many faces want it
+            Set<Direction> piped = EnumSet.noneOf(Direction.class);
+            for (Direction wall : Direction.values()) {
+                if (!state.getValue(PipeBlock.PROPERTY_BY_DIRECTION.get(wall))) continue;
+                Direction f = wall.getOpposite();
+                Direction s = f.getAxis() == Direction.Axis.Y ? Direction.NORTH : Direction.UP;
+                out.addAll(get("dot", f, s));
+                for (Map.Entry<Direction, Side> e : (all == null ? Map.<Direction, Side>of() : all.getOrDefault(f, Map.of())).entrySet()) {
+                    Direction d = e.getKey();
+                    switch (e.getValue()) {
+                        case WIRE -> out.addAll(get("arm", f, d));
+                        case OUTER -> {
+                            out.addAll(get("arm", f, d));
+                            if (f.ordinal() < d.ordinal()) out.addAll(get("cap", f, d));
                         }
+                        // the two wires of an inside corner share the cell edge: one draws the full arm, the other the arm cut short
+                        case INNER -> out.addAll(get(f.ordinal() < d.getOpposite().ordinal() ? "arm" : "inner", f, d));
+                        case CONNECTOR -> {
+                            out.addAll(get("arm", f, d));
+                            out.addAll(get("reach", f, d));
+                        }
+                        case PIPE -> {
+                            addPipe(out, piped, d);
+                            addPipe(out, piped, wall);
+                        }
+                        default -> { }
                     }
-                    default -> { }
                 }
             }
+            if (!piped.isEmpty()) out.addAll(core);
             return out;
         }
     }

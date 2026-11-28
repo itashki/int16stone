@@ -32,9 +32,9 @@ public class WirePipeBlock extends PipeBlock {
     public WirePipeBlock(boolean multi, Properties properties) {
         super(0.1875f, properties);
         this.multi = multi;
-        // any() starts every boolean at true, so each arm is cleared; trySetValue because a surface wire has no arm properties
+        // any() starts every boolean at true, so each arm is cleared
         BlockState state = stateDefinition.any().setValue(COLOR, WireCoilItem.DEFAULT_COLOR);
-        for (var arm : PROPERTY_BY_DIRECTION.values()) state = state.trySetValue(arm, false);
+        for (var arm : PROPERTY_BY_DIRECTION.values()) state = state.setValue(arm, false);
         registerDefaultState(state);
     }
 

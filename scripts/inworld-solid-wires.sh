@@ -8,6 +8,7 @@ nix develop -c timeout 540 ./gradlew runClient > build/runclient.out 2>&1 &
 G=$!
 $B --wait-ready 300 "delete world aerostone-solid-wires" > /dev/null 2>&1
 $B --timeout 60 "help" > build/blockpilot-help.txt 2>&1
+for c in use place equip; do $B --timeout 60 "help $c" > build/blockpilot-help-$c.txt 2>&1; done
 
 # A dispatcher on an emitter, wired by a multi pipe to a receiver.
 SCRIPT=$(cat <<'S'
@@ -63,7 +64,7 @@ server setblock 1 -63 20 aerostone:wire_pipe[color=blue]
 wait 5t
 server execute if block 0 -63 20 aerostone:wire_pipe[east=false,west=false]
 server setblock 20 -64 30 stone
-server setblock 20 -63 30 aerostone:multi_surface_wire[facing=up]
+server setblock 20 -63 30 aerostone:multi_surface_wire[down=true]
 server setblock 20 -61 30 aerostone:signal_emitter
 server data merge block 20 -61 30 {signal:150}
 server setblock 20 -62 30 aerostone:dispatcher_connector[facing=down]
@@ -97,8 +98,54 @@ camera at 44,-60,54 look 40,-63,50
 wait 20t
 screenshot
 camera reset
+server fill 51 -60 60 51 -58 60 stone
+server setblock 47 -61 60 aerostone:signal_emitter
+server data merge block 47 -61 60 {signal:120}
+server setblock 47 -60 60 aerostone:dispatcher_connector[facing=up]
+server fill 48 -60 60 49 -60 60 aerostone:surface_wire[down=true]
+server setblock 50 -60 60 aerostone:surface_wire[down=true,east=true]
+server setblock 50 -59 60 aerostone:surface_wire[down=false,east=true]
+server setblock 50 -58 60 aerostone:receiver_connector[facing=west]
+server fill 53 -60 20 55 -60 20 stone
+server setblock 49 -61 20 aerostone:signal_emitter
+server data merge block 49 -61 20 {signal:77}
+server setblock 49 -60 20 aerostone:dispatcher_connector[facing=up]
+server fill 50 -60 20 51 -60 20 aerostone:surface_wire[down=true]
+server setblock 52 -60 20 aerostone:surface_wire[down=true,east=true]
+server fill 53 -59 20 54 -59 20 aerostone:surface_wire[down=true]
+server setblock 55 -59 20 aerostone:receiver_connector[facing=up]
+wait 60t
+server execute if block 50 -60 60 aerostone:surface_wire[down=true,east=true]
+server execute if data block 50 -58 60 {signal:120}
+server execute if data block 55 -59 20 {signal:77}
+camera at 47,-57,63 look 50,-59,60
+wait 20t
+screenshot
+camera at 50,-57,17 look 53,-59,20
+wait 20t
+screenshot
+camera reset
+server setblock 51 -60 60 air
+wait 10t
+server execute if block 50 -60 60 aerostone:surface_wire[down=true,east=false]
+server execute if entity @e[type=item,x=50,y=-60,z=60,distance=..4]
+server execute unless entity @e[type=item,x=50,y=-60,z=60,distance=..4,nbt={Item:{count:2}}]
+server setblock 52 -60 20 air destroy
+server execute if entity @e[type=item,x=52,y=-60,z=20,distance=..4,nbt={Item:{count:2}}]
+server fill 41 -60 25 41 -60 30 stone
+server setblock 40 -60 25 aerostone:surface_wire[color=red]
+server setblock 40 -60 30 aerostone:surface_wire[color=blue]
+server tp @p 38 -60 27
+server give @p aerostone:surface_wire[minecraft:block_state={color:red}] 2
+?select aerostone:surface_wire
+?use 40,-60,30 at 0.5,0.05,0.5
+?use 40,-60,25 at 0.5,0.05,0.5
+wait 10t
+server execute if block 40 -60 30 aerostone:surface_wire[color=blue,east=false]
+server execute if block 40 -60 25 aerostone:surface_wire[color=red,down=true,east=true]
 S
 )
+# Step 8: several faces in one cell. Signal runs round an inside corner (floor and wall in cell 50 -60 60, then up the wall to a receiver) and up a step (wall wire plus outside corner), a lost face drops one item. (the last cases of SCRIPT2); a held red wire item joins a red cell but not a blue one
 # Step 6 (last SCRIPT2 case): connectors on the top, side and underside of a pipe show a foot.
 # Step 4 (last cases of SCRIPT2): a floor wire carries a dispatcher hanging in front of it to floor and wall receivers.
 SCRIPT="$SCRIPT;$(printf '%s' "$SCRIPT2" | tr '\n' ';')"

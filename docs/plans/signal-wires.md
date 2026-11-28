@@ -206,7 +206,7 @@ Do:
   - Lang: `"block.aerostone.signal_transmitter": "Signal Transmitter"` and `"message.aerostone.signal": "Signal: %s"`.
   - Loot table: same as Step 2.
 Done when: `nix develop -c ./gradlew test` and `python3 -c 'import json,glob; [json.load(open(f)) for f in glob.glob("src/main/resources/**/*.json", recursive=True)]'` and `grep -q clickMenuButton src/main/java/com/aerostone/SignalMenu.java` and `grep -q 'MenuScreens.register' src/main/java/com/aerostone/client/AerostoneClient.java` and `test -f src/main/resources/data/aerostone/loot_table/blocks/signal_transmitter.json` and `test -f src/main/resources/assets/aerostone/models/item/signal_transmitter.json`
-Status: todo
+Status: done
 
 ## Step 6: Signal receiver
 Files: src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/SignalReceiverBlock.java, src/main/resources/assets/aerostone/blockstates/signal_receiver.json, src/main/resources/assets/aerostone/models/item/signal_receiver.json, src/main/resources/assets/aerostone/lang/en_us.json, src/main/resources/data/aerostone/loot_table/blocks/signal_receiver.json

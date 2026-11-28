@@ -3,6 +3,8 @@ package com.aerostone;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -42,16 +44,30 @@ public final class Aerostone {
             BLOCK_ENTITIES.register("connector",
                     () -> BlockEntityType.Builder.of(ConnectorBlockEntity::new, CONNECTOR.get()).build(null));
 
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
+
+    public static final RegistryObject<SignalTransmitterBlock> SIGNAL_TRANSMITTER = BLOCKS.register("signal_transmitter",
+            () -> new SignalTransmitterBlock(BlockBehaviour.Properties.of().strength(1.5f)));
+    public static final RegistryObject<Item> SIGNAL_TRANSMITTER_ITEM = ITEMS.register("signal_transmitter",
+            () -> new BlockItem(SIGNAL_TRANSMITTER.get(), new Item.Properties()));
+    public static final RegistryObject<BlockEntityType<SignalTransmitterBlockEntity>> SIGNAL_TRANSMITTER_BE =
+            BLOCK_ENTITIES.register("signal_transmitter", () -> BlockEntityType.Builder
+                    .of(SignalTransmitterBlockEntity::new, SIGNAL_TRANSMITTER.get()).build(null));
+    public static final RegistryObject<MenuType<SignalMenu>> SIGNAL_MENU = MENUS.register("signal",
+            () -> new MenuType<>(SignalMenu::new, FeatureFlags.DEFAULT_FLAGS));
+
     public Aerostone(FMLJavaModLoadingContext context) {
         IEventBus bus = context.getModEventBus();
         BLOCKS.register(bus);
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);
         COMPONENTS.register(bus);
+        MENUS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
                 event.accept(CONNECTOR_ITEM);
                 event.accept(WIRE_COIL);
+                event.accept(SIGNAL_TRANSMITTER_ITEM);
             }
         });
     }

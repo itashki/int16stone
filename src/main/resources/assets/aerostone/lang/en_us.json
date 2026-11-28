@@ -5,5 +5,7 @@
   "message.aerostone.wire.connected": "Wire connected",
   "message.aerostone.wire.cancelled": "Wire cancelled",
   "message.aerostone.wire.too_far": "Too far: wires reach 16 blocks",
-  "message.aerostone.wire.invalid": "Can't connect these"
+  "message.aerostone.wire.invalid": "Can't connect these",
+  "block.aerostone.signal_transmitter": "Signal Transmitter",
+  "message.aerostone.signal": "Signal: %s"
 }

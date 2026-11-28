@@ -47,6 +47,8 @@ public final class Aerostone {
                     .networkSynchronized(GlobalPos.STREAM_CODEC).build());
     public static final DeferredHolder<Item, Item> WIRE_COIL = ITEMS.register("wire_coil",
             () -> new WireCoilItem(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> WIRE_CUTTER = ITEMS.register("wire_cutter",
+            () -> new WireCutterItem(new Item.Properties().stacksTo(1)));
 
     public static final DeferredHolder<Block, ConnectorBlock> DISPATCHER_CONNECTOR = BLOCKS.register("dispatcher_connector",
             () -> new ConnectorBlock(ConnectorType.DISPATCHER, BlockBehaviour.Properties.of().strength(0.5f).noOcclusion()));
@@ -108,6 +110,7 @@ public final class Aerostone {
                 event.accept(RELAY_CONNECTOR_ITEM.get());
                 event.accept(RECEIVER_CONNECTOR_ITEM.get());
                 event.accept(WIRE_COIL.get());
+                event.accept(WIRE_CUTTER.get());
                 event.accept(SIGNAL_EMITTER_ITEM.get());
                 event.accept(SIGNAL_READER_RELAY_ITEM.get());
                 event.accept(SIGNAL_RELAY_ITEM.get());

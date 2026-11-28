@@ -1,10 +1,7 @@
 package com.aerostone;
 
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.Containers;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -101,15 +98,7 @@ public class ConnectorBlock extends Block implements EntityBlock {
         // !moved: a mod moving this block, e.g. Sable assembling a sub-level, carries the block entity and its wires along
         if (!level.isClientSide && !moved && !state.is(newState.getBlock())
                 && level.getBlockEntity(pos) instanceof ConnectorBlockEntity be) {
-            for (UUID other : be.links()) {
-                ConnectorBlockEntity o = ConnectorBlockEntity.find(level, other);
-                if (o != null) o.unlink(be.uuid());
-            }
-            // shortcut: a far end that is not loaded keeps a dead link and drops one extra coil if broken later; rare with 16-block wires
-            if (!be.links().isEmpty()) {
-                Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(),
-                        new ItemStack(Aerostone.WIRE_COIL.get(), be.links().size()));
-            }
+            be.cutWires();
         }
         super.onRemove(state, level, pos, newState, moved);
     }

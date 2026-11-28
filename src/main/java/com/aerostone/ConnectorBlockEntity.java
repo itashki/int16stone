@@ -116,6 +116,20 @@ public class ConnectorBlockEntity extends BlockEntity {
         }
     }
 
+    /** Cuts every wire on this connector and drops one coil per wire. */
+    public void cutWires() {
+        if (links.isEmpty()) return;
+        for (UUID other : links) {
+            ConnectorBlockEntity o = find(level, other);
+            if (o != null) o.unlink(uuid);
+        }
+        // shortcut: a far end that is not loaded keeps a dead link and drops one extra coil if broken later; rare with 16-block wires
+        Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
+                new ItemStack(Aerostone.WIRE_COIL.get(), links.size()));
+        links.clear();
+        changed();
+    }
+
     private BlockPos base() {
         return worldPosition.relative(getBlockState().getValue(ConnectorBlock.FACING).getOpposite());
     }

@@ -47,7 +47,7 @@ public class WireCoilItem extends Item {
                 || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity b)
                 || a.links().contains(b.uuid())
                 // both ends must accept the wire
-                || !a.accepts(b) || !b.accepts(a)) {
+                || !a.accepts(b, false) || !b.accepts(a, false)) {
             say(player, "invalid");
         } else {
             a.link(b.uuid());

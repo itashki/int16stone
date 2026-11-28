@@ -4,7 +4,6 @@ import dev.ryanhcode.sable.companion.SableCompanion;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -48,11 +47,8 @@ public class ConnectorBlockEntity extends BlockEntity {
     }
 
     /** Whether this end takes a new wire to {@code other}; a wire needs both ends to accept it. */
-    public boolean accepts(ConnectorBlockEntity other) {
-        // shortcut: a dispatcher whose chunk is not loaded isn't counted, so a relay could take a second one; rare with 16-block wires
-        int dispatchers = (int) links.stream().map(id -> find(level, id))
-                .filter(o -> o != null && o.type() == ConnectorType.DISPATCHER).count();
-        return type().accepts(other.type(), links.size(), dispatchers);
+    public boolean accepts(ConnectorBlockEntity other, boolean multi) {
+        return type().accepts(other.type(), links.size(), multi);
     }
 
     public Set<UUID> links() {
@@ -107,7 +103,7 @@ public class ConnectorBlockEntity extends BlockEntity {
             }
         }
         // shortcut: every connector searches its whole network every tick; share one search per network if big builds lag
-        int s = SignalNetwork.maxSignal(this, ConnectorBlockEntity::reach, ConnectorBlockEntity::source);
+        int s = SignalNetwork.maxSignal(worldPosition, p -> wires(level, p), p -> source(level, p));
         if (s != signal) {
             signal = s;
             changed();
@@ -134,22 +130,29 @@ public class ConnectorBlockEntity extends BlockEntity {
         return worldPosition.relative(getBlockState().getValue(ConnectorBlock.FACING).getOpposite());
     }
 
-    private int source() {
-        BlockPos base = base();
-        return type() == ConnectorType.DISPATCHER && level.isLoaded(base)
+    private static int source(Level level, BlockPos pos) {
+        if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity be)) return 0;
+        BlockPos base = be.base();
+        return be.type() == ConnectorType.DISPATCHER && level.isLoaded(base)
                 && level.getBlockEntity(base) instanceof SignalEmitterBlockEntity e ? e.signal() : 0;
     }
 
     // shortcut: unloaded parts of a network are skipped, fine while wires are short
-    private List<ConnectorBlockEntity> reach() {
-        List<ConnectorBlockEntity> out = new ArrayList<>(
-                links.stream().map(id -> find(level, id)).filter(Objects::nonNull).toList());
-        BlockPos base = base();
+    private static List<SignalNetwork.Wire<BlockPos>> wires(Level level, BlockPos pos) {
+        List<SignalNetwork.Wire<BlockPos>> out = new ArrayList<>();
+        if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity be)) return out;
+        for (UUID id : be.links) {
+            ConnectorBlockEntity far = find(level, id);
+            if (far != null) out.add(new SignalNetwork.Wire<>(far.getBlockPos(), 0));
+        }
+        BlockPos base = be.base();
         // the relay hop goes one way; those receivers don't reach back
-        if (type() == ConnectorType.DISPATCHER && level.isLoaded(base)
+        if (be.type() == ConnectorType.DISPATCHER && level.isLoaded(base)
                 && (level.getBlockState(base).is(Aerostone.SIGNAL_RELAY.get())
                         || level.getBlockState(base).is(Aerostone.SIGNAL_READER_RELAY.get()))) {
-            out.addAll(receiversOn(level, base));
+            for (ConnectorBlockEntity r : receiversOn(level, base)) {
+                out.add(new SignalNetwork.Wire<>(r.getBlockPos(), SignalNetwork.ANY));
+            }
         }
         return out;
     }

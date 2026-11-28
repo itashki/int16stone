@@ -1,30 +1,122 @@
 {
-  "variants": {
-    "facing=down": {
-      "model": "aerostone:block/big_wire_connector",
-      "x": 180
+  "multipart": [
+    {
+      "when": {
+        "facing": "down"
+      },
+      "apply": {
+        "model": "aerostone:block/big_wire_connector",
+        "x": 180
+      }
     },
-    "facing=east": {
-      "model": "aerostone:block/big_wire_connector",
-      "x": 90,
-      "y": 90
+    {
+      "when": {
+        "facing": "down",
+        "on_pipe": "true"
+      },
+      "apply": {
+        "model": "aerostone:block/connector_foot",
+        "x": 180
+      }
     },
-    "facing=north": {
-      "model": "aerostone:block/big_wire_connector",
-      "x": 90
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "aerostone:block/big_wire_connector",
+        "x": 90,
+        "y": 90
+      }
     },
-    "facing=south": {
-      "model": "aerostone:block/big_wire_connector",
-      "x": 90,
-      "y": 180
+    {
+      "when": {
+        "facing": "east",
+        "on_pipe": "true"
+      },
+      "apply": {
+        "model": "aerostone:block/connector_foot",
+        "x": 90,
+        "y": 90
+      }
     },
-    "facing=up": {
-      "model": "aerostone:block/big_wire_connector"
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "aerostone:block/big_wire_connector",
+        "x": 90
+      }
     },
-    "facing=west": {
-      "model": "aerostone:block/big_wire_connector",
-      "x": 90,
-      "y": 270
+    {
+      "when": {
+        "facing": "north",
+        "on_pipe": "true"
+      },
+      "apply": {
+        "model": "aerostone:block/connector_foot",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "aerostone:block/big_wire_connector",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "on_pipe": "true"
+      },
+      "apply": {
+        "model": "aerostone:block/connector_foot",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "up"
+      },
+      "apply": {
+        "model": "aerostone:block/big_wire_connector"
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "on_pipe": "true"
+      },
+      "apply": {
+        "model": "aerostone:block/connector_foot"
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "aerostone:block/big_wire_connector",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "on_pipe": "true"
+      },
+      "apply": {
+        "model": "aerostone:block/connector_foot",
+        "x": 90,
+        "y": 270
+      }
     }
-  }
+  ]
 }

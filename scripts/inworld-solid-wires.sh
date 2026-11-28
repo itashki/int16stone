@@ -85,8 +85,21 @@ server execute if data block 32 -62 40 {signal:90}
 server setblock 32 -63 40 air
 wait 5t
 server execute if block 32 -62 40 air
+server setblock 40 -63 50 aerostone:wire_pipe
+server setblock 40 -62 50 aerostone:relay_connector[facing=up]
+server setblock 41 -63 50 aerostone:relay_connector[facing=east]
+server setblock 40 -64 50 aerostone:relay_connector[facing=down]
+wait 5t
+server execute if block 40 -62 50 aerostone:relay_connector[on_pipe=true]
+server execute if block 41 -63 50 aerostone:relay_connector[on_pipe=true]
+server execute if block 40 -64 50 aerostone:relay_connector[on_pipe=true]
+camera at 44,-60,54 look 40,-63,50
+wait 20t
+screenshot
+camera reset
 S
 )
+# Step 6 (last SCRIPT2 case): connectors on the top, side and underside of a pipe show a foot.
 # Step 4 (last cases of SCRIPT2): a floor wire carries a dispatcher hanging in front of it to floor and wall receivers.
 SCRIPT="$SCRIPT;$(printf '%s' "$SCRIPT2" | tr '\n' ';')"
 $B --timeout 300 "$(printf '%s' "$SCRIPT" | tr '\n' ';')" > build/inworld.out 2>&1

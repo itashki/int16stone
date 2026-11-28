@@ -117,7 +117,7 @@ Do:
 - The four connector blockstates become multipart: the existing model per `facing` with the same rotations, plus the foot when `on_pipe=true`, rotated alike.
 - Script: screenshots of connectors standing on the top, side and underside of a pipe.
 Done when: `test -f src/main/resources/assets/aerostone/models/block/connector_foot.json` and `grep -q on_pipe src/main/resources/assets/aerostone/blockstates/relay_connector.json` and `nix develop -c ./gradlew test` and `scripts/inworld-solid-wires.sh`
-Status: todo
+Status: done
 
 ## Step 7: Inside-corner model part
 Files: src/main/resources/assets/aerostone/models/block/surface_wire_inner.json (new), src/main/resources/assets/aerostone/models/block/multi_surface_wire_inner.json (new), art/surface_wire.bbmodel

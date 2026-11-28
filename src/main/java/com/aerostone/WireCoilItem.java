@@ -26,7 +26,7 @@ public class WireCoilItem extends Item {
     public InteractionResult useOn(UseOnContext ctx) {
         Level level = ctx.getLevel();
         BlockPos pos = ctx.getClickedPos();
-        if (!level.getBlockState(pos).is(Aerostone.CONNECTOR.get())) return InteractionResult.PASS;
+        if (!(level.getBlockState(pos).getBlock() instanceof ConnectorBlock)) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
 
         Player player = ctx.getPlayer();
@@ -45,7 +45,9 @@ public class WireCoilItem extends Item {
             say(player, "too_far");
         } else if (!(level.getBlockEntity(start.pos()) instanceof ConnectorBlockEntity a)
                 || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity b)
-                || a.links().contains(b.uuid())) {
+                || a.links().contains(b.uuid())
+                // both ends must accept the wire
+                || !a.accepts(b) || !b.accepts(a)) {
             say(player, "invalid");
         } else {
             a.link(b.uuid());

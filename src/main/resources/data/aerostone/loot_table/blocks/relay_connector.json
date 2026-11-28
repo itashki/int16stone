@@ -11,11 +11,11 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "aerostone:connector"
+          "name": "aerostone:relay_connector"
         }
       ],
       "rolls": 1.0
     }
   ],
-  "random_sequence": "aerostone:blocks/connector"
+  "random_sequence": "aerostone:blocks/relay_connector"
 }

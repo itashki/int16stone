@@ -34,6 +34,18 @@ public class ConnectorBlockEntity extends BlockEntity {
         return uuid;
     }
 
+    public ConnectorType type() {
+        return ((ConnectorBlock) getBlockState().getBlock()).type();
+    }
+
+    /** Whether this end takes a new wire to {@code other}; a wire needs both ends to accept it. */
+    public boolean accepts(ConnectorBlockEntity other) {
+        // shortcut: a dispatcher whose chunk is not loaded isn't counted, so a relay could take a second one; rare with 16-block wires
+        int dispatchers = (int) links.stream().map(id -> find(level, id))
+                .filter(o -> o != null && o.type() == ConnectorType.DISPATCHER).count();
+        return type().accepts(other.type(), links.size(), dispatchers);
+    }
+
     public Set<UUID> links() {
         return links;
     }

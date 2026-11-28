@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Right-click shows the highest transmitter value on the wire networks of its connectors. */
+/** Right-click shows the highest value fed in by dispatchers on the wire networks of the receiver connectors mounted on it. */
 public class SignalReceiverBlock extends Block {
     public SignalReceiverBlock(Properties properties) {
         super(properties);
@@ -26,7 +26,7 @@ public class SignalReceiverBlock extends Block {
         for (Direction d : Direction.values()) {
             BlockPos c = pos.relative(d);
             BlockState cs = level.getBlockState(c);
-            if (cs.is(Aerostone.CONNECTOR.get()) && cs.getValue(ConnectorBlock.FACING) == d
+            if (cs.is(Aerostone.RECEIVER_CONNECTOR.get()) && cs.getValue(ConnectorBlock.FACING) == d
                     && level.getBlockEntity(c) instanceof ConnectorBlockEntity be) {
                 signal = Math.max(signal, SignalNetwork.maxSignal(be, b -> links(level, b), b -> source(level, b)));
             }
@@ -41,6 +41,7 @@ public class SignalReceiverBlock extends Block {
     }
 
     private static int source(Level level, ConnectorBlockEntity be) {
+        if (be.type() != ConnectorType.DISPATCHER) return 0;
         BlockPos base = be.getBlockPos().relative(be.getBlockState().getValue(ConnectorBlock.FACING).getOpposite());
         return level.isLoaded(base) && level.getBlockEntity(base) instanceof SignalTransmitterBlockEntity t
                 ? t.signal() : 0;

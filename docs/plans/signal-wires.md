@@ -241,7 +241,7 @@ Do:
 - None of these clashes with a vanilla pattern. Don't add recipe-book advancements.
 - These files load only when a world opens, so Step 9 does not check them. The user checks them in a world.
 Done when: `python3 -c 'import json,os; d="src/main/resources/data/aerostone/recipe"; n={"connector","wire_coil","signal_transmitter","signal_receiver"}; assert {f[:-5] for f in os.listdir(d)}==n, os.listdir(d); rs={k: json.load(open(d+"/"+k+".json")) for k in n}; assert all(r["type"]=="minecraft:crafting_shaped" and r["result"]["id"]=="aerostone:"+k and set("".join(r["pattern"]))-{" "}==set(r["key"]) and all(v["item"].startswith("minecraft:") for v in r["key"].values()) for k,r in rs.items())'` and `! test -e src/main/resources/data/aerostone/recipes` and `! test -e src/main/resources/data/aerostone/loot_tables`
-Status: todo
+Status: done
 
 ## Step 8: JEI and WTHIT in the dev run
 Files: build.gradle

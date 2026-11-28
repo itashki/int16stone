@@ -41,6 +41,16 @@ repositories {
         filter { includeGroup 'maven.modrinth' }
     }
     exclusiveContent {
+        forRepository {
+            ivy { // Blockpilot is only published as GitHub release jars, no Maven repo
+                url = 'https://github.com/sparten11740/mc-blockpilot/releases/download'
+                patternLayout { artifact 'v[revision]/blockpilot-[revision]+1.21.1-neoforge.jar' }
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeGroup 'dev.blockpilot' }
+    }
+    exclusiveContent {
         forRepository { maven { url = 'https://maven.ryanhcode.dev/releases' } }
         filter { includeGroup 'dev.ryanhcode.sable'; includeGroup 'dev.ryanhcode.sable-companion' }
     }
@@ -52,6 +62,7 @@ dependencies {
     runtimeOnly 'maven.modrinth:jade:eYz2YBGT' // Jade 15.10.6+neoforge, pinned by Modrinth version ID because version numbers repeat across loaders
     compileOnly 'dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:1.6.0' // Sable's public API; Sable bundles and implements it, so it is not bundled here
     runtimeOnly('dev.ryanhcode.sable:sable-neoforge-1.21.1:2.0.6') { transitive = false } // its POM pulls Create; the jar already bundles Veil, the physics natives and Companion
+    runtimeOnly 'dev.blockpilot:blockpilot-neoforge:1.4.2' // client-only dev tool: local MCP/command interface for driving the game; no required mod deps
 
     testImplementation platform('org.junit:junit-bom:5.14.5')
     testImplementation 'org.junit.jupiter:junit-jupiter'

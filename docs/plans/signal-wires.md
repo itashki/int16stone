@@ -256,7 +256,7 @@ Do:
   - `runtimeOnly 'maven.modrinth:badpackets:forge-0.8.2'`. Comment: WTHIT's required networking library mod.
 - They are dev-run only. Do not add them to `implementation` or `mods.toml`. FML 52's `ClasspathLocator` loads any runtime-classpath jar that contains `META-INF/mods.toml`.
 Done when: `nix develop -c ./gradlew test` and `sh -c 'nix develop -c ./gradlew -q dependencies --configuration runtimeClasspath > build/deps.txt; for a in mezz.jei:jei-1.21.1-forge:19.76.1.483 net.mezzdev.config:mezz_config-1.21.1-forge:0.7.1 maven.modrinth:wthit:forge-12.10.3 maven.modrinth:badpackets:forge-0.8.2; do grep -q "$a" build/deps.txt || { echo "missing $a"; exit 1; }; done; ! grep -E "FAILED|jei-1.21.1-(common|lib|gui)" build/deps.txt'`
-Status: todo
+Status: done
 
 ## Step 9: Smoke-run the dev client
 Files: none expected (only files from Steps 2-8, if the smoke run reports a problem)

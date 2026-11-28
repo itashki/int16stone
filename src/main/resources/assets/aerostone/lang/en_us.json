@@ -10,5 +10,6 @@
   "message.aerostone.wire.invalid": "Can't connect these",
   "block.aerostone.signal_emitter": "Signal Emitter",
   "block.aerostone.signal_reader_relay": "Signal Reader Relay",
+  "block.aerostone.signal_relay": "Signal Relay",
   "message.aerostone.signal": "Signal: %s"
 }

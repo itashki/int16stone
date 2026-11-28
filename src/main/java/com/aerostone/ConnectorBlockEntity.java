@@ -1,16 +1,20 @@
 package com.aerostone;
 
 import dev.ryanhcode.sable.companion.SableCompanion;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.util.Mth;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -25,6 +29,7 @@ import net.minecraft.world.phys.Vec3;
 public class ConnectorBlockEntity extends BlockEntity {
     private UUID uuid = UUID.randomUUID();
     private final Set<UUID> links = new HashSet<>();
+    private int signal;
 
     public ConnectorBlockEntity(BlockPos pos, BlockState state) {
         super(Aerostone.CONNECTOR_BE.get(), pos, state);
@@ -32,6 +37,10 @@ public class ConnectorBlockEntity extends BlockEntity {
 
     public UUID uuid() {
         return uuid;
+    }
+
+    public int signal() {
+        return signal;
     }
 
     public ConnectorType type() {
@@ -97,6 +106,55 @@ public class ConnectorBlockEntity extends BlockEntity {
                         new ItemStack(Aerostone.WIRE_COIL.get()));
             }
         }
+        // shortcut: every connector searches its whole network every tick; share one search per network if big builds lag
+        int s = SignalNetwork.maxSignal(this, ConnectorBlockEntity::reach, ConnectorBlockEntity::source);
+        if (s != signal) {
+            signal = s;
+            changed();
+            // lets the block this sits on, such as a decoder, re-read it now
+            level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+        }
+    }
+
+    private BlockPos base() {
+        return worldPosition.relative(getBlockState().getValue(ConnectorBlock.FACING).getOpposite());
+    }
+
+    private int source() {
+        BlockPos base = base();
+        return type() == ConnectorType.DISPATCHER && level.isLoaded(base)
+                && level.getBlockEntity(base) instanceof SignalEmitterBlockEntity e ? e.signal() : 0;
+    }
+
+    // shortcut: unloaded parts of a network are skipped, fine while wires are short
+    private List<ConnectorBlockEntity> reach() {
+        List<ConnectorBlockEntity> out = new ArrayList<>(
+                links.stream().map(id -> find(level, id)).filter(Objects::nonNull).toList());
+        BlockPos base = base();
+        // the relay hop goes one way; those receivers don't reach back
+        if (type() == ConnectorType.DISPATCHER && level.isLoaded(base)
+                && (level.getBlockState(base).is(Aerostone.SIGNAL_RELAY.get())
+                        || level.getBlockState(base).is(Aerostone.SIGNAL_READER_RELAY.get()))) {
+            out.addAll(receiversOn(level, base));
+        }
+        return out;
+    }
+
+    private static List<ConnectorBlockEntity> receiversOn(Level level, BlockPos base) {
+        List<ConnectorBlockEntity> out = new ArrayList<>();
+        for (Direction d : Direction.values()) {
+            BlockPos c = base.relative(d);
+            if (level.isLoaded(c) && level.getBlockEntity(c) instanceof ConnectorBlockEntity be
+                    && be.type() == ConnectorType.RECEIVER && be.getBlockState().getValue(ConnectorBlock.FACING) == d) {
+                out.add(be);
+            }
+        }
+        return out;
+    }
+
+    /** The highest signal the receiver connectors on {@code base} hold: what a reader relay shows and a decoder turns into redstone. */
+    public static int read(Level level, BlockPos base) {
+        return receiversOn(level, base).stream().mapToInt(ConnectorBlockEntity::signal).max().orElse(0);
     }
 
     private void changed() {
@@ -112,12 +170,14 @@ public class ConnectorBlockEntity extends BlockEntity {
         ListTag list = new ListTag();
         links.forEach(l -> list.add(NbtUtils.createUUID(l)));
         tag.put("links", list);
+        tag.putInt("signal", signal);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         links.clear();
+        signal = Mth.clamp(tag.getInt("signal"), 0, SignalNetwork.MAX_SIGNAL);
         for (Tag t : tag.getList("links", Tag.TAG_INT_ARRAY)) links.add(NbtUtils.loadUUID(t));
         // the UUID can arrive after onLoad, from a client update packet or a mod that places the block and then loads its NBT
         if (tag.hasUUID("uuid") && !tag.getUUID("uuid").equals(uuid)) {

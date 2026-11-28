@@ -1,6 +1,10 @@
 package com.aerostone;
 
-/** A dispatcher feeds the emitter it sits on into the network, a relay only passes signals on, and a receiver is what a Signal Reader Relay reads. */
+/**
+ * A dispatcher feeds into its network either the emitter it sits on, or what the receivers on the relay or reader relay under it read.
+ * A relay connector only passes signals on.
+ * A receiver connector is what the block under it reads.
+ */
 public enum ConnectorType {
     DISPATCHER, RELAY, RECEIVER;
 

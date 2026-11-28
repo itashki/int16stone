@@ -17,6 +17,14 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import org.joml.Intersectiond;
+import org.joml.Vector3d;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -72,6 +80,79 @@ public class ConnectorBlockEntity extends BlockEntity {
         if (o != null) o.unlink(uuid);
         Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
                 WireCoilItem.coil(channel));
+    }
+
+    public record Hit(ConnectorBlockEntity end, UUID other) {}
+
+    private static final double PICK_RADIUS = 0.25;
+    private static final int PICK_SEGMENTS = 16;
+
+    private static Vec3 world(Level level, BlockPos pos) {
+        return SableCompanion.INSTANCE.projectOutOfSubLevel(level, Vec3.atCenterOf(pos));
+    }
+
+    /** The hanging wire the player looks at, within reach and in front of any block, or null. */
+    public static Hit pick(Player player) {
+        Level level = player.level();
+        double range = player.blockInteractionRange();
+        Vec3 eye = player.getEyePosition();
+        Vec3 rayEnd = eye.add(player.getViewVector(1).scale(range));
+        HitResult block = player.pick(range, 1, false);
+        double best = block.getType() == HitResult.Type.BLOCK ? block.getLocation().distanceTo(eye) : range;
+        Hit hit = null;
+        Vector3d onRay = new Vector3d(), onWire = new Vector3d();
+        // shortcut: only wires with both ends loaded on the server can be picked; fine for 16-block wires
+        for (ConnectorBlockEntity be : List.copyOf(level.getData(Aerostone.LOADED_CONNECTORS).values())) {
+            Vec3 p = world(level, be.worldPosition);
+            if (p.distanceTo(eye) > range + WireCoilItem.SNAP_LENGTH) continue;
+            for (UUID id : be.links.keySet()) {
+                // each wire once, from its lower-UUID end as the renderer does
+                if (be.uuid.compareTo(id) >= 0) continue;
+                ConnectorBlockEntity far = find(level, id);
+                if (far == null) continue;
+                Vec3 q = world(level, far.worldPosition);
+                double len = p.distanceTo(q);
+                Vec3 prev = p;
+                for (int i = 1; i <= PICK_SEGMENTS; i++) {
+                    double t = (double) i / PICK_SEGMENTS;
+                    Vec3 next = p.lerp(q, t).subtract(0, WireCoilItem.sag(t, len), 0);
+                    double d = Intersectiond.findClosestPointsLineSegments(eye.x, eye.y, eye.z, rayEnd.x, rayEnd.y, rayEnd.z,
+                            prev.x, prev.y, prev.z, next.x, next.y, next.z, onRay, onWire);
+                    double along = onRay.distance(eye.x, eye.y, eye.z);
+                    if (d < PICK_RADIUS * PICK_RADIUS && along < best) {
+                        best = along;
+                        hit = new Hit(be, id);
+                    }
+                    prev = next;
+                }
+            }
+        }
+        return hit;
+    }
+
+    /** Aiming at a hanging wire: the Wire Cutter cuts just that wire and a dye recolours it; multi wires take no dye. */
+    public static void useOnWire(PlayerInteractEvent.RightClickItem event) {
+        Player player = event.getEntity();
+        ItemStack stack = event.getItemStack();
+        if (player.level().isClientSide) return;
+        boolean cutter = stack.is(Aerostone.WIRE_CUTTER.get());
+        if (!cutter && !(stack.getItem() instanceof DyeItem)) return;
+        Hit hit = pick(player);
+        if (hit == null) return;
+        if (cutter) {
+            hit.end().cut(hit.other());
+        } else {
+            int color = ((DyeItem) stack.getItem()).getDyeColor().getId();
+            ConnectorBlockEntity far = find(player.level(), hit.other());
+            int channel = hit.end().links.get(hit.other());
+            if (channel == SignalNetwork.MULTI || channel == color) return;
+            hit.end().link(hit.other(), color);
+            far.link(hit.end().uuid, color);
+            stack.consume(1, player);
+        }
+        // vanilla fires this only after the block under the crosshair passes the click
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        event.setCanceled(true);
     }
 
     /** The loaded connector with this id, or null. */

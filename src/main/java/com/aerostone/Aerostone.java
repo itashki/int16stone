@@ -15,6 +15,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.fml.common.Mod;
@@ -101,6 +102,7 @@ public final class Aerostone {
             () -> new BlockItem(SIGNAL_DECODER.get(), new Item.Properties()));
 
     public Aerostone(IEventBus bus) {
+        NeoForge.EVENT_BUS.addListener(ConnectorBlockEntity::useOnWire);
         BLOCKS.register(bus);
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);

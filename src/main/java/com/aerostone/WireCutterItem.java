@@ -4,7 +4,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 
-/** Right-click a connector to cut all its wires; each gives its coil back. */
+/** Right-click a connector to cut all of its wires, or aim at one hanging wire to cut just that one; each gives its coil back. */
 public class WireCutterItem extends Item {
     public WireCutterItem(Properties properties) {
         super(properties);

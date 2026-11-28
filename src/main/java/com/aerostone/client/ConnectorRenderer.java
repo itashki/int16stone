@@ -73,7 +73,7 @@ public class ConnectorRenderer implements BlockEntityRenderer<ConnectorBlockEnti
             float ox, float oy, float oz, Vec3 down, int light, int channel) {
         for (int i = 0; i <= SEGMENTS; i++) {
             float t = (float) i / SEGMENTS;
-            float sag = 4 * t * (1 - t) * 0.05f * len;
+            float sag = (float) WireCoilItem.sag(t, len);
             float x = 0.5f + dx * t + (float) down.x * sag, y = 0.5f + dy * t + (float) down.y * sag,
                     z = 0.5f + dz * t + (float) down.z * sag;
             // a multi wire cycles through every colour along its length

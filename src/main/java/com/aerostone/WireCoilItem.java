@@ -22,16 +22,22 @@ public class WireCoilItem extends Item {
     public static final int MAX_LENGTH = 16;
     // a wire snaps beyond this; the slack over MAX_LENGTH keeps a full-length wire from snapping on physics jitter
     public static final int SNAP_LENGTH = 20;
+    // big wires: 384 is the build height, so 400 leaves headroom for the >= check; same slack idea as above
+    public static final int BIG_MAX_LENGTH = 400;
+    public static final int BIG_SNAP_LENGTH = 420;
 
     // undyed wires are black
     public static final DyeColor DEFAULT_COLOR = DyeColor.BLACK;
 
     private final boolean multi;
+    private final boolean big;
 
-    public WireCoilItem(boolean multi, Properties properties) {
+    /** A big coil is also multi: it carries every channel and takes no dye. */
+    public WireCoilItem(boolean multi, boolean big, Properties properties) {
         // a default component, so black coils stack whether dyed, crafted or dropped
         super(multi ? properties : properties.component(DataComponents.BASE_COLOR, DEFAULT_COLOR));
         this.multi = multi;
+        this.big = big;
     }
 
     /** How far below its straight line a wire of length {@code len} hangs at {@code t} (0-1); the renderer and the wire pick share it. */
@@ -76,13 +82,13 @@ public class WireCoilItem extends Item {
         } else if (start.pos().equals(pos)) {
             say(player, "cancelled");
         // Either end may sit on a Sable sub-level, whose blocks live far away in its plot; Companion measures in world space.
-        } else if (SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(start.pos()), Vec3.atCenterOf(pos)) >= MAX_LENGTH * MAX_LENGTH) {
-            say(player, "too_far");
+        } else if (SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(start.pos()), Vec3.atCenterOf(pos)) >= (big ? BIG_MAX_LENGTH * BIG_MAX_LENGTH : MAX_LENGTH * MAX_LENGTH)) {
+            say(player, big ? "too_far_big" : "too_far");
         } else if (!(level.getBlockEntity(start.pos()) instanceof ConnectorBlockEntity a)
                 || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity b)
                 || a.links().containsKey(b.uuid())
                 // both ends must accept the wire
-                || !a.accepts(b, multi, false) || !b.accepts(a, multi, false)) {
+                || !a.accepts(b, multi, big) || !b.accepts(a, multi, big)) {
             say(player, "invalid");
         } else {
             int channel = multi ? SignalNetwork.MULTI : color(stack).getId();

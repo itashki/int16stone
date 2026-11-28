@@ -53,7 +53,7 @@ Do:
   - `cut` drops a Big Wire Coil from a BIG connector and keeps `WireCoilItem.coil(channel)` otherwise.
   - `cut` follows the drop rule from Decisions: drop only if the far end is loaded, or if this end's UUID is the lower one.
 Done when: `nix develop -c ./gradlew test` and `grep -q 'BIG_SNAP_LENGTH' src/main/java/com/aerostone/ConnectorBlockEntity.java` and `grep -q too_far_big src/main/resources/assets/aerostone/lang/en_us.json` and `test -f src/main/resources/data/aerostone/recipe/big_wire_coil.json`
-Status: todo
+Status: done
 
 ## Step 4: Big connectors join block wires and relay blocks
 Files: src/main/java/com/aerostone/WirePipeBlock.java, src/main/java/com/aerostone/ConnectorBlockEntity.java, scripts/inworld-big-wire.sh

@@ -49,9 +49,11 @@ public final class Aerostone {
             () -> DataComponentType.<GlobalPos>builder().persistent(GlobalPos.CODEC)
                     .networkSynchronized(GlobalPos.STREAM_CODEC).build());
     public static final DeferredHolder<Item, Item> WIRE_COIL = ITEMS.register("wire_coil",
-            () -> new WireCoilItem(false, new Item.Properties()));
+            () -> new WireCoilItem(false, false, new Item.Properties()));
     public static final DeferredHolder<Item, Item> MULTI_WIRE_COIL = ITEMS.register("multi_wire_coil",
-            () -> new WireCoilItem(true, new Item.Properties()));
+            () -> new WireCoilItem(true, false, new Item.Properties()));
+    public static final DeferredHolder<Item, Item> BIG_WIRE_COIL = ITEMS.register("big_wire_coil",
+            () -> new WireCoilItem(true, true, new Item.Properties()));
     public static final DeferredHolder<Item, Item> WIRE_CUTTER = ITEMS.register("wire_cutter",
             () -> new WireCutterItem(new Item.Properties().stacksTo(1)));
 
@@ -142,6 +144,7 @@ public final class Aerostone {
                 event.accept(BIG_WIRE_CONNECTOR_ITEM.get());
                 for (DyeColor c : DyeColor.values()) event.accept(WireCoilItem.coil(c.getId()));
                 event.accept(MULTI_WIRE_COIL.get());
+                event.accept(BIG_WIRE_COIL.get());
                 event.accept(WIRE_CUTTER.get());
                 event.accept(SIGNAL_EMITTER_ITEM.get());
                 event.accept(SIGNAL_READER_RELAY_ITEM.get());

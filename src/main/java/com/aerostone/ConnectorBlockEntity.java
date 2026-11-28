@@ -75,11 +75,16 @@ public class ConnectorBlockEntity extends BlockEntity {
         Integer channel = links.remove(other);
         if (channel == null) return;
         changed();
-        // shortcut: a far end that is not loaded keeps a dead link and drops one extra coil if broken later; rare with 16-block wires
         ConnectorBlockEntity o = find(level, other);
         if (o != null) o.unlink(uuid);
+        // An unloaded far end keeps a dead link, so only the lower UUID drops: exactly one coil in either break order.
+        if (o == null && uuid.compareTo(other) > 0) return;
         Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
-                WireCoilItem.coil(channel));
+                type() == ConnectorType.BIG ? new ItemStack(Aerostone.BIG_WIRE_COIL.get()) : WireCoilItem.coil(channel));
+    }
+
+    public int snapLength() {
+        return type() == ConnectorType.BIG ? WireCoilItem.BIG_SNAP_LENGTH : WireCoilItem.SNAP_LENGTH;
     }
 
     public record Hit(ConnectorBlockEntity end, UUID other) {}
@@ -104,7 +109,7 @@ public class ConnectorBlockEntity extends BlockEntity {
         // shortcut: only wires with both ends loaded on the server can be picked; fine for 16-block wires
         for (ConnectorBlockEntity be : List.copyOf(level.getData(Aerostone.LOADED_CONNECTORS).values())) {
             Vec3 p = world(level, be.worldPosition);
-            if (p.distanceTo(eye) > range + WireCoilItem.SNAP_LENGTH) continue;
+            if (p.distanceTo(eye) > range + be.snapLength()) continue;
             for (UUID id : be.links.keySet()) {
                 // each wire once, from its lower-UUID end as the renderer does
                 if (be.uuid.compareTo(id) >= 0) continue;
@@ -187,7 +192,7 @@ public class ConnectorBlockEntity extends BlockEntity {
                 continue;
             }
             if (SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(worldPosition),
-                    Vec3.atCenterOf(o.getBlockPos())) > WireCoilItem.SNAP_LENGTH * WireCoilItem.SNAP_LENGTH) {
+                    Vec3.atCenterOf(o.getBlockPos())) > snapLength() * snapLength()) {
                 cut(other);
             }
         }

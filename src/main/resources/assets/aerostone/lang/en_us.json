@@ -8,7 +8,7 @@
   "message.aerostone.wire.cancelled": "Wire cancelled",
   "message.aerostone.wire.too_far": "Too far: wires reach 16 blocks",
   "message.aerostone.wire.invalid": "Can't connect these",
-  "block.aerostone.signal_transmitter": "Signal Transmitter",
-  "block.aerostone.signal_receiver": "Signal Receiver",
+  "block.aerostone.signal_emitter": "Signal Emitter",
+  "block.aerostone.signal_reader_relay": "Signal Reader Relay",
   "message.aerostone.signal": "Signal: %s"
 }

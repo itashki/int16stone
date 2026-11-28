@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -13,7 +14,7 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class SignalTransmitterBlockEntity extends BlockEntity implements MenuProvider {
+public class SignalEmitterBlockEntity extends BlockEntity implements MenuProvider {
     private int signal;
 
     private final ContainerData data = new ContainerData() {
@@ -34,8 +35,8 @@ public class SignalTransmitterBlockEntity extends BlockEntity implements MenuPro
         }
     };
 
-    public SignalTransmitterBlockEntity(BlockPos pos, BlockState state) {
-        super(Aerostone.SIGNAL_TRANSMITTER_BE.get(), pos, state);
+    public SignalEmitterBlockEntity(BlockPos pos, BlockState state) {
+        super(Aerostone.SIGNAL_EMITTER_BE.get(), pos, state);
     }
 
     public int signal() {
@@ -51,7 +52,8 @@ public class SignalTransmitterBlockEntity extends BlockEntity implements MenuPro
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        signal = tag.getInt("signal");
+        // NBT can come from an old world or /data, so keep it in range.
+        signal = Mth.clamp(tag.getInt("signal"), 0, SignalNetwork.MAX_SIGNAL);
     }
 
     @Override

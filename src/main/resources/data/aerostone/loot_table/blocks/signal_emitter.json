@@ -11,11 +11,11 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "aerostone:signal_transmitter"
+          "name": "aerostone:signal_emitter"
         }
       ],
       "rolls": 1.0
     }
   ],
-  "random_sequence": "aerostone:blocks/signal_transmitter"
+  "random_sequence": "aerostone:blocks/signal_emitter"
 }

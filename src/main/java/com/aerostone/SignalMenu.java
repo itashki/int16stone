@@ -37,7 +37,7 @@ public class SignalMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(access, player, Aerostone.SIGNAL_TRANSMITTER.get());
+        return stillValid(access, player, Aerostone.SIGNAL_EMITTER.get());
     }
 
     @Override

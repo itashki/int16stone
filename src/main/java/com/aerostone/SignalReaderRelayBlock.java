@@ -13,8 +13,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** Right-click shows the highest value fed in by dispatchers on the wire networks of the receiver connectors mounted on it. */
-public class SignalReceiverBlock extends Block {
-    public SignalReceiverBlock(Properties properties) {
+public class SignalReaderRelayBlock extends Block {
+    public SignalReaderRelayBlock(Properties properties) {
         super(properties);
     }
 
@@ -43,7 +43,7 @@ public class SignalReceiverBlock extends Block {
     private static int source(Level level, ConnectorBlockEntity be) {
         if (be.type() != ConnectorType.DISPATCHER) return 0;
         BlockPos base = be.getBlockPos().relative(be.getBlockState().getValue(ConnectorBlock.FACING).getOpposite());
-        return level.isLoaded(base) && level.getBlockEntity(base) instanceof SignalTransmitterBlockEntity t
+        return level.isLoaded(base) && level.getBlockEntity(base) instanceof SignalEmitterBlockEntity t
                 ? t.signal() : 0;
     }
 }

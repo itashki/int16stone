@@ -67,20 +67,20 @@ public final class Aerostone {
 
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
 
-    public static final DeferredHolder<Block, SignalTransmitterBlock> SIGNAL_TRANSMITTER = BLOCKS.register("signal_transmitter",
-            () -> new SignalTransmitterBlock(BlockBehaviour.Properties.of().strength(1.5f)));
-    public static final DeferredHolder<Item, Item> SIGNAL_TRANSMITTER_ITEM = ITEMS.register("signal_transmitter",
-            () -> new BlockItem(SIGNAL_TRANSMITTER.get(), new Item.Properties()));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SignalTransmitterBlockEntity>> SIGNAL_TRANSMITTER_BE =
-            BLOCK_ENTITIES.register("signal_transmitter", () -> BlockEntityType.Builder
-                    .of(SignalTransmitterBlockEntity::new, SIGNAL_TRANSMITTER.get()).build(null));
+    public static final DeferredHolder<Block, SignalEmitterBlock> SIGNAL_EMITTER = BLOCKS.register("signal_emitter",
+            () -> new SignalEmitterBlock(BlockBehaviour.Properties.of().strength(1.5f)));
+    public static final DeferredHolder<Item, Item> SIGNAL_EMITTER_ITEM = ITEMS.register("signal_emitter",
+            () -> new BlockItem(SIGNAL_EMITTER.get(), new Item.Properties()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SignalEmitterBlockEntity>> SIGNAL_EMITTER_BE =
+            BLOCK_ENTITIES.register("signal_emitter", () -> BlockEntityType.Builder
+                    .of(SignalEmitterBlockEntity::new, SIGNAL_EMITTER.get()).build(null));
     public static final DeferredHolder<MenuType<?>, MenuType<SignalMenu>> SIGNAL_MENU = MENUS.register("signal",
             () -> new MenuType<>(SignalMenu::new, FeatureFlags.DEFAULT_FLAGS));
 
-    public static final DeferredHolder<Block, SignalReceiverBlock> SIGNAL_RECEIVER = BLOCKS.register("signal_receiver",
-            () -> new SignalReceiverBlock(BlockBehaviour.Properties.of().strength(1.5f)));
-    public static final DeferredHolder<Item, Item> SIGNAL_RECEIVER_ITEM = ITEMS.register("signal_receiver",
-            () -> new BlockItem(SIGNAL_RECEIVER.get(), new Item.Properties()));
+    public static final DeferredHolder<Block, SignalReaderRelayBlock> SIGNAL_READER_RELAY = BLOCKS.register("signal_reader_relay",
+            () -> new SignalReaderRelayBlock(BlockBehaviour.Properties.of().strength(1.5f)));
+    public static final DeferredHolder<Item, Item> SIGNAL_READER_RELAY_ITEM = ITEMS.register("signal_reader_relay",
+            () -> new BlockItem(SIGNAL_READER_RELAY.get(), new Item.Properties()));
 
     public Aerostone(IEventBus bus) {
         BLOCKS.register(bus);
@@ -95,8 +95,8 @@ public final class Aerostone {
                 event.accept(RELAY_CONNECTOR_ITEM.get());
                 event.accept(RECEIVER_CONNECTOR_ITEM.get());
                 event.accept(WIRE_COIL.get());
-                event.accept(SIGNAL_TRANSMITTER_ITEM.get());
-                event.accept(SIGNAL_RECEIVER_ITEM.get());
+                event.accept(SIGNAL_EMITTER_ITEM.get());
+                event.accept(SIGNAL_READER_RELAY_ITEM.get());
             }
         });
     }

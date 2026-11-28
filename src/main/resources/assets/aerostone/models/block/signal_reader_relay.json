@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/cube_column", "textures": {"end": "aerostone:block/signal_reader_relay_top", "side": "aerostone:block/signal_reader_relay_side"}}

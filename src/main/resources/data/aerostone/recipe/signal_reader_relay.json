@@ -21,7 +21,7 @@
     "SSS"
   ],
   "result": {
-    "id": "aerostone:signal_receiver",
+    "id": "aerostone:signal_reader_relay",
     "count": 1
   }
 }

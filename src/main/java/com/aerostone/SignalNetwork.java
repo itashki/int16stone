@@ -9,7 +9,7 @@ import java.util.function.ToIntFunction;
 
 /** A network carries the strongest source reachable over wires (redstone-like max wins, no loss over distance). */
 public final class SignalNetwork {
-    public static final int MAX_SIGNAL = 256;
+    public static final int MAX_SIGNAL = 255;
 
     private SignalNetwork() {}
 

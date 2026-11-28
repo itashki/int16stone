@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "aerostone:block/receiver_connector",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "aerostone:block/receiver_connector",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "aerostone:block/receiver_connector",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "aerostone:block/receiver_connector",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
+      "model": "aerostone:block/receiver_connector"
+    },
+    "facing=west": {
+      "model": "aerostone:block/receiver_connector",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

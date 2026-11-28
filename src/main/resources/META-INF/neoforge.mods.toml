@@ -23,6 +23,13 @@ description='''Aerostone mod.'''
     side="BOTH"
 
 [[dependencies.aerostone]]
+    modId="create"
+    type="optional"
+    versionRange="[6.0.10,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.aerostone]]
     modId="sable"
     type="required"
     versionRange="[2.0.6,)"

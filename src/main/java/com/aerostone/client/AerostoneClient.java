@@ -6,6 +6,7 @@ import com.aerostone.WireCoilItem;
 import com.aerostone.WirePipeBlock;
 import net.minecraft.util.FastColor;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.ModList;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -20,6 +21,7 @@ public class AerostoneClient {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(Aerostone.CONNECTOR_BE.get(), ConnectorRenderer::new);
         event.registerBlockEntityRenderer(Aerostone.SIGNAL_READER_RELAY_BE.get(), ReaderRelayRenderer::new);
+        if (ModList.get().isLoaded("create")) com.aerostone.create.client.CreateClient.registerRenderers(event);
     }
 
     // layer 1 is the wire on the spool; Step 7 paints it, until then nothing visibly changes

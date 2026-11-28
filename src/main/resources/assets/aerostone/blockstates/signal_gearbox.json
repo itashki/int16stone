@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "axis=y,powered=false": {
+      "model": "aerostone:block/signal_gearbox"
+    },
+    "axis=y,powered=true": {
+      "model": "aerostone:block/signal_gearbox"
+    },
+    "axis=x,powered=false": {
+      "model": "aerostone:block/signal_gearbox",
+      "x": 90,
+      "y": 90
+    },
+    "axis=x,powered=true": {
+      "model": "aerostone:block/signal_gearbox",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z,powered=false": {
+      "model": "aerostone:block/signal_gearbox",
+      "x": 90
+    },
+    "axis=z,powered=true": {
+      "model": "aerostone:block/signal_gearbox",
+      "x": 90
+    }
+  }
+}

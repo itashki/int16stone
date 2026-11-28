@@ -20,6 +20,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -126,6 +127,8 @@ public final class Aerostone {
         COMPONENTS.register(bus);
         ATTACHMENTS.register(bus);
         MENUS.register(bus);
+        // the signal gearbox needs Create; without it the block, item and entity type do not exist
+        if (ModList.get().isLoaded("create")) com.aerostone.create.CreateIntegration.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
                 event.accept(DISPATCHER_CONNECTOR_ITEM.get());

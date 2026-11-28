@@ -16,6 +16,7 @@ A quick map for planning, so you can skip broad exploration. Read this first, th
 - `SignalNetwork.java`: a generic per-channel search (`maxSignal` over `Wire(to, channel)`, with `MULTI` and `ANY`) over a graph of links, taking the max signal from source nodes. `MAX_SIGNAL` is the range cap. Pure logic, unit-tested.
 - `SignalTransmitterBlock.java` / `SignalTransmitterBlockEntity.java`: the Signal Transmitter, a source with a GUI (`SignalMenu`).
 - `SignalReceiverBlock.java`: the Signal Receiver, which reads a value and shows it.
+- `create/`: the signal gearbox and everything that imports Create. Loaded only when Create is installed (`CreateIntegration`, `client/CreateClient`).
 - `client/`: `AerostoneClient` (registers renderers and screens), `ConnectorRenderer` (block entity renderer for connectors and wires), `SignalScreen` (GUI for the transmitter), `SurfaceWireModel` (draws surface wires from their neighbours).
 - `src/main/resources/META-INF/neoforge.mods.toml`: mod metadata and dependencies.
 - `src/main/resources/assets/aerostone/`: `blockstates/`, `models/{block,item}/`, `textures/{block,item}/`, `lang/en_us.json`.
@@ -32,10 +33,11 @@ A quick map for planning, so you can skip broad exploration. Read this first, th
 
 ## Current features
 - Connectors: Dispatcher, Relay and Receiver connectors, each with its own model and texture. Wired with the Wire Coil.
-- Signal: Signal Transmitter (GUI, sets a value) and Signal Receiver (reads it). The value is 0-256 in code (`SignalNetwork.MAX_SIGNAL = 256`).
+- Signal: Signal Transmitter (GUI, sets a value) and Signal Receiver (reads it). The value is 0-255 in code (`SignalNetwork.MAX_SIGNAL = 255`).
 - Channels: every wire has a colour (a channel, black when undyed); relays pass each channel only onto wires of that colour. Multi wires (coil, pipe, surface wire) carry all 16 channels between relays. Wire Pipes and Surface Wires are block wires. Dye a wire in a crafting grid or by right-clicking it in the world; the Wire Cutter cuts the one wire it is aimed at. Plan: `docs/plans/wire-channels.md`.
 - Block wire joins: surface wires turn outside and inside corners and climb one-block steps, and pipes and surface wires join. Plan: `docs/plans/block-wire-joins.md`.
 - Other signal features (Emitter, Reader Relay, Signal Relay, Decoder, Wire Cutter): see `docs/plans/signal-relays-decoder.md`.
+- Signal gearbox (optional, needs Create): a split-shaft that re-speeds to `signal + 1` RPM. Lives in `com/aerostone/create/` and is registered only when Create is loaded. Plan: `docs/plans/signal-gearbox.md`.
 
 ## Adding a block or item (the usual task)
 1. Register the block, item and, if needed, block entity in `Aerostone.java`. Add the creative tab entry there too.

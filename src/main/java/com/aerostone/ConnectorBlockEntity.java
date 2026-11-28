@@ -1,6 +1,8 @@
 package com.aerostone;
 
+import dev.ryanhcode.sable.companion.SableCompanion;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -12,10 +14,13 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.Containers;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 public class ConnectorBlockEntity extends BlockEntity {
     private UUID uuid = UUID.randomUUID();
@@ -59,6 +64,27 @@ public class ConnectorBlockEntity extends BlockEntity {
     public void setRemoved() {
         super.setRemoved();
         if (level != null) level.getData(Aerostone.LOADED_CONNECTORS).remove(uuid, this);
+    }
+
+    // Both ends run this, and whichever ticks first snaps the wire for both, so exactly one coil drops.
+    // A drop at a plot position is fine because Sable moves entities spawned in a plot out to the world.
+    public void serverTick() {
+        for (UUID other : List.copyOf(links)) {
+            ConnectorBlockEntity o = find(level, other);
+            if (o == null) continue; // far end not loaded: nothing to measure
+            if (!o.links().contains(uuid)) {
+                // the far end already dropped this wire, e.g. it broke while this end was being moved
+                unlink(other);
+                continue;
+            }
+            if (SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(worldPosition),
+                    Vec3.atCenterOf(o.getBlockPos())) > WireCoilItem.SNAP_LENGTH * WireCoilItem.SNAP_LENGTH) {
+                unlink(other);
+                o.unlink(uuid);
+                Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
+                        new ItemStack(Aerostone.WIRE_COIL.get()));
+            }
+        }
     }
 
     private void changed() {

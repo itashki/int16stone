@@ -229,7 +229,7 @@ Do:
      - call `Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), new ItemStack(Aerostone.WIRE_COIL.get()))`
 - Add a comment on the method: both ends run this, and whichever ticks first snaps the wire for both, so exactly one coil drops. A drop at a plot position is fine because Sable moves entities spawned in a plot out to the world.
 Done when: `nix develop -c ./gradlew test` and `grep -q 'SNAP_LENGTH = 20' src/main/java/com/aerostone/WireCoilItem.java` and `grep -q getTicker src/main/java/com/aerostone/ConnectorBlock.java` and `grep -q serverTick src/main/java/com/aerostone/ConnectorBlockEntity.java` and `grep -q distanceSquaredWithSubLevels src/main/java/com/aerostone/ConnectorBlockEntity.java`
-Status: todo
+Status: done
 
 ## Step 6: Draw wires on moving sub-levels
 Files: src/main/java/com/aerostone/client/ConnectorRenderer.java

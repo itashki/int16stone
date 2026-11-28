@@ -15,6 +15,8 @@ import net.minecraft.world.phys.Vec3;
 /** Right-click two connectors in turn to wire them together. */
 public class WireCoilItem extends Item {
     public static final int MAX_LENGTH = 16;
+    // a wire snaps beyond this; the slack over MAX_LENGTH keeps a full-length wire from snapping on physics jitter
+    public static final int SNAP_LENGTH = 20;
 
     public WireCoilItem(Properties properties) {
         super(properties);

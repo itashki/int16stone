@@ -31,7 +31,7 @@ Do:
 - In `mods.toml`, replace every `examplemod` with `aerostone`, including both `[[dependencies.examplemod]]` tables and the commented `logoFile` line. Set `displayName="Aerostone"` and a one-line description, and delete the placeholder `authors=` line.
 - In `pack.mcmeta`, set the description to `"aerostone resources"` (the MDK's `${mod_id}` is never expanded).
 Done when: `nix develop -c ./gradlew build` and `nix develop -c jar tf build/libs/aerostone-1.0.0.jar | grep -q 'com/aerostone/Aerostone.class'` and `grep -q 'modId="aerostone"' src/main/resources/META-INF/mods.toml` and `! grep -rqi examplemod build.gradle settings.gradle src`
-Status: todo
+Status: done
 
 ## Step 3: Game runtime libraries for runClient
 Files: flake.nix

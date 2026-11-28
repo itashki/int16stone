@@ -192,8 +192,28 @@ server execute if block 82 -63 100 aerostone:wire_pipe[east=true]
 server execute if data block 84 -63 100 {signal:90}
 server execute if data block 84 -63 102 {signal:90}
 server execute if data block 82 -61 106 {signal:70}
+server fill 82 -62 99 83 -61 104 air
+server tp @p 83.9 -60 98.5
+server give @p aerostone:wire_cutter
+?select aerostone:wire_cutter
+?use 82,-63,100 at 0.85,0.65,0.5
+wait 40t
+server execute if block 82 -63 100 aerostone:wire_pipe[east=false]
+server execute unless data block 84 -63 100 {signal:90}
+?use 82,-63,100 at 0.6875,0.5,0.5
+wait 40t
+server execute if block 82 -63 100 aerostone:wire_pipe[east=true]
+server execute if data block 84 -63 100 {signal:90}
+server tp @p 83.9 -62 103.5
+?use 82,-63,102 at 0.85,0.12,0.5
+wait 40t
+server execute unless data block 84 -63 102 {signal:90}
+?use 82,-63,102 at 0.85,0.12,0.5
+wait 40t
+server execute if data block 84 -63 102 {signal:90}
 S
 )
+# Step 10 (last cases of SCRIPT2): the Wire Cutter cuts and rejoins one pipe side and one surface side.
 # Step 9 (last cases of SCRIPT2): cuts by data merge stop a pipe run, a surface run and an outside corner, and clearing them restores the signal.
 # Step 8: several faces in one cell. Signal runs round an inside corner (floor and wall in cell 50 -60 60, then up the wall to a receiver) and up a step (wall wire plus outside corner), a lost face drops one item. (the last cases of SCRIPT2); a held red wire item joins a red cell but not a blue one
 # Step 6 (last SCRIPT2 case): connectors on the top, side and underside of a pipe show a foot.

@@ -14,6 +14,7 @@ import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
@@ -76,6 +77,35 @@ public class WirePipeBlock extends PipeBlock implements EntityBlock {
             }
         }
         return out;
+    }
+
+    /** Where a wire side leads when cuts are ignored: the far cell and its side leading back. */
+    public record End(BlockPos pos, Direction back) {}
+
+    public List<End> ends(BlockState state, BlockGetter level, BlockPos pos, Direction d) {
+        BlockState n = level.getBlockState(pos.relative(d));
+        boolean links = n.getBlock() instanceof ConnectorBlock || joins(state, d, n);
+        return links ? List.of(new End(pos.relative(d), d.getOpposite())) : List.of();
+    }
+
+    /** Cuts the side {@code d} if it links somewhere, rejoins it if it is cut at either end; false when it leads nowhere. */
+    public boolean toggle(BlockState state, Level level, BlockPos pos, Direction d) {
+        List<End> ends = ends(state, level, pos, d);
+        if (ends.isEmpty() || !(level.getBlockEntity(pos) instanceof WireBlockEntity be)) return false;
+        boolean cut = WireBlockEntity.isCut(level, pos, d)
+                || ends.stream().anyMatch(e -> WireBlockEntity.isCut(level, e.pos(), e.back()));
+        be.cutSide(d, !cut);
+        if (cut) {
+            for (End e : ends) {
+                if (level.getBlockEntity(e.pos()) instanceof WireBlockEntity far) far.cutSide(e.back(), false);
+            }
+        }
+        return true;
+    }
+
+    /** The side aimed at (a {@code get3DDataValue} index) from the hit point's offset from the cell centre in blocks, or -1. */
+    public int aim(BlockState state, double x, double y, double z, int face) {
+        return WireAim.pipe(x, y, z, face);
     }
 
     @Override

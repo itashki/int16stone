@@ -25,6 +25,11 @@ public class WireBlockEntity extends BlockEntity {
         return level.getBlockEntity(pos) instanceof WireBlockEntity w && (w.cut >> side.get3DDataValue() & 1) != 0;
     }
 
+    public void cutSide(Direction side, boolean on) {
+        int bit = 1 << side.get3DDataValue();
+        setCut(on ? cut | bit : cut & ~bit);
+    }
+
     public void setCut(int mask) {
         mask &= 63;
         if (mask == cut) return;

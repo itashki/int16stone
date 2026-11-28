@@ -206,7 +206,7 @@ Do:
 - Play `SoundEvents.SHEEP_SHEAR` on the server whenever the cutter cuts or rejoins something: a block wire side, a connector's wires, or a hanging wire in `useOnWire`.
 - Script: if Blockpilot can use a held item on a block (`docs/notes.md`), cut and rejoin one pipe side and one surface side with the cutter. Otherwise skip that case and say so in the step report.
 Done when: `nix develop -c ./gradlew test --tests com.aerostone.WireAimTest` and `nix develop -c ./gradlew test` and `grep -q SHEEP_SHEAR src/main/java/com/aerostone/WireCutterItem.java` and `scripts/inworld-solid-wires.sh`
-Status: todo
+Status: done
 
 ## Step 11: Map the changes
 Files: docs/architecture.md

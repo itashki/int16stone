@@ -29,6 +29,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 public class ConnectorBlockEntity extends BlockEntity {
@@ -146,6 +148,7 @@ public class ConnectorBlockEntity extends BlockEntity {
         if (hit == null) return;
         if (cutter) {
             hit.end().cut(hit.other());
+            player.level().playSound(null, player.blockPosition(), SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 1, 1);
         } else {
             int color = ((DyeItem) stack.getItem()).getDyeColor().getId();
             ConnectorBlockEntity far = find(player.level(), hit.other());
@@ -209,8 +212,10 @@ public class ConnectorBlockEntity extends BlockEntity {
     }
 
     /** Cuts every wire on this connector: one coil per wire, in that wire's colour. */
-    public void cutWires() {
+    public boolean cutWires() {
+        boolean any = !links.isEmpty();
         for (UUID other : List.copyOf(links.keySet())) cut(other);
+        return any;
     }
 
     private BlockPos base() {

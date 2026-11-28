@@ -72,6 +72,11 @@ public class SurfaceWireBlock extends WirePipeBlock {
 
     /** For each wire of this cell, by facing, the sides that lead somewhere, worked out from the blocks within one cell of it. */
     public Map<Direction, Map<Direction, Side>> sides(BlockState state, BlockGetter level, BlockPos pos) {
+        return sides(state, level, pos, false);
+    }
+
+    /** As {@code sides}; with {@code ignoreCuts} the sides a cut stops are listed too. */
+    private Map<Direction, Map<Direction, Side>> sides(BlockState state, BlockGetter level, BlockPos pos, boolean ignoreCuts) {
         Map<Direction, Map<Direction, Side>> all = new EnumMap<>(Direction.class);
         for (Direction wall : Direction.values()) {
             if (!face(state, wall)) continue;
@@ -82,7 +87,7 @@ public class SurfaceWireBlock extends WirePipeBlock {
             if ((front.getBlock() instanceof ConnectorBlock
                     || front.getBlock() instanceof WirePipeBlock && !(front.getBlock() instanceof SurfaceWireBlock))
                     && joins(state, f, front)) {
-                if (!cut(level, pos, f, pos.relative(f), f.getOpposite())) out.put(f, Side.PIPE);
+                if (ignoreCuts || !cut(level, pos, f, pos.relative(f), f.getOpposite())) out.put(f, Side.PIPE);
             }
             for (Direction d : Direction.values()) {
                 if (d.getAxis() == f.getAxis()) continue;
@@ -104,10 +109,31 @@ public class SurfaceWireBlock extends WirePipeBlock {
                 }
                 BlockPos far = side == Side.OUTER ? n.relative(wall) : n;
                 // the far wire's side leading back: d.getOpposite() beside, f round an outside corner
-                if (side != Side.NONE && !cut(level, pos, d, far, side == Side.OUTER ? f : d.getOpposite())) out.put(d, side);
+                if (side != Side.NONE && (ignoreCuts || !cut(level, pos, d, far, side == Side.OUTER ? f : d.getOpposite()))) out.put(d, side);
             }
         }
         return all;
+    }
+
+    @Override
+    public List<End> ends(BlockState state, BlockGetter level, BlockPos pos, Direction d) {
+        List<End> out = new ArrayList<>();
+        for (Map.Entry<Direction, Map<Direction, Side>> face : sides(state, level, pos, true).entrySet()) {
+            Side side = face.getValue().get(d);
+            if (side == null || side == Side.INNER) continue;
+            // round an outside corner the far wire lies on the next block's side face and leads back by this wire's facing
+            out.add(side == Side.OUTER
+                    ? new End(pos.relative(d).relative(face.getKey().getOpposite()), face.getKey())
+                    : new End(pos.relative(d), d.getOpposite()));
+        }
+        return out;
+    }
+
+    @Override
+    public int aim(BlockState state, double x, double y, double z, int face) {
+        int mask = 0;
+        for (Direction d : Direction.values()) if (face(state, d)) mask |= 1 << d.get3DDataValue();
+        return WireAim.surface(x, y, z, mask);
     }
 
     @Override

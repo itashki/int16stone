@@ -12,3 +12,6 @@
 - Blockstate variant keys are partial: `BlockStateModelLoader.predicate` checks only the properties named in the key, so adding a property to a block keeps its old `"facing=up"`-style variants valid (same jar).
 - `LevelRenderer.blockChanged` (what `sendBlockUpdated` reaches on the client) dirties every section within one block of the position, so neighbours redraw too (same jar).
 - `SoundEvents.SHEEP_SHEAR` (`entity.sheep.shear`) exists, as do `SNOW_GOLEM_SHEAR`, `BOGGED_SHEAR`, `MOOSHROOM_SHEAR` and `BEEHIVE_SHEAR` (same jar).
+
+## Blockpilot
+- `help` lists an `interact` group (`use attack mine place`) and `select`/`equip` under inventory, so a script can hold an item and use it. Only the names were checked, not the exact `use` arguments: run `help use` before relying on it (docs/plans/redpower-wires.md steps 7 and 9).

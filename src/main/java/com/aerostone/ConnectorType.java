@@ -9,10 +9,9 @@ package com.aerostone;
 public enum ConnectorType {
     DISPATCHER, RELAY, RECEIVER, BIG;
 
-    /** Whether a connector of this type takes a new wire to one of type {@code other}, given its {@code wires}. A multi wire joins two relays only, and a receiver takes one wire, never from another receiver. A wire needs both ends to accept it. */
+    /** Whether a connector of this type takes a new wire to one of type {@code other}, given its {@code wires}. A multi wire follows the coloured rules (any pair but big), and a receiver takes one wire, never from another receiver. A wire needs both ends to accept it. */
     public boolean accepts(ConnectorType other, int wires, boolean multi, boolean big) {
         if (big || this == BIG || other == BIG) return big && this == BIG && other == BIG;
-        if (multi) return this == RELAY && other == RELAY;
         return this != RECEIVER || (other != RECEIVER && wires == 0);
     }
 }

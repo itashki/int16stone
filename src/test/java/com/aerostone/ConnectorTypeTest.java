@@ -38,12 +38,16 @@ class ConnectorTypeTest {
     }
 
     @Test
-    void multiWireJoinsRelaysOnly() {
-        assertTrue(RELAY.accepts(RELAY, 0, true, false));
-        assertFalse(RELAY.accepts(DISPATCHER, 0, true, false));
-        assertFalse(RELAY.accepts(RECEIVER, 0, true, false));
-        assertFalse(DISPATCHER.accepts(RELAY, 0, true, false));
-        assertFalse(RECEIVER.accepts(RELAY, 0, true, false));
+    void multiCoilJoinsWhatColouredCoilJoins() {
+        for (int wires : new int[] {0, 1}) {
+            for (ConnectorType a : values()) {
+                for (ConnectorType b : values()) {
+                    assertEquals(a.accepts(b, wires, false, false), a.accepts(b, wires, true, false));
+                }
+            }
+        }
+        assertTrue(DISPATCHER.accepts(RECEIVER, 0, true, false));
+        assertTrue(RELAY.accepts(DISPATCHER, 0, true, false));
     }
 
     @Test

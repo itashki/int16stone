@@ -108,4 +108,14 @@ class SignalNetworkTest {
         wire("r", "d2", BLUE);
         assertEquals(200, run("x", Map.of("d1", 100, "d2", 200)));
     }
+
+    @Test
+    void multiDispatcherFeedsEveryChannelPastRelay() {
+        wire("d", "r", SignalNetwork.MULTI);
+        wire("r", "x", RED);
+        wire("r", "y", BLUE);
+        var sources = Map.of("d", 90);
+        assertEquals(90, run("x", sources));
+        assertEquals(90, run("y", sources));
+    }
 }

@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Right-click two connectors in turn to wire them together. A coil carries its dye colour (black when undyed);
- * a multi coil carries every channel and joins two relay connectors.
+ * a multi coil carries every channel and joins any connector pair a coloured coil joins.
  */
 public class WireCoilItem extends Item {
     public static final int MAX_LENGTH = 16;

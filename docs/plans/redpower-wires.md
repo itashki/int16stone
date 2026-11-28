@@ -51,7 +51,7 @@ Do:
   - a dispatcher on an emitter wired by a multi pipe to a receiver (the receiver reads the value);
   - a multi pipe beside a dispatcher has its arm toward it.
 Done when: `nix develop -c ./gradlew test` and `test -x scripts/inworld-solid-wires.sh` and `scripts/inworld-solid-wires.sh` (Bash tool 10-minute timeout, no dev client running)
-Status: todo
+Status: done
 
 ## Step 2: Relay blocks pass channels between channelled ends
 Files: src/main/java/com/aerostone/SignalNetwork.java, src/main/java/com/aerostone/ConnectorBlockEntity.java, src/test/java/com/aerostone/SignalNetworkTest.java, scripts/inworld-solid-wires.sh

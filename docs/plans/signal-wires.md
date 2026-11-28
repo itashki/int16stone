@@ -112,7 +112,7 @@ Do:
   - Lang: `"block.aerostone.connector": "Signal Connector"`.
   - Loot table: copy vanilla `data/minecraft/loot_table/blocks/target.json` with the name `aerostone:connector`. The 1.21 folder is singular: `loot_table/`, not `loot_tables/`.
 Done when: `nix develop -c ./gradlew test` and `python3 -c 'import json,glob; [json.load(open(f)) for f in glob.glob("src/main/resources/**/*.json", recursive=True)]'` and `python3 -c 'import json; v=json.load(open("src/main/resources/assets/aerostone/blockstates/connector.json"))["variants"]; assert sorted(v)==sorted("facing="+d for d in ("down","up","north","south","west","east")), v'` and `test -f src/main/resources/data/aerostone/loot_table/blocks/connector.json` and `test -f src/main/resources/assets/aerostone/models/item/connector.json`
-Status: todo
+Status: done
 
 ## Step 3: Wire coil linking
 Files: src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/WireCoilItem.java, src/main/java/com/aerostone/ConnectorBlock.java, src/main/resources/assets/aerostone/models/item/wire_coil.json, src/main/resources/assets/aerostone/lang/en_us.json

@@ -221,7 +221,7 @@ Do:
   - breaking removes every face;
   - old saves' surface wires load as floor wires.
 Done when: `grep -q WireBlockEntity docs/architecture.md && grep -q on_pipe docs/architecture.md && grep -q redpower-wires docs/architecture.md`
-Status: todo
+Status: done
 
 ## Revisions
 - After steps 1-2, from the user's answers: new step 3 makes the relay-block hop `SAME` whenever the receiver end is channelled (superseding step 2's both-ends rule), so a coloured dispatcher picks its own channel; it also fixes the two script checks that rule changes. Old steps 3-10 are now 4-11, unchanged apart from cross-references.

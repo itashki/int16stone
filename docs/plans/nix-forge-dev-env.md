@@ -46,7 +46,7 @@ Status: done
 Files: flake.nix
 Do: Add `pkgs.blockbench` and `pkgs.pixelorama` to the devShell `packages`, with a one-line comment: model and texture editors, launched with `nix develop -c blockbench` / `nix develop -c pixelorama`. Change nothing else.
 Done when: `nix develop -c sh -c 'command -v blockbench && command -v pixelorama'`
-Status: todo
+Status: done
 
 ## Step 5: Blockbench MCP for Claude Code and asset notes
 Files: .mcp.json, CLAUDE.md

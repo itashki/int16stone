@@ -5,7 +5,8 @@
     let pkgs = nixpkgs.legacyPackages.x86_64-linux;
     in {
       devShells.x86_64-linux.default = pkgs.mkShell {
-        packages = [ pkgs.jdk21 ];
+        # model and texture editors, launched with `nix develop -c blockbench` / `nix develop -c pixelorama`
+        packages = [ pkgs.jdk21 pkgs.blockbench pkgs.pixelorama ];
         # ForgeGradle 7 runs its Mavenizer tool on a strict Java 25 toolchain
         JAVA25_HOME = pkgs.jdk25.home;
         # LWJGL dlopens these when `./gradlew runClient` starts the game; same set as nixpkgs' prismlauncher wrapper, and /run/opengl-driver/lib holds the NixOS GPU drivers

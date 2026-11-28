@@ -1,6 +1,7 @@
 package com.aerostone.client;
 
 import com.aerostone.ConnectorBlockEntity;
+import com.aerostone.SignalNetwork;
 import com.aerostone.WireCoilItem;
 import dev.ryanhcode.sable.companion.ClientSubLevelAccess;
 import dev.ryanhcode.sable.companion.SableCompanion;
@@ -57,21 +58,22 @@ public class ConnectorRenderer implements BlockEntityRenderer<ConnectorBlockEnti
             float h = (float) Math.sqrt(dx * dx + dz * dz);
             // horizontal perpendicular to the wire; X axis for a vertical wire
             float px = h < 1e-4f ? 1 : -dz / h, pz = h < 1e-4f ? 0 : dx / h;
+            float red = be.signal() / (float) SignalNetwork.MAX_SIGNAL;
             Matrix4f m = pose.last().pose();
-            ribbon(buffers.getBuffer(RenderType.leash()), m, dx, dy, dz, len, 0, HALF, 0, down, packedLight);
-            ribbon(buffers.getBuffer(RenderType.leash()), m, dx, dy, dz, len, px * HALF, 0, pz * HALF, down, packedLight);
+            ribbon(buffers.getBuffer(RenderType.leash()), m, dx, dy, dz, len, 0, HALF, 0, down, packedLight, red);
+            ribbon(buffers.getBuffer(RenderType.leash()), m, dx, dy, dz, len, px * HALF, 0, pz * HALF, down, packedLight, red);
         }
     }
 
     private static void ribbon(VertexConsumer vc, Matrix4f m, float dx, float dy, float dz, float len,
-            float ox, float oy, float oz, Vec3 down, int light) {
+            float ox, float oy, float oz, Vec3 down, int light, float red) {
         for (int i = 0; i <= SEGMENTS; i++) {
             float t = (float) i / SEGMENTS;
             float sag = 4 * t * (1 - t) * 0.05f * len;
             float x = 0.5f + dx * t + (float) down.x * sag, y = 0.5f + dy * t + (float) down.y * sag,
                     z = 0.5f + dz * t + (float) down.z * sag;
-            vc.addVertex(m, x + ox, y + oy, z + oz).setColor(0.6f, 0.05f, 0.05f, 1f).setLight(light);
-            vc.addVertex(m, x - ox, y - oy, z - oz).setColor(0.6f, 0.05f, 0.05f, 1f).setLight(light);
+            vc.addVertex(m, x + ox, y + oy, z + oz).setColor(red, 0f, 0f, 1f).setLight(light);
+            vc.addVertex(m, x - ox, y - oy, z - oz).setColor(red, 0f, 0f, 1f).setLight(light);
         }
     }
 }

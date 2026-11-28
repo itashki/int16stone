@@ -79,6 +79,9 @@ public final class Aerostone {
 
     public static final DeferredHolder<Block, SignalReaderRelayBlock> SIGNAL_READER_RELAY = BLOCKS.register("signal_reader_relay",
             () -> new SignalReaderRelayBlock(BlockBehaviour.Properties.of().strength(1.5f)));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SignalReaderRelayBlockEntity>> SIGNAL_READER_RELAY_BE =
+            BLOCK_ENTITIES.register("signal_reader_relay", () -> BlockEntityType.Builder
+                    .of(SignalReaderRelayBlockEntity::new, SIGNAL_READER_RELAY.get()).build(null));
     public static final DeferredHolder<Item, Item> SIGNAL_READER_RELAY_ITEM = ITEMS.register("signal_reader_relay",
             () -> new BlockItem(SIGNAL_READER_RELAY.get(), new Item.Properties()));
 

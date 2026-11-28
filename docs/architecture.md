@@ -23,7 +23,11 @@ A quick map for planning, so you can skip broad exploration. Read this first, th
 - `src/test/java/com/aerostone/`: `ConnectorTypeTest`, `SignalNetworkTest`.
 - `art/`: editable Blockbench sources (`*.bbmodel`), one per model.
 - `docs/plans/`: one plan per feature, each with `Goal`, `Decisions` and verification steps. Read the matching plan before changing its feature. Plans are history, so old names in them are expected.
-- `.mcp.json`: Blockbench (`localhost:3000/bb-mcp`) and Blockpilot (`run/blockpilot/blockpilot --mcp`) for driving the editor and the running game.
+- `.mcp.json`: the two MCP servers Claude Code starts for this project (see "MCP servers" below).
+
+## MCP servers
+- `blockbench` (HTTP, `http://localhost:3000/bb-mcp`): drives the open Blockbench editor. Used to place and edit cubes, set UVs, paint textures, and export `models/{block,item}` JSON. Only works while Blockbench runs with the MCP plugin loaded (setup in `CLAUDE.md`).
+- `blockpilot` (stdio, `run/blockpilot/blockpilot --mcp`): controls the running Minecraft client. Runs short command scripts in the game, takes screenshots, and has a `help` command for the reference. Only works while `nix develop -c ./gradlew runClient` is up (it reads `run/blockpilot/endpoint.json` and fails without it).
 
 ## Current features
 - Connectors: Dispatcher, Relay and Receiver connectors, each with its own model and texture. Wired with the Wire Coil.

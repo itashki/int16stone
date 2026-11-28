@@ -156,7 +156,7 @@ Do:
 - If the only failure is an ERROR from another mod that has nothing to do with Aerostone, stop and report it with the log lines. Do not loosen the command.
 - Close any game window left open.
 Done when: `nix develop -c ./gradlew prepareClientRun` and `sh -c 'touch build/smoke-start; nix develop -c timeout 300 ./gradlew runClient > build/runclient.out 2>&1; test run/logs/latest.log -nt build/smoke-start || { echo "no fresh game log"; exit 1; }; grep -q "textures/atlas/gui.png-atlas" run/logs/latest.log || { echo "client did not finish loading"; exit 1; }; for m in aerostone jei mezz_config jade; do grep -qF "($m)" run/logs/latest.log || { echo "mod $m not in the mod list"; exit 1; }; done; ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! grep -E "aerostone:|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"'`
-Status: todo
+Status: done
 
 ## Step 3: Sable in the dev run; link wires by world distance
 Files: build.gradle, src/main/resources/META-INF/neoforge.mods.toml, src/main/java/com/aerostone/WireCoilItem.java

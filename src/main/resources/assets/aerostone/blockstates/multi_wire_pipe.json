@@ -19,7 +19,7 @@
         "east": "true"
       },
       "apply": {
-        "model": "aerostone:block/multi_wire_pipe_arm",
+        "model": "aerostone:block/multi_wire_pipe_arm_x",
         "uvlock": true,
         "y": 90
       }
@@ -39,7 +39,7 @@
         "west": "true"
       },
       "apply": {
-        "model": "aerostone:block/multi_wire_pipe_arm",
+        "model": "aerostone:block/multi_wire_pipe_arm_x",
         "uvlock": true,
         "y": 270
       }
@@ -49,7 +49,7 @@
         "up": "true"
       },
       "apply": {
-        "model": "aerostone:block/multi_wire_pipe_arm",
+        "model": "aerostone:block/multi_wire_pipe_arm_y",
         "uvlock": true,
         "x": 270
       }
@@ -59,7 +59,7 @@
         "down": "true"
       },
       "apply": {
-        "model": "aerostone:block/multi_wire_pipe_arm",
+        "model": "aerostone:block/multi_wire_pipe_arm_y",
         "uvlock": true,
         "x": 90
       }

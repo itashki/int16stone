@@ -126,7 +126,7 @@ Do:
 - Where two faces of one cell meet, one wire draws `arm` and the other draws `inner`, so they share no face plane.
 - Nothing uses the part yet.
 Done when: `test -f src/main/resources/assets/aerostone/models/block/surface_wire_inner.json` and `grep -q surface_wire_inner src/main/resources/assets/aerostone/models/block/multi_surface_wire_inner.json` and `nix develop -c ./gradlew test`
-Status: todo
+Status: done
 
 ## Step 8: Several surface wires per cell
 Files: src/main/java/com/aerostone/SurfaceWireBlock.java, src/main/java/com/aerostone/client/SurfaceWireModel.java, src/main/resources/data/aerostone/loot_table/blocks/surface_wire.json, src/main/resources/data/aerostone/loot_table/blocks/multi_surface_wire.json, src/main/resources/assets/aerostone/models/block/surface_wire_wall.json (delete), src/main/resources/assets/aerostone/models/block/multi_surface_wire_wall.json (delete), scripts/inworld-solid-wires.sh

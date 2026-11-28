@@ -225,11 +225,8 @@ public class ConnectorBlockEntity extends BlockEntity {
         if (!level.isLoaded(pos)) return out;
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof WirePipeBlock pipe) {
-            // a block wire reaches what its arms touch
-            for (Direction d : Direction.values()) {
-                if (state.getValue(WirePipeBlock.PROPERTY_BY_DIRECTION.get(d)) && level.isLoaded(pos.relative(d))) {
-                    out.add(new SignalNetwork.Wire<>(pos.relative(d), pipe.channel(state)));
-                }
+            for (BlockPos to : pipe.links(state, level, pos)) {
+                if (level.isLoaded(to)) out.add(new SignalNetwork.Wire<>(to, pipe.channel(state)));
             }
             return out;
         }
@@ -242,7 +239,7 @@ public class ConnectorBlockEntity extends BlockEntity {
             BlockPos n = pos.relative(d);
             if (!level.isLoaded(n)) continue;
             BlockState ns = level.getBlockState(n);
-            if (ns.getBlock() instanceof WirePipeBlock pipe && ns.getValue(WirePipeBlock.PROPERTY_BY_DIRECTION.get(d.getOpposite()))) {
+            if (ns.getBlock() instanceof WirePipeBlock pipe && pipe.links(ns, level, n).contains(pos)) {
                 out.add(new SignalNetwork.Wire<>(n, pipe.channel(ns)));
             }
         }

@@ -1,5 +1,7 @@
 package com.aerostone;
 
+import java.util.ArrayList;
+import java.util.List;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,9 +32,10 @@ public class WirePipeBlock extends PipeBlock {
     public WirePipeBlock(boolean multi, Properties properties) {
         super(0.1875f, properties);
         this.multi = multi;
-        // any() starts every boolean at true, so each arm is set
-        registerDefaultState(stateDefinition.any().setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false)
-                .setValue(WEST, false).setValue(UP, false).setValue(DOWN, false).setValue(COLOR, WireCoilItem.DEFAULT_COLOR));
+        // any() starts every boolean at true, so each arm is cleared; trySetValue because a surface wire has no arm properties
+        BlockState state = stateDefinition.any().setValue(COLOR, WireCoilItem.DEFAULT_COLOR);
+        for (var arm : PROPERTY_BY_DIRECTION.values()) state = state.trySetValue(arm, false);
+        registerDefaultState(state);
     }
 
     @Override
@@ -51,8 +54,15 @@ public class WirePipeBlock extends PipeBlock {
 
     protected boolean joins(BlockState state, Direction d, BlockState neighbor) {
         if (neighbor.getBlock() instanceof ConnectorBlock c) return !multi || c.type() == ConnectorType.RELAY;
-        // the same block only, so pipes never join surface wires and colours meet multi wires only through a relay
-        return neighbor.is(this) && channel(neighbor) == channel(state);
+        // any block wire of this channel, so pipes and surface wires join, and colours meet multi wires only through a relay
+        return neighbor.getBlock() instanceof WirePipeBlock w && w.channel(neighbor) == channel(state);
+    }
+
+    /** The cells this wire's arms reach; what the network search follows from it. */
+    public List<BlockPos> links(BlockState state, Level level, BlockPos pos) {
+        List<BlockPos> out = new ArrayList<>();
+        for (Direction d : Direction.values()) if (state.getValue(PROPERTY_BY_DIRECTION.get(d))) out.add(pos.relative(d));
+        return out;
     }
 
     @Override

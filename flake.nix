@@ -8,6 +8,8 @@
         packages = [ pkgs.jdk21 ];
         # ForgeGradle 7 runs its Mavenizer tool on a strict Java 25 toolchain
         JAVA25_HOME = pkgs.jdk25.home;
+        # LWJGL dlopens these when `./gradlew runClient` starts the game; same set as nixpkgs' prismlauncher wrapper, and /run/opengl-driver/lib holds the NixOS GPU drivers
+        LD_LIBRARY_PATH = "/run/opengl-driver/lib:" + pkgs.lib.makeLibraryPath (with pkgs; [ (lib.getLib stdenv.cc.cc) libGL libx11 libxcursor libxext libxrandr libxxf86vm libpulseaudio alsa-lib udev flite ]);
       };
     };
 }

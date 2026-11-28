@@ -40,7 +40,7 @@ Do:
 - Add a one-line comment: LWJGL dlopens these when `./gradlew runClient` starts the game; it is the same set as nixpkgs' prismlauncher wrapper, and `/run/opengl-driver/lib` holds the NixOS GPU drivers.
 - Use exactly these attribute names (nixpkgs 26.11 moved the X11 libs out of `xorg`). Do not add wayland, libxkbcommon, libdecor, vulkan-loader, openal or glfw.
 Done when: `nix develop -c sh -c 'for l in libGL.so.1 libX11.so.6 libXcursor.so.1 libXext.so.6 libXrandr.so.2 libXxf86vm.so.1 libpulse.so.0 libasound.so.2 libudev.so.1 libflite.so.1 libstdc++.so.6; do ls $(echo "$LD_LIBRARY_PATH" | tr ":" " ") 2>/dev/null | grep -qx "$l" || { echo "missing $l"; exit 1; }; done'` and `nix develop -c sh -c 'echo "$LD_LIBRARY_PATH"' | grep -q '^/run/opengl-driver/lib:'`
-Status: todo
+Status: done
 
 ## Step 4: Blockbench and Pixelorama in the dev shell
 Files: flake.nix

@@ -11,3 +11,6 @@ Notes: Minecraft 1.21.1 NeoForge mod (Gradle via NeoForge's ModDevGradle plugin)
 - One-time setup per machine: in Blockbench, go to File > Plugins > Load Plugin from URL, paste `https://jasonjgardner.github.io/blockbench-mcp-plugin/mcp.js` and accept any permission prompt. While Blockbench runs, Claude Code reaches it through `.mcp.json` at `http://localhost:3000/bb-mcp` (the port and endpoint are under Blockbench Settings > General).
 - Block and item models use Blockbench's "Java Block/Item" format. Exported `.json` models go in `src/main/resources/assets/aerostone/models/{block,item}/`, 16x16 PNG textures go in `src/main/resources/assets/aerostone/textures/{block,item}/`, and editable sources (`.bbmodel`, `.pxo`) go in `art/`.
 - After changing the dev shell, check the game once with `nix develop -c ./gradlew runClient`.
+
+## Project map
+- Read `docs/architecture.md` before exploring the codebase. It lists where each part lives and how to add a block or item.

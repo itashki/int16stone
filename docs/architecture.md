@@ -1,0 +1,48 @@
+# Aerostone map
+
+A quick map for planning, so you can skip broad exploration. Read this first, then open only the files it points to. Verify details in code when they matter, since this page can drift.
+
+## Stack
+- Minecraft 1.21.1, NeoForge 21.1.268, ModDevGradle plugin (`build.gradle`).
+- Java 21. Required mod dependency: Sable (`dev.ryanhcode.sable`). Optional dev deps: JEI, Jade, Create, Flywheel, Registrate, Blockpilot.
+- Run everything through `nix develop -c ...` (see `CLAUDE.md` for commands).
+
+## Where things live
+- `src/main/java/com/aerostone/Aerostone.java`: mod entry point. Registers every block, item, block entity, menu, data component and attachment, and adds items to the Redstone creative tab. Start here to add or find any registered object.
+- `ConnectorType.java`: enum `DISPATCHER`, `RELAY`, `RECEIVER` and the `accepts(...)` wiring rules.
+- `ConnectorBlock.java` / `ConnectorBlockEntity.java`: the connector block and its block entity. The entity holds `uuid`, `links`, `serverTick`, and the sync tags. Wires are stored as UUID links, and `Aerostone.LOADED_CONNECTORS` indexes loaded connectors per level.
+- `WireCoilItem.java`: links two connectors with a wire coil. Uses Sable's `SableCompanion` for distance across sub-levels.
+- `SignalNetwork.java`: a generic search (`maxSignal`) over a graph of links, taking the max signal from source nodes. `MAX_SIGNAL` is the range cap. Pure logic, unit-tested.
+- `SignalTransmitterBlock.java` / `SignalTransmitterBlockEntity.java`: the Signal Transmitter, a source with a GUI (`SignalMenu`).
+- `SignalReceiverBlock.java`: the Signal Receiver, which reads a value and shows it.
+- `client/`: `AerostoneClient` (registers renderers and screens), `ConnectorRenderer` (block entity renderer for connectors and wires), `SignalScreen` (GUI for the transmitter).
+- `src/main/resources/META-INF/neoforge.mods.toml`: mod metadata and dependencies.
+- `src/main/resources/assets/aerostone/`: `blockstates/`, `models/{block,item}/`, `textures/{block,item}/`, `lang/en_us.json`.
+- `src/main/resources/data/aerostone/`: `loot_table/blocks/`, `recipe/`.
+- `src/generated/resources/`: output of the data generator. Do not hand-edit.
+- `src/test/java/com/aerostone/`: `ConnectorTypeTest`, `SignalNetworkTest`.
+- `art/`: editable Blockbench sources (`*.bbmodel`), one per model.
+- `docs/plans/`: one plan per feature, each with `Goal`, `Decisions` and verification steps. Read the matching plan before changing its feature. Plans are history, so old names in them are expected.
+- `.mcp.json`: Blockbench (`localhost:3000/bb-mcp`) and Blockpilot (`run/blockpilot/blockpilot --mcp`) for driving the editor and the running game.
+
+## Current features
+- Connectors: Dispatcher, Relay and Receiver connectors, each with its own model and texture. Wired with the Wire Coil.
+- Signal: Signal Transmitter (GUI, sets a value) and Signal Receiver (reads it). The value is 0-256 in code (`SignalNetwork.MAX_SIGNAL = 256`).
+- Planned but not built: `docs/plans/signal-relays-decoder.md` (rename to Emitter, Reader Relay, Signal Relay, Decoder, Wire Cutter, 0-255 range). Check that plan before touching any signal code.
+
+## Adding a block or item (the usual task)
+1. Register the block, item and, if needed, block entity in `Aerostone.java`. Add the creative tab entry there too.
+2. Add `blockstates/<id>.json`, then `models/block/<id>.json` and `models/item/<id>.json` (Blockbench "Java Block/Item" export), then `textures/block/<id>.png` (16x16).
+3. Add `loot_table/blocks/<id>.json` and `recipe/<id>.json`.
+4. Add the name to `lang/en_us.json`.
+5. Keep the source in `art/<id>.bbmodel`.
+Items that already exist show the pattern: copy a similar one (for example `signal_receiver`).
+
+## Conventions
+- Project rules are in `CLAUDE.md`. Its commands are the only checks: `nix develop -c ./gradlew test` and `nix develop -c ./gradlew build`. No formatter or linter.
+- New non-trivial logic needs a JUnit test next to its peers in `src/test/java/com/aerostone/`.
+- Use the `Signal` / `Connector` naming already in use for new devices. Keep existing ids stable.
+
+## Known gaps
+- `ConnectorBlockEntity.serverTick` checks every wire's length each tick and drops wires past `WireCoilItem.SNAP_LENGTH`. It does not compute signals; that is `SignalNetwork`'s job.
+- The in-world checks need the game running (`nix develop -c ./gradlew runClient`) and cannot run in unit tests.

@@ -62,8 +62,21 @@ server setblock 0 -63 20 aerostone:wire_pipe[color=red]
 server setblock 1 -63 20 aerostone:wire_pipe[color=blue]
 wait 5t
 server execute if block 0 -63 20 aerostone:wire_pipe[east=false,west=false]
+server setblock 20 -64 30 stone
+server setblock 20 -63 30 aerostone:multi_surface_wire[facing=up]
+server setblock 20 -61 30 aerostone:signal_emitter
+server data merge block 20 -61 30 {signal:150}
+server setblock 20 -62 30 aerostone:dispatcher_connector[facing=down]
+server setblock 21 -64 30 stone
+server setblock 21 -63 30 aerostone:receiver_connector[facing=up]
+server setblock 18 -63 30 stone
+server setblock 19 -63 30 aerostone:receiver_connector[facing=east]
+wait 60t
+server execute if data block 21 -63 30 {signal:150}
+server execute if data block 19 -63 30 {signal:150}
 S
 )
+# Step 4 (last cases of SCRIPT2): a floor wire carries a dispatcher hanging in front of it to floor and wall receivers.
 SCRIPT="$SCRIPT;$(printf '%s' "$SCRIPT2" | tr '\n' ';')"
 $B --timeout 300 "$(printf '%s' "$SCRIPT" | tr '\n' ';')" > build/inworld.out 2>&1
 R=$?

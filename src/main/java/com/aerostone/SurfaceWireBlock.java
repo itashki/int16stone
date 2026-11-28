@@ -29,13 +29,13 @@ public class SurfaceWireBlock extends WirePipeBlock {
     /** What lies beyond one side of a surface wire. */
     public enum Side {
         NONE, // nothing
-        WIRE, // a wire on the same face, or a plain arm to a connector on another face
+        WIRE, // a wire on the same face
         OUTER, // round the edge of the block under this wire, onto its side face
         DROP, // down a one-block step to the wire at its foot
         INNER, // up a wall beside this wire to the wire on it
         CLIMB, // up a one-block step to the wire on top
         CONNECTOR, // a connector standing on the same face
-        PIPE // a wire pipe beside this wire, or on its face
+        PIPE // a wire pipe or a connector on another face, beside this wire or in front of it
     }
 
     // indexed by Direction.get3DDataValue(): down, up, north, south, west, east
@@ -69,7 +69,8 @@ public class SurfaceWireBlock extends WirePipeBlock {
         Direction in = f.getOpposite();
         Map<Direction, Side> out = new EnumMap<>(Direction.class);
         BlockState front = level.getBlockState(pos.relative(f));
-        if (front.getBlock() instanceof WirePipeBlock && !(front.getBlock() instanceof SurfaceWireBlock)
+        if ((front.getBlock() instanceof ConnectorBlock
+                || front.getBlock() instanceof WirePipeBlock && !(front.getBlock() instanceof SurfaceWireBlock))
                 && joins(state, f, front)) {
             out.put(f, Side.PIPE);
         }
@@ -79,7 +80,7 @@ public class SurfaceWireBlock extends WirePipeBlock {
             BlockState ns = level.getBlockState(n);
             Side side = Side.NONE;
             if (ns.getBlock() instanceof ConnectorBlock) {
-                if (joins(state, d, ns)) side = ns.getValue(ConnectorBlock.FACING) == f ? Side.CONNECTOR : Side.WIRE;
+                if (joins(state, d, ns)) side = ns.getValue(ConnectorBlock.FACING) == f ? Side.CONNECTOR : Side.PIPE;
             } else if (ns.getBlock() instanceof WirePipeBlock) {
                 if (!joins(state, d, ns)) {
                     side = Side.NONE;

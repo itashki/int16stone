@@ -89,7 +89,7 @@ Do:
   - a floor wire carries signal from a dispatcher hanging from the ceiling directly above it;
   - camera screenshots of floor wires meeting a wall-mounted and a ceiling-mounted connector beside them, and of pipes meeting a post from its side and along its axis (pipes are unchanged; this shows whether they need work too).
 Done when: `nix develop -c ./gradlew test` and `scripts/inworld-solid-wires.sh`
-Status: todo
+Status: done
 
 ## Step 5: Connectors stand on wire pipes
 Files: src/main/java/com/aerostone/ConnectorBlock.java, src/main/java/com/aerostone/WirePipeBlock.java, scripts/inworld-solid-wires.sh

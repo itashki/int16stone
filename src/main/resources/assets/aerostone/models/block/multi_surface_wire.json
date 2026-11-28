@@ -1,1 +1,1 @@
-{"parent": "aerostone:block/multi_surface_wire_dot"}
+{"loader": "aerostone:surface_wire", "wire": "aerostone:block/multi_surface_wire_", "pipe": "aerostone:block/multi_wire_pipe_", "textures": {"particle": "aerostone:block/multi_surface_wire"}}

@@ -9,6 +9,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
@@ -34,6 +36,11 @@ public class AerostoneClient {
     public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tint) -> FastColor.ARGB32.opaque(
                 state.getValue(WirePipeBlock.COLOR).getTextureDiffuseColor()), Aerostone.WIRE_PIPE.get(), Aerostone.SURFACE_WIRE.get());
+    }
+
+    @SubscribeEvent
+    public static void registerLoaders(ModelEvent.RegisterGeometryLoaders event) {
+        event.register(ResourceLocation.fromNamespaceAndPath(Aerostone.MODID, "surface_wire"), SurfaceWireModel.LOADER);
     }
 
     @SubscribeEvent

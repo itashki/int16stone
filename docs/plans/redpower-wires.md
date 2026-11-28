@@ -65,7 +65,7 @@ Do:
   - an `ANY` hop still gives the strongest on every channel.
 - Script: red 100 and blue 200 dispatchers on coloured pipes into a relay connector, whose multi pipe runs to a receiver on a Signal Relay (a dispatcher on a multi wire would feed 200 on every channel). A dispatcher on that relay carries a multi pipe to a relay connector, whose red and blue pipes end in receivers reading 100 and 200. A receiver on a coloured pipe from a dispatcher on the same relay reads 200.
 Done when: `nix develop -c ./gradlew test` and `scripts/inworld-solid-wires.sh` and `scripts/inworld-big-wire.sh`
-Status: todo
+Status: done
 
 ## Step 3: Surface wires rise to connectors on any face and in front
 Files: src/main/java/com/aerostone/SurfaceWireBlock.java, scripts/inworld-solid-wires.sh

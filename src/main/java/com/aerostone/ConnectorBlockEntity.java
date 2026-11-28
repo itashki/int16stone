@@ -253,12 +253,27 @@ public class ConnectorBlockEntity extends BlockEntity {
         if ((be.type() == ConnectorType.DISPATCHER || be.type() == ConnectorType.BIG) && level.isLoaded(base)
                 && (level.getBlockState(base).is(Aerostone.SIGNAL_RELAY.get())
                         || level.getBlockState(base).is(Aerostone.SIGNAL_READER_RELAY.get()))) {
+            boolean channelled = be.channelled(level);
             for (ConnectorBlockEntity r : receiversOn(level, base)) {
                 if (r == be) continue; // a self-edge would merge every channel of its block wires
-                out.add(new SignalNetwork.Wire<>(r.getBlockPos(), SignalNetwork.ANY));
+                // channels pass only when both ends carry them; otherwise the receiver is read on every channel
+                out.add(new SignalNetwork.Wire<>(r.getBlockPos(), channelled && r.channelled(level) ? SignalNetwork.SAME : SignalNetwork.ANY));
             }
         }
         return out;
+    }
+
+    /** Whether a multi or big wire of its own, hanging or a joined block wire, reaches this connector; worked out from its own links, so no recursion through hops. */
+    private boolean channelled(Level level) {
+        if (type() == ConnectorType.BIG && !links.isEmpty() || links.containsValue(SignalNetwork.MULTI)) return true;
+        for (Direction d : Direction.values()) {
+            BlockPos n = worldPosition.relative(d);
+            if (!level.isLoaded(n)) continue;
+            BlockState ns = level.getBlockState(n);
+            if (ns.getBlock() instanceof WirePipeBlock pipe && pipe.channel(ns) == SignalNetwork.MULTI
+                    && pipe.links(ns, level, n).contains(worldPosition)) return true;
+        }
+        return false;
     }
 
     private static List<ConnectorBlockEntity> receiversOn(Level level, BlockPos base) {

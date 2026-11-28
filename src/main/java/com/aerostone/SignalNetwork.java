@@ -18,6 +18,8 @@ public final class SignalNetwork {
     public static final int MULTI = CHANNELS;
     /** A one-way relay hop whose far end is read on every channel. */
     public static final int ANY = -1;
+    /** A one-way relay hop that keeps the channel being searched (ANY stays ANY). */
+    public static final int SAME = -2;
 
     private SignalNetwork() {}
 
@@ -38,6 +40,8 @@ public final class SignalNetwork {
             for (Wire<T> w : wires.apply(at.node())) {
                 if (w.channel() == ANY) {
                     visit(seen, queue, w.to(), ANY);
+                } else if (w.channel() == SAME) {
+                    visit(seen, queue, w.to(), at.channel());
                 } else if (at.channel() == ANY) {
                     if (w.channel() == MULTI) for (int k = 0; k < CHANNELS; k++) visit(seen, queue, w.to(), k);
                     else visit(seen, queue, w.to(), w.channel());

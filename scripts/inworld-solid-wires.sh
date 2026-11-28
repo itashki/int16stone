@@ -24,6 +24,42 @@ server execute if block 4 -63 0 aerostone:multi_wire_pipe[east=true]
 server execute if data block 5 -63 0 {signal:200}
 S
 )
+# Step 2: red 100 and blue 200 reach a Signal Relay by coloured pipes and a multi pipe; a dispatcher on that relay carries the channels on to receivers at z=13..15.
+SCRIPT2=$(cat <<'S'
+server setblock 0 -64 10 aerostone:signal_emitter
+server data merge block 0 -64 10 {signal:100}
+server setblock 0 -63 10 aerostone:dispatcher_connector[facing=up]
+server setblock 1 -63 10 aerostone:wire_pipe[color=red]
+server setblock 2 -64 10 stone
+server setblock 2 -63 10 aerostone:relay_connector[facing=up]
+server setblock 3 -63 10 aerostone:wire_pipe[color=blue]
+server setblock 4 -64 10 aerostone:signal_emitter
+server data merge block 4 -64 10 {signal:200}
+server setblock 4 -63 10 aerostone:dispatcher_connector[facing=up]
+server fill 2 -63 11 2 -63 12 aerostone:multi_wire_pipe
+server setblock 2 -64 13 aerostone:signal_relay
+server setblock 2 -63 13 aerostone:receiver_connector[facing=up]
+server setblock 3 -64 13 aerostone:dispatcher_connector[facing=east]
+server fill 4 -64 13 4 -63 13 aerostone:multi_wire_pipe
+server setblock 5 -64 13 stone
+server setblock 5 -63 13 aerostone:relay_connector[facing=up]
+server setblock 6 -63 13 aerostone:wire_pipe[color=red]
+server setblock 7 -64 13 stone
+server setblock 7 -63 13 aerostone:receiver_connector[facing=up]
+server setblock 5 -63 14 aerostone:wire_pipe[color=blue]
+server setblock 5 -64 15 stone
+server setblock 5 -63 15 aerostone:receiver_connector[facing=up]
+server setblock 2 -64 14 aerostone:dispatcher_connector[facing=south]
+server fill 2 -64 15 2 -63 15 aerostone:wire_pipe[color=green]
+server setblock 2 -64 16 stone
+server setblock 2 -63 16 aerostone:receiver_connector[facing=up]
+wait 60t
+server execute if data block 7 -63 13 {signal:100}
+server execute if data block 5 -63 15 {signal:200}
+server execute if data block 2 -63 16 {signal:200}
+S
+)
+SCRIPT="$SCRIPT;$(printf '%s' "$SCRIPT2" | tr '\n' ';')"
 $B --timeout 300 "$(printf '%s' "$SCRIPT" | tr '\n' ';')" > build/inworld.out 2>&1
 R=$?
 $B --timeout 60 quit > /dev/null 2>&1

@@ -118,4 +118,33 @@ class SignalNetworkTest {
         assertEquals(90, run("x", sources));
         assertEquals(90, run("y", sources));
     }
+
+    @Test
+    void sameHopKeepsChannelsApart() {
+        // two dispatchers feed r by colour; r's multi bus reaches u; hop d -> u keeps the channel
+        wire("d1", "r", RED);
+        wire("d2", "r", BLUE);
+        wire("r", "u", SignalNetwork.MULTI);
+        oneWay("d", "u", SignalNetwork.SAME);
+        wire("d", "q", SignalNetwork.MULTI);
+        wire("q", "x", RED);
+        wire("q", "y", BLUE);
+        var sources = Map.of("d1", 100, "d2", 200);
+        assertEquals(100, run("x", sources));
+        assertEquals(200, run("y", sources));
+    }
+
+    @Test
+    void anyHopStillGivesTheStrongestOnEveryChannel() {
+        wire("d1", "r", RED);
+        wire("d2", "r", BLUE);
+        wire("r", "u", SignalNetwork.MULTI);
+        oneWay("d", "u", SignalNetwork.ANY);
+        wire("d", "q", SignalNetwork.MULTI);
+        wire("q", "x", RED);
+        wire("q", "y", BLUE);
+        var sources = Map.of("d1", 100, "d2", 200);
+        assertEquals(200, run("x", sources));
+        assertEquals(200, run("y", sources));
+    }
 }

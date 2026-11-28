@@ -249,7 +249,7 @@ Do:
   - Keep both ribbons, the colours, the light, `SEGMENTS`, and the perpendicular computed from d.
 - Without sub-levels, Companion's default implementation returns null and false everywhere, so a world wire is drawn exactly as before.
 Done when: `nix develop -c ./gradlew test` and `grep -q renderPose src/main/java/com/aerostone/client/ConnectorRenderer.java` and `grep -q transformPositionInverse src/main/java/com/aerostone/client/ConnectorRenderer.java` and `grep -q transformNormalInverse src/main/java/com/aerostone/client/ConnectorRenderer.java` and `grep -q isInPlotGrid src/main/java/com/aerostone/client/ConnectorRenderer.java` and `grep -q 'inflate(WireCoilItem.SNAP_LENGTH)' src/main/java/com/aerostone/client/ConnectorRenderer.java` and `! grep -q 'AABB.INFINITE' src/main/java/com/aerostone/client/ConnectorRenderer.java`
-Status: todo
+Status: done
 
 ## Step 7: Smoke-run with Sable, full build, in-world checklist
 Files: none expected (only files from Steps 1-6, if a run fails)

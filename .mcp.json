@@ -3,6 +3,11 @@
     "blockbench": {
       "type": "http",
       "url": "http://localhost:3000/bb-mcp"
+    },
+    "blockpilot": {
+      "type": "stdio",
+      "command": "${CLAUDE_PROJECT_DIR}/run/blockpilot/blockpilot",
+      "args": ["--mcp"]
     }
   }
 }

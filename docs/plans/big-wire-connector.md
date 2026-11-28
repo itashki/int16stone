@@ -72,7 +72,7 @@ Do:
   - A multi wire pipe next to a big connector has that arm set.
   - Breaking one end with `setblock ... air destroy`: exactly one `aerostone:big_wire_coil` (count 1) drops, and the other end's `links` is empty.
 Done when: `nix develop -c ./gradlew test` and `test -x scripts/inworld-big-wire.sh` and `scripts/inworld-big-wire.sh` (run with the Bash tool's 10-minute timeout, no dev client already running)
-Status: todo
+Status: done
 
 ## Step 5: Draw long wires
 Files: src/main/java/com/aerostone/client/ConnectorRenderer.java, scripts/inworld-big-wire.sh

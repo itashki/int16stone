@@ -250,10 +250,11 @@ public class ConnectorBlockEntity extends BlockEntity {
         }
         BlockPos base = be.base();
         // the relay hop goes one way; those receivers don't reach back
-        if (be.type() == ConnectorType.DISPATCHER && level.isLoaded(base)
+        if ((be.type() == ConnectorType.DISPATCHER || be.type() == ConnectorType.BIG) && level.isLoaded(base)
                 && (level.getBlockState(base).is(Aerostone.SIGNAL_RELAY.get())
                         || level.getBlockState(base).is(Aerostone.SIGNAL_READER_RELAY.get()))) {
             for (ConnectorBlockEntity r : receiversOn(level, base)) {
+                if (r == be) continue; // a self-edge would merge every channel of its block wires
                 out.add(new SignalNetwork.Wire<>(r.getBlockPos(), SignalNetwork.ANY));
             }
         }
@@ -265,7 +266,7 @@ public class ConnectorBlockEntity extends BlockEntity {
         for (Direction d : Direction.values()) {
             BlockPos c = base.relative(d);
             if (level.isLoaded(c) && level.getBlockEntity(c) instanceof ConnectorBlockEntity be
-                    && be.type() == ConnectorType.RECEIVER && be.getBlockState().getValue(ConnectorBlock.FACING) == d) {
+                    && (be.type() == ConnectorType.RECEIVER || be.type() == ConnectorType.BIG) && be.getBlockState().getValue(ConnectorBlock.FACING) == d) {
                 out.add(be);
             }
         }

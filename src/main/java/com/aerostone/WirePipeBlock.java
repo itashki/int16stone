@@ -53,7 +53,7 @@ public class WirePipeBlock extends PipeBlock {
     }
 
     protected boolean joins(BlockState state, Direction d, BlockState neighbor) {
-        if (neighbor.getBlock() instanceof ConnectorBlock c) return !multi || c.type() == ConnectorType.RELAY;
+        if (neighbor.getBlock() instanceof ConnectorBlock c) return !multi || c.type() == ConnectorType.RELAY || c.type() == ConnectorType.BIG;
         // any block wire of this channel, so pipes and surface wires join, and colours meet multi wires only through a relay
         return neighbor.getBlock() instanceof WirePipeBlock w && w.channel(neighbor) == channel(state);
     }

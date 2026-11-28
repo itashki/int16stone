@@ -67,10 +67,15 @@ public final class Aerostone {
             () -> new ConnectorBlock(ConnectorType.RECEIVER, BlockBehaviour.Properties.of().strength(0.5f).noOcclusion()));
     public static final DeferredHolder<Item, Item> RECEIVER_CONNECTOR_ITEM = ITEMS.register("receiver_connector",
             () -> new BlockItem(RECEIVER_CONNECTOR.get(), new Item.Properties()));
+    public static final DeferredHolder<Block, ConnectorBlock> BIG_WIRE_CONNECTOR = BLOCKS.register("big_wire_connector",
+            () -> new ConnectorBlock(ConnectorType.BIG, BlockBehaviour.Properties.of().strength(0.5f).noOcclusion()));
+    public static final DeferredHolder<Item, Item> BIG_WIRE_CONNECTOR_ITEM = ITEMS.register("big_wire_connector",
+            () -> new BlockItem(BIG_WIRE_CONNECTOR.get(), new Item.Properties()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ConnectorBlockEntity>> CONNECTOR_BE =
             BLOCK_ENTITIES.register("connector",
                     () -> BlockEntityType.Builder.of(ConnectorBlockEntity::new,
-                            DISPATCHER_CONNECTOR.get(), RELAY_CONNECTOR.get(), RECEIVER_CONNECTOR.get()).build(null));
+                            DISPATCHER_CONNECTOR.get(), RELAY_CONNECTOR.get(), RECEIVER_CONNECTOR.get(),
+                            BIG_WIRE_CONNECTOR.get()).build(null));
 
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
 
@@ -134,6 +139,7 @@ public final class Aerostone {
                 event.accept(DISPATCHER_CONNECTOR_ITEM.get());
                 event.accept(RELAY_CONNECTOR_ITEM.get());
                 event.accept(RECEIVER_CONNECTOR_ITEM.get());
+                event.accept(BIG_WIRE_CONNECTOR_ITEM.get());
                 for (DyeColor c : DyeColor.values()) event.accept(WireCoilItem.coil(c.getId()));
                 event.accept(MULTI_WIRE_COIL.get());
                 event.accept(WIRE_CUTTER.get());

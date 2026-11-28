@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "aerostone:block/big_wire_connector",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "aerostone:block/big_wire_connector",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "aerostone:block/big_wire_connector",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "aerostone:block/big_wire_connector",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
+      "model": "aerostone:block/big_wire_connector"
+    },
+    "facing=west": {
+      "model": "aerostone:block/big_wire_connector",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

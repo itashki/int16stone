@@ -34,7 +34,7 @@ Do:
 - Lang: `block.aerostone.big_wire_connector` is "Big Wire Connector".
 - With Step 1's rule it takes no hanging wire yet; that is expected.
 Done when: `nix develop -c ./gradlew test` and `grep -q 'ConnectorType.BIG' src/main/java/com/aerostone/Aerostone.java` and `test -f art/big_wire_connector.bbmodel` and `grep -q big_wire_connector src/main/resources/assets/aerostone/lang/en_us.json`
-Status: todo
+Status: done
 
 ## Step 3: The Big Wire Coil and long wires on the server
 Files: src/main/java/com/aerostone/WireCoilItem.java, src/main/java/com/aerostone/ConnectorBlockEntity.java, src/main/java/com/aerostone/Aerostone.java, src/main/resources/assets/aerostone/models/item/big_wire_coil.json, src/main/resources/assets/aerostone/textures/item/big_wire_coil_wire.png, art/big_wire_coil.bbmodel, src/main/resources/data/aerostone/recipe/big_wire_coil.json, src/main/resources/assets/aerostone/lang/en_us.json

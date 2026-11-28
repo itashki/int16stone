@@ -125,6 +125,9 @@ public final class Aerostone {
             () -> new SurfaceWireBlock(true, BlockBehaviour.Properties.of().instabreak().noCollission().noOcclusion()));
     public static final DeferredHolder<Item, Item> MULTI_SURFACE_WIRE_ITEM = ITEMS.register("multi_surface_wire",
             () -> new BlockItem(MULTI_SURFACE_WIRE.get(), new Item.Properties()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WireBlockEntity>> WIRE_BE =
+            BLOCK_ENTITIES.register("wire", () -> BlockEntityType.Builder.of(WireBlockEntity::new,
+                    WIRE_PIPE.get(), MULTI_WIRE_PIPE.get(), SURFACE_WIRE.get(), MULTI_SURFACE_WIRE.get()).build(null));
 
     public Aerostone(IEventBus bus) {
         NeoForge.EVENT_BUS.addListener(ConnectorBlockEntity::useOnWire);

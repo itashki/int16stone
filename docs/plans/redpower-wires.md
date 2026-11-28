@@ -186,7 +186,7 @@ Do:
   - an outside-corner cut stops it;
   - clearing the bits restores the signal.
 Done when: `nix develop -c ./gradlew test` and `grep -q isCut src/main/java/com/aerostone/WirePipeBlock.java` and `scripts/inworld-solid-wires.sh` and `scripts/inworld-big-wire.sh`
-Status: todo
+Status: done
 
 ## Step 10: Wire Cutter cuts and rejoins block wire sides, with a shear sound
 Files: src/main/java/com/aerostone/WireCutterItem.java, src/main/java/com/aerostone/ConnectorBlockEntity.java, src/main/java/com/aerostone/WirePipeBlock.java, src/main/java/com/aerostone/SurfaceWireBlock.java, src/test/java/com/aerostone/WireAimTest.java (new), scripts/inworld-solid-wires.sh

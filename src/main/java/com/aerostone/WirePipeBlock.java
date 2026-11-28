@@ -17,14 +17,16 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.PipeBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** A solid wire; its arms are its connections (see {@code joins}); a multi pipe carries every channel. */
-public class WirePipeBlock extends PipeBlock {
+public class WirePipeBlock extends PipeBlock implements EntityBlock {
     public static final EnumProperty<DyeColor> COLOR = EnumProperty.create("color", DyeColor.class);
 
     protected final boolean multi;
@@ -68,7 +70,8 @@ public class WirePipeBlock extends PipeBlock {
         List<BlockPos> out = new ArrayList<>();
         for (Direction d : Direction.values()) {
             BlockState n = level.getBlockState(pos.relative(d));
-            if (state.getValue(PROPERTY_BY_DIRECTION.get(d)) || n.getBlock() instanceof ConnectorBlock && mounted(n, d)) {
+            if (state.getValue(PROPERTY_BY_DIRECTION.get(d))
+                    || n.getBlock() instanceof ConnectorBlock && mounted(n, d) && !WireBlockEntity.isCut(level, pos, d)) {
                 out.add(pos.relative(d));
             }
         }
@@ -78,7 +81,14 @@ public class WirePipeBlock extends PipeBlock {
     @Override
     protected BlockState updateShape(BlockState state, Direction d, BlockState neighbor, LevelAccessor level,
             BlockPos pos, BlockPos neighborPos) {
-        return state.setValue(PROPERTY_BY_DIRECTION.get(d), joins(state, d, neighbor));
+        boolean arm = joins(state, d, neighbor) && !WireBlockEntity.isCut(level, pos, d)
+                && !WireBlockEntity.isCut(level, neighborPos, d.getOpposite());
+        return state.setValue(PROPERTY_BY_DIRECTION.get(d), arm);
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new WireBlockEntity(pos, state);
     }
 
     protected BlockState withArms(BlockState state, BlockPlaceContext ctx) {

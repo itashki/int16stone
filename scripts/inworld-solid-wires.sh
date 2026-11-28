@@ -143,8 +143,58 @@ server give @p aerostone:surface_wire[minecraft:block_state={color:red}] 2
 wait 10t
 server execute if block 40 -60 30 aerostone:surface_wire[color=blue,east=false]
 server execute if block 40 -60 25 aerostone:surface_wire[color=red,down=true,east=true]
+server setblock 80 -64 100 aerostone:signal_emitter
+server data merge block 80 -64 100 {signal:90}
+server setblock 80 -63 100 aerostone:dispatcher_connector[facing=up]
+server fill 81 -63 100 83 -63 100 aerostone:wire_pipe
+server setblock 84 -63 100 aerostone:receiver_connector[facing=up]
+server setblock 80 -64 102 aerostone:signal_emitter
+server data merge block 80 -64 102 {signal:90}
+server setblock 80 -63 102 aerostone:dispatcher_connector[facing=up]
+server fill 81 -63 102 83 -63 102 aerostone:surface_wire[down=true]
+server setblock 84 -63 102 aerostone:receiver_connector[facing=up]
+server fill 80 -61 106 81 -60 106 stone
+server setblock 80 -60 106 aerostone:signal_emitter
+server data merge block 80 -60 106 {signal:70}
+server setblock 80 -59 106 aerostone:dispatcher_connector[facing=up]
+server setblock 81 -59 106 aerostone:surface_wire[down=true]
+server setblock 82 -60 106 aerostone:surface_wire[down=false,west=true]
+server setblock 82 -61 106 aerostone:receiver_connector[facing=east]
+wait 60t
+server execute if data block 84 -63 100 {signal:90}
+server execute if data block 84 -63 102 {signal:90}
+server execute if data block 82 -61 106 {signal:70}
+server data merge block 82 -63 100 {cut:32}
+server data merge block 82 -63 102 {cut:32}
+server data merge block 81 -59 106 {cut:32}
+wait 20t
+server execute if block 82 -63 100 aerostone:wire_pipe[east=false]
+server execute if block 83 -63 100 aerostone:wire_pipe[west=false]
+server execute unless data block 84 -63 100 {signal:90}
+server execute unless data block 84 -63 102 {signal:90}
+server execute unless data block 82 -61 106 {signal:70}
+server data merge block 82 -63 100 {cut:0}
+server data merge block 82 -63 102 {cut:0}
+server data merge block 81 -59 106 {cut:0}
+server data merge block 83 -63 100 {cut:16}
+server data merge block 83 -63 102 {cut:16}
+server data merge block 82 -60 106 {cut:2}
+wait 20t
+server execute if block 82 -63 100 aerostone:wire_pipe[east=false]
+server execute unless data block 84 -63 100 {signal:90}
+server execute unless data block 84 -63 102 {signal:90}
+server execute unless data block 82 -61 106 {signal:70}
+server data merge block 83 -63 100 {cut:0}
+server data merge block 83 -63 102 {cut:0}
+server data merge block 82 -60 106 {cut:0}
+wait 20t
+server execute if block 82 -63 100 aerostone:wire_pipe[east=true]
+server execute if data block 84 -63 100 {signal:90}
+server execute if data block 84 -63 102 {signal:90}
+server execute if data block 82 -61 106 {signal:70}
 S
 )
+# Step 9 (last cases of SCRIPT2): cuts by data merge stop a pipe run, a surface run and an outside corner, and clearing them restores the signal.
 # Step 8: several faces in one cell. Signal runs round an inside corner (floor and wall in cell 50 -60 60, then up the wall to a receiver) and up a step (wall wire plus outside corner), a lost face drops one item. (the last cases of SCRIPT2); a held red wire item joins a red cell but not a blue one
 # Step 6 (last SCRIPT2 case): connectors on the top, side and underside of a pipe show a foot.
 # Step 4 (last cases of SCRIPT2): a floor wire carries a dispatcher hanging in front of it to floor and wall receivers.

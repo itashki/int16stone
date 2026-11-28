@@ -62,6 +62,10 @@ public class SurfaceWireBlock extends WirePipeBlock {
         return level.getBlockState(attached).isFaceSturdy(level, attached, side.getOpposite());
     }
 
+    private static boolean cut(BlockGetter level, BlockPos pos, Direction d, BlockPos far, Direction back) {
+        return WireBlockEntity.isCut(level, pos, d) || WireBlockEntity.isCut(level, far, back);
+    }
+
     private boolean wire(BlockState state, Direction d, BlockState other, Direction facing) {
         return other.getBlock() instanceof SurfaceWireBlock && joins(state, d, other) && face(other, facing.getOpposite());
     }
@@ -78,7 +82,7 @@ public class SurfaceWireBlock extends WirePipeBlock {
             if ((front.getBlock() instanceof ConnectorBlock
                     || front.getBlock() instanceof WirePipeBlock && !(front.getBlock() instanceof SurfaceWireBlock))
                     && joins(state, f, front)) {
-                out.put(f, Side.PIPE);
+                if (!cut(level, pos, f, pos.relative(f), f.getOpposite())) out.put(f, Side.PIPE);
             }
             for (Direction d : Direction.values()) {
                 if (d.getAxis() == f.getAxis()) continue;
@@ -98,7 +102,9 @@ public class SurfaceWireBlock extends WirePipeBlock {
                 } else if (ns.isAir() && wire(state, d, level.getBlockState(n.relative(wall)), d)) {
                     side = Side.OUTER;
                 }
-                if (side != Side.NONE) out.put(d, side);
+                BlockPos far = side == Side.OUTER ? n.relative(wall) : n;
+                // the far wire's side leading back: d.getOpposite() beside, f round an outside corner
+                if (side != Side.NONE && !cut(level, pos, d, far, side == Side.OUTER ? f : d.getOpposite())) out.put(d, side);
             }
         }
         return all;

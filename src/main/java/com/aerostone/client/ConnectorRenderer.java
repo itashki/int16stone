@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import org.joml.Matrix4f;
@@ -32,9 +33,12 @@ public class ConnectorRenderer implements BlockEntityRenderer<ConnectorBlockEnti
     public void render(ConnectorBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers,
             int packedLight, int packedOverlay) {
         BlockPos pos = be.getBlockPos();
-        for (BlockPos other : be.links()) {
-            // shortcut: a wire is drawn only from its lower end, so it is missing if that end's chunk is not loaded on the client; fine for 16-block wires
-            if (pos.asLong() >= other.asLong()) continue;
+        for (UUID id : be.links()) {
+            // shortcut: a wire is drawn only while both ends are loaded on the client; fine for 16-block wires
+            if (be.uuid().compareTo(id) >= 0) continue;
+            ConnectorBlockEntity far = ConnectorBlockEntity.find(be.getLevel(), id);
+            if (far == null) continue;
+            BlockPos other = far.getBlockPos();
             float dx = other.getX() - pos.getX(), dy = other.getY() - pos.getY(), dz = other.getZ() - pos.getZ();
             float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
             float h = (float) Math.sqrt(dx * dx + dz * dz);

@@ -1,6 +1,7 @@
 package com.aerostone;
 
 import java.util.List;
+import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -25,8 +26,9 @@ public class SignalReceiverBlock extends Block {
         for (Direction d : Direction.values()) {
             BlockPos c = pos.relative(d);
             BlockState cs = level.getBlockState(c);
-            if (cs.is(Aerostone.CONNECTOR.get()) && cs.getValue(ConnectorBlock.FACING) == d) {
-                signal = Math.max(signal, SignalNetwork.maxSignal(c, p -> links(level, p), p -> source(level, p)));
+            if (cs.is(Aerostone.CONNECTOR.get()) && cs.getValue(ConnectorBlock.FACING) == d
+                    && level.getBlockEntity(c) instanceof ConnectorBlockEntity be) {
+                signal = Math.max(signal, SignalNetwork.maxSignal(be, b -> links(level, b), b -> source(level, b)));
             }
         }
         player.displayClientMessage(Component.translatable("message.aerostone.signal", signal), true);
@@ -34,18 +36,12 @@ public class SignalReceiverBlock extends Block {
     }
 
     // shortcut: unloaded parts of a network are skipped, fine while wires are short
-    private static List<BlockPos> links(Level level, BlockPos p) {
-        if (level.isLoaded(p) && level.getBlockEntity(p) instanceof ConnectorBlockEntity be) {
-            return be.links().stream().filter(level::isLoaded).toList();
-        }
-        return List.of();
+    private static List<ConnectorBlockEntity> links(Level level, ConnectorBlockEntity be) {
+        return be.links().stream().map(id -> ConnectorBlockEntity.find(level, id)).filter(Objects::nonNull).toList();
     }
 
-    private static int source(Level level, BlockPos p) {
-        if (!level.isLoaded(p)) return 0;
-        BlockState s = level.getBlockState(p);
-        if (!s.is(Aerostone.CONNECTOR.get())) return 0;
-        BlockPos base = p.relative(s.getValue(ConnectorBlock.FACING).getOpposite());
+    private static int source(Level level, ConnectorBlockEntity be) {
+        BlockPos base = be.getBlockPos().relative(be.getBlockState().getValue(ConnectorBlock.FACING).getOpposite());
         return level.isLoaded(base) && level.getBlockEntity(base) instanceof SignalTransmitterBlockEntity t
                 ? t.signal() : 0;
     }

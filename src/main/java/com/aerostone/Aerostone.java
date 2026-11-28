@@ -1,5 +1,8 @@
 package com.aerostone;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -14,7 +17,9 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 @Mod(Aerostone.MODID)
@@ -28,6 +33,14 @@ public final class Aerostone {
 
     private static final DeferredRegister<DataComponentType<?>> COMPONENTS =
             DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, MODID);
+
+    private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, MODID);
+
+    // A runtime index of loaded connectors per Level, on both sides; no serializer, so it lives and dies with its Level.
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Map<UUID, ConnectorBlockEntity>>> LOADED_CONNECTORS =
+            ATTACHMENTS.register("loaded_connectors",
+                    () -> AttachmentType.<Map<UUID, ConnectorBlockEntity>>builder(() -> new ConcurrentHashMap<>()).build());
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> LINK_START = COMPONENTS.register("link_start",
             () -> DataComponentType.<GlobalPos>builder().persistent(GlobalPos.CODEC)
@@ -65,6 +78,7 @@ public final class Aerostone {
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);
         COMPONENTS.register(bus);
+        ATTACHMENTS.register(bus);
         MENUS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {

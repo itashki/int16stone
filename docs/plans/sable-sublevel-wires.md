@@ -214,7 +214,7 @@ Do:
   - Draw a link only if `be.uuid().compareTo(id) < 0` and `ConnectorBlockEntity.find(be.getLevel(), id)` is non-null. dx/dy/dz come from that block entity's `getBlockPos()`.
   - The shortcut comment becomes: `shortcut: a wire is drawn only while both ends are loaded on the client; fine for 16-block wires`.
 Done when: `nix develop -c ./gradlew test` and `grep -q 'putUUID("uuid"' src/main/java/com/aerostone/ConnectorBlockEntity.java` and `grep -q 'remove(uuid, this)' src/main/java/com/aerostone/ConnectorBlockEntity.java` and `grep -q 'void onLoad()' src/main/java/com/aerostone/ConnectorBlockEntity.java` and `! grep -q 'Set<BlockPos>' src/main/java/com/aerostone/ConnectorBlockEntity.java` and `grep -q LOADED_CONNECTORS src/main/java/com/aerostone/Aerostone.java` and `grep -q '!moved' src/main/java/com/aerostone/ConnectorBlock.java` and `grep -q 'ConnectorBlockEntity.find' src/main/java/com/aerostone/SignalReceiverBlock.java` and `grep -q 'ConnectorBlockEntity.find' src/main/java/com/aerostone/client/ConnectorRenderer.java`
-Status: todo
+Status: done
 
 ## Step 5: Snap wires whose ends drift too far apart
 Files: src/main/java/com/aerostone/WireCoilItem.java, src/main/java/com/aerostone/ConnectorBlock.java, src/main/java/com/aerostone/ConnectorBlockEntity.java

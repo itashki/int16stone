@@ -43,11 +43,11 @@ public class WireCoilItem extends Item {
             say(player, "too_far");
         } else if (!(level.getBlockEntity(start.pos()) instanceof ConnectorBlockEntity a)
                 || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity b)
-                || a.links().contains(pos)) {
+                || a.links().contains(b.uuid())) {
             say(player, "invalid");
         } else {
-            a.link(pos);
-            b.link(start.pos());
+            a.link(b.uuid());
+            b.link(a.uuid());
             stack.consume(1, player);
             say(player, "connected");
         }

@@ -5,3 +5,10 @@
 
 ## Server ticking (1.21.1)
 - `/tick freeze` stops block entity ticking: `Level.tickBlockEntities` reads `tickRateManager().runsNormally()` before ticking them (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`). Useful for writing both ends of a connector link by `data merge` in a test before `serverTick` sees a half-written link.
+
+## Vanilla blocks and models (1.21.1)
+- `MultifaceBlock` keys its faces with `PipeBlock.PROPERTY_BY_DIRECTION`: property `d` true means a face on the cell's `d` side, attached to `pos.relative(d)`. Its `canBeReplaced` is `hasAnyVacantFace`, and `getStateForPlacement` takes the first valid face along `ctx.getNearestLookingDirections()`, adding it to the state already in the cell (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`).
+- `Block.updateOrDestroy`: when `updateShape` returns air it calls `destroyBlock` with drops (loot of the state still in the world). Any other new state is just set, so a face removed in `updateShape` drops nothing by itself (same jar).
+- Blockstate variant keys are partial: `BlockStateModelLoader.predicate` checks only the properties named in the key, so adding a property to a block keeps its old `"facing=up"`-style variants valid (same jar).
+- `LevelRenderer.blockChanged` (what `sendBlockUpdated` reaches on the client) dirties every section within one block of the position, so neighbours redraw too (same jar).
+- `SoundEvents.SHEEP_SHEAR` (`entity.sheep.shear`) exists, as do `SNOW_GOLEM_SHEAR`, `BOGGED_SHEAR`, `MOOSHROOM_SHEAR` and `BEEHIVE_SHEAR` (same jar).

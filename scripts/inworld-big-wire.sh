@@ -43,7 +43,7 @@ server fill 100 319 1 100 319 2 aerostone:wire_pipe[color=green]
 server setblock 100 319 3 aerostone:receiver_connector[facing=up]
 server setblock 101 319 0 aerostone:signal_relay
 server setblock 102 319 0 aerostone:dispatcher_connector[facing=east]
-server fill 102 319 1 102 319 2 aerostone:wire_pipe[color=yellow]
+server fill 102 319 1 102 319 2 aerostone:wire_pipe[color=red]
 server setblock 102 319 3 aerostone:receiver_connector[facing=up]
 wait 20t
 server execute if data block 100 319 3 {signal:150}

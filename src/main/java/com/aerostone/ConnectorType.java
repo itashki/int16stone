@@ -1,7 +1,7 @@
 package com.aerostone;
 
 /**
- * A dispatcher feeds into every channel it is wired on either the emitter it sits on, or what the receivers on the relay block under it read.
+ * A dispatcher feeds the emitter it sits on into every channel it is wired on. On a relay block it feeds what the receivers there read: a channelled receiver (multi or big wire of its own) takes the channels as is, so a coloured dispatcher gives its own colour; any other receiver's value goes on every channel.
  * A relay connector passes each channel on.
  * A receiver connector is what the block under it reads.
  * A big connector joins only big wires, to other big connectors. Block wires and the Signal Relay and Signal Reader Relay blocks it sits on are its other links, handled outside accepts().

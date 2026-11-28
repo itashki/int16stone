@@ -14,4 +14,4 @@
 - `SoundEvents.SHEEP_SHEAR` (`entity.sheep.shear`) exists, as do `SNOW_GOLEM_SHEAR`, `BOGGED_SHEAR`, `MOOSHROOM_SHEAR` and `BEEHIVE_SHEAR` (same jar).
 
 ## Blockpilot
-- `help` lists an `interact` group (`use attack mine place`) and `select`/`equip` under inventory, so a script can hold an item and use it. Only the names were checked, not the exact `use` arguments: run `help use` before relying on it (docs/plans/redpower-wires.md steps 7 and 9).
+- `help` lists an `interact` group (`use attack mine place`) and `select`/`equip` under inventory, so a script can hold an item and use it. Only the names were checked, not the exact `use` arguments: run `help use` before relying on it (docs/plans/redpower-wires.md steps 8 and 10).

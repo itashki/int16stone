@@ -1,5 +1,5 @@
 # RedPower-style block wires, multi wires everywhere, and the Wire Cutter on block wires
-Goal: Block wires meet every adjacent connector at its post, connectors stand on wire pipes, and multi wires join every connector type (a dispatcher feeds all channels; a relay block passes channels on; other blocks read the strongest). Several surface wires share one cell on different faces, as RedPower red alloy does. The Wire Cutter cuts or rejoins one side of a pipe or surface wire, and every cutter action plays a shearing sound.
+Goal: Block wires meet every adjacent connector at its post, connectors stand on wire pipes, and multi wires join every connector type (a dispatcher feeds all channels it is wired on; on a relay block a coloured dispatcher picks its own colour's channel; other blocks, the gearbox included, read the strongest). Several surface wires share one cell on different faces, as RedPower red alloy does. The Wire Cutter cuts or rejoins one side of a pipe or surface wire, and every cutter action plays a shearing sound.
 
 Decisions:
 - How the request is read:
@@ -8,12 +8,13 @@ Decisions:
   - Fix: both of those become `Side.PIPE`. The wire then rises into a pipe arm that reaches the post tip, the same way surface wires already join pipes. A connector standing on the wire's own face keeps its flat `reach`.
 - Multi wires and connectors:
   - "Connect to everything" means every connector type. `ConnectorType.accepts` drops its multi-only-relays branch but keeps the receiver's one-wire rule and the BIG rules (a multi coil still never joins a big connector). `WirePipeBlock.joins` joins any connector.
-  - Not done, the user's call: multi block wires still do not join coloured block wires directly. They meet through a relay connector, as now.
+  - Confirmed by the user: multi block wires do not join coloured block wires directly; they meet through a relay connector, as now. Coloured block wires never join block wires of another colour (`WirePipeBlock.joins` compares channels, and step 8 keeps one colour per cell).
   - `SignalNetwork` already counts a source in any channel state, so a dispatcher on a multi wire feeds every channel with no change.
 - Channelled signal, from the user's follow-up message:
-  - A receiver's own value stays the strongest over all channels. That is what the decoder, reader relay display and gearbox read through `ConnectorBlockEntity.read`, unchanged.
-  - The only block that expects channels is a relay block (Signal Relay or Reader Relay), through its receiver-to-dispatcher hop. A new hop kind `SignalNetwork.SAME` keeps the channel the search is on. It is used only when both the receiver and the dispatcher on that block are channelled, meaning each has a multi or big wire of its own (relay hops excluded).
-  - Every other hop stays `ANY`, the strongest value on all channels, so a red receiver still feeds a blue dispatcher and `scripts/inworld-big-wire.sh` still holds.
+  - A receiver's own value stays the strongest over all channels. That is what the decoder, reader relay display and gearbox read through `ConnectorBlockEntity.read`, unchanged (the user confirmed this for the gearbox).
+  - The only block that expects channels is a relay block (Signal Relay or Reader Relay), through its receiver-to-dispatcher hop. A new hop kind `SignalNetwork.SAME` keeps the channel the search is on.
+  - Step 2 used `SAME` only when both ends were channelled. The user's answer ("gives all channels as is; a coloured wire picks the appropriate channel") changes that, in step 3: `SAME` whenever the receiver (or big connector) on the block is channelled, meaning it has a multi or big wire of its own (relay hops excluded). A multi dispatcher then passes every channel as is, and a dispatcher on a red wire takes the red channel.
+  - Not settled by the user, conservative choice: a receiver on one coloured wire still hops `ANY`, so its value feeds every channel and a red receiver still feeds a blue dispatcher (colour conversion keeps working).
   - Ruled out: storing 16 values per receiver. Nothing would read them, and it would cost 16 searches per tick.
 - Connectors on pipes:
   - A connector may stand on a Wire Pipe or Multi Wire Pipe, not on a surface wire. It joins the pipe it stands on.
@@ -25,7 +26,7 @@ Decisions:
   - One colour per cell, because `BlockItem` applies the `block_state` component after placing, which would recolour the cell. A different colour, or multi with coloured, is refused. This is the user's call; per-face colours would need a block entity and a model rework.
   - All faces of a cell are one network node (BlockPos), so they always join, even opposite faces. Mark it `shortcut:`. The upgrade is per-face nodes if users need two separate same-colour wires in one cell.
   - Inside corners are now two faces of one cell (`Side.INNER`). The old workarounds for single-face cells go: `DROP`, `CLIMB`, the cross-cell `INNER` and its reverse `WIRE` case, and the `wall` model part. A step is now wired as a wall wire plus an outside corner. Existing step builds need that wall wire added.
-  - Saved worlds lose `facing` on load, so old surface wires come back as default state. The default is `down=true`, so they load as floor wires. Wall and ceiling wires then break off or sit on the floor. Accepted: no data fixer.
+  - Saved worlds lose `facing` on load, so old surface wires come back as default state. The default is `down=true`, so they load as floor wires. Wall and ceiling wires then break off or sit on the floor. The user does not care about existing wires: no data fixer.
 - Cuts:
   - Cut flags cannot go in block state: six flags would make 65,536 states per pipe, and surface wires have 24 face sides. Making arms sticky (a cut is just `arm=false`) is ruled out too. Dyeing and command placement recompute arms, and sticky arms would stop `setblock`/`fill` pipes joining.
   - So each block wire gets a `WireBlockEntity` holding a 6-bit mask, one bit per side of the cell (bit `Direction.get3DDataValue()`, NBT int `cut`, settable by `data merge`). A missing entity means no cuts (old saves, client meshing).
@@ -67,7 +68,17 @@ Do:
 Done when: `nix develop -c ./gradlew test` and `scripts/inworld-solid-wires.sh` and `scripts/inworld-big-wire.sh`
 Status: done
 
-## Step 3: Surface wires rise to connectors on any face and in front
+## Step 3: A relay block's channels follow the receiver end
+Files: src/main/java/com/aerostone/ConnectorBlockEntity.java, src/main/java/com/aerostone/ConnectorType.java, scripts/inworld-solid-wires.sh, scripts/inworld-big-wire.sh
+Do:
+- `ConnectorBlockEntity.wires`: the hop from a dispatcher or big connector to a receiver on its relay block is `SAME` when that receiver is channelled, else `ANY`. The dispatcher's own wires no longer matter.
+- Update the `ConnectorType` Javadoc on what a dispatcher feeds: all channels it is wired on; from a relay block, a channelled receiver's channels as is (a coloured dispatcher takes its own colour), else the receiver's value on every channel.
+- `scripts/inworld-solid-wires.sh`: the green pipe from the dispatcher at 2 -64 14 becomes red, and its receiver at 2 -63 16 reads 100, not 200, so the check tells `SAME` from `ANY`. Add: a red pipe beside a blue pipe and beside a multi pipe has no arm toward either.
+- `scripts/inworld-big-wire.sh`: the yellow pipe at 102 319 1..2 becomes red and its receiver still reads 200 (yellow would now read 150, through the bottom relay's `ANY` hop).
+Done when: `nix develop -c ./gradlew test` and `scripts/inworld-solid-wires.sh` and `scripts/inworld-big-wire.sh`
+Status: done
+
+## Step 4: Surface wires rise to connectors on any face and in front
 Files: src/main/java/com/aerostone/SurfaceWireBlock.java, scripts/inworld-solid-wires.sh
 Do:
 - In `sides`:
@@ -80,7 +91,7 @@ Do:
 Done when: `nix develop -c ./gradlew test` and `scripts/inworld-solid-wires.sh`
 Status: todo
 
-## Step 4: Connectors stand on wire pipes
+## Step 5: Connectors stand on wire pipes
 Files: src/main/java/com/aerostone/ConnectorBlock.java, src/main/java/com/aerostone/WirePipeBlock.java, scripts/inworld-solid-wires.sh
 Do:
 - `ConnectorBlock`:
@@ -99,7 +110,7 @@ Do:
 Done when: `nix develop -c ./gradlew test` and `grep -q on_pipe src/main/java/com/aerostone/ConnectorBlock.java` and `scripts/inworld-solid-wires.sh`
 Status: todo
 
-## Step 5: Foot for connectors on pipes
+## Step 6: Foot for connectors on pipes
 Files: src/main/resources/assets/aerostone/models/block/connector_foot.json (new), art/connector_foot.bbmodel (new), src/main/resources/assets/aerostone/blockstates/dispatcher_connector.json, src/main/resources/assets/aerostone/blockstates/relay_connector.json, src/main/resources/assets/aerostone/blockstates/receiver_connector.json, src/main/resources/assets/aerostone/blockstates/big_wire_connector.json, scripts/inworld-solid-wires.sh
 Do:
 - One shared Blockbench model `connector_foot`: a 2x2 stem like the post's, from the base (y 0) down into the pipe core (y -6, 1 px inside the core so no face is shared), in `aerostone:block/wire_pipe` untinted (a neutral grey).
@@ -108,7 +119,7 @@ Do:
 Done when: `test -f src/main/resources/assets/aerostone/models/block/connector_foot.json` and `grep -q on_pipe src/main/resources/assets/aerostone/blockstates/relay_connector.json` and `nix develop -c ./gradlew test` and `scripts/inworld-solid-wires.sh`
 Status: todo
 
-## Step 6: Inside-corner model part
+## Step 7: Inside-corner model part
 Files: src/main/resources/assets/aerostone/models/block/surface_wire_inner.json (new), src/main/resources/assets/aerostone/models/block/multi_surface_wire_inner.json (new), art/surface_wire.bbmodel
 Do:
 - Add the part `inner`: the `arm` part cut 2 px short of the cell edge ([6,0,2] to [10,2,6] on the floor pointing north), with no face at its cut end. The multi version only swaps the texture, like the other multi parts.
@@ -117,7 +128,7 @@ Do:
 Done when: `test -f src/main/resources/assets/aerostone/models/block/surface_wire_inner.json` and `grep -q surface_wire_inner src/main/resources/assets/aerostone/models/block/multi_surface_wire_inner.json` and `nix develop -c ./gradlew test`
 Status: todo
 
-## Step 7: Several surface wires per cell
+## Step 8: Several surface wires per cell
 Files: src/main/java/com/aerostone/SurfaceWireBlock.java, src/main/java/com/aerostone/client/SurfaceWireModel.java, src/main/resources/data/aerostone/loot_table/blocks/surface_wire.json, src/main/resources/data/aerostone/loot_table/blocks/multi_surface_wire.json, src/main/resources/assets/aerostone/models/block/surface_wire_wall.json (delete), src/main/resources/assets/aerostone/models/block/multi_surface_wire_wall.json (delete), scripts/inworld-solid-wires.sh
 Do:
 - State: as in Decisions. Drop `FACING` and the `createBlockStateDefinition` override. The default state is `down=true`.
@@ -131,11 +142,11 @@ Do:
   - The shape is the union of the face slabs.
 - `sides` returns facing -> (side -> `Side`). Enum: `NONE, WIRE, OUTER, INNER, CONNECTOR, PIPE`. For a face with facing f and a side d at right angles to it, with n = pos+d:
   - the cell has a wire on its d side: `INNER` (no link);
-  - n is a joined connector: `CONNECTOR` on face f, else `PIPE` (step 3);
+  - n is a joined connector: `CONNECTOR` on face f, else `PIPE` (step 4);
   - n is a joined pipe: `PIPE`;
   - n is a joined surface cell with a face of facing f: `WIRE`;
   - n is air and n-f is a joined surface cell with a face of facing d: `OUTER`;
-  - the front rule from step 3 still applies.
+  - the front rule from step 4 still applies.
 - `links`: the union over faces, with no duplicates. Adjacent cell for `WIRE`/`CONNECTOR`/`PIPE`/front, `pos+d-f` for `OUTER`, nothing for `INNER`. Add the `shortcut:` comment on one node per cell.
 - `SurfaceWireModel`:
   - Draw each face in turn.
@@ -154,7 +165,7 @@ Do:
 Done when: `nix develop -c ./gradlew test` and `! grep -q BlockStateProperties.FACING src/main/java/com/aerostone/SurfaceWireBlock.java` and `test ! -e src/main/resources/assets/aerostone/models/block/surface_wire_wall.json` and `scripts/inworld-solid-wires.sh`
 Status: todo
 
-## Step 8: Cut sides stored per wire cell
+## Step 9: Cut sides stored per wire cell
 Files: src/main/java/com/aerostone/WireBlockEntity.java (new), src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/WirePipeBlock.java, src/main/java/com/aerostone/SurfaceWireBlock.java, scripts/inworld-solid-wires.sh
 Do:
 - `WireBlockEntity`:
@@ -177,7 +188,7 @@ Do:
 Done when: `nix develop -c ./gradlew test` and `grep -q isCut src/main/java/com/aerostone/WirePipeBlock.java` and `scripts/inworld-solid-wires.sh` and `scripts/inworld-big-wire.sh`
 Status: todo
 
-## Step 9: Wire Cutter cuts and rejoins block wire sides, with a shear sound
+## Step 10: Wire Cutter cuts and rejoins block wire sides, with a shear sound
 Files: src/main/java/com/aerostone/WireCutterItem.java, src/main/java/com/aerostone/ConnectorBlockEntity.java, src/main/java/com/aerostone/WirePipeBlock.java, src/main/java/com/aerostone/SurfaceWireBlock.java, src/test/java/com/aerostone/WireAimTest.java (new), scripts/inworld-solid-wires.sh
 Do:
 - Pure aim helper (primitive types only, `Direction.get3DDataValue()` indices), returning the side aimed at from the hit point's offset from the cell centre:
@@ -197,11 +208,11 @@ Do:
 Done when: `nix develop -c ./gradlew test --tests com.aerostone.WireAimTest` and `nix develop -c ./gradlew test` and `grep -q SHEEP_SHEAR src/main/java/com/aerostone/WireCutterItem.java` and `scripts/inworld-solid-wires.sh`
 Status: todo
 
-## Step 10: Map the changes
+## Step 11: Map the changes
 Files: docs/architecture.md
 Do:
 - Rewrite the block wires line: faces per cell, the `Side` kinds, one node per cell, `WireBlockEntity` cuts.
-- Update the multi-wire rules in `ConnectorType` and Current features, and the `SAME` relay hop in the `SignalNetwork` line.
+- Update the multi-wire rules in `ConnectorType` and Current features, and the `SAME` relay hop (taken when the receiver on the relay block is channelled) in the `SignalNetwork` line.
 - Add the connector `on_pipe` foot and the cutter's block-wire toggle and sound.
 - Mention `scripts/inworld-solid-wires.sh` and this plan.
 - Add to Known gaps:
@@ -211,3 +222,7 @@ Do:
   - old saves' surface wires load as floor wires.
 Done when: `grep -q WireBlockEntity docs/architecture.md && grep -q on_pipe docs/architecture.md && grep -q redpower-wires docs/architecture.md`
 Status: todo
+
+## Revisions
+- After steps 1-2, from the user's answers: new step 3 makes the relay-block hop `SAME` whenever the receiver end is channelled (superseding step 2's both-ends rule), so a coloured dispatcher picks its own channel; it also fixes the two script checks that rule changes. Old steps 3-10 are now 4-11, unchanged apart from cross-references.
+- Decisions now record as confirmed: the gearbox reads the strongest channel, colours and multi meet only through a relay, other colours never join, and old surface wires get no migration.

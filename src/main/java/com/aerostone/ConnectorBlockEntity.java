@@ -253,11 +253,10 @@ public class ConnectorBlockEntity extends BlockEntity {
         if ((be.type() == ConnectorType.DISPATCHER || be.type() == ConnectorType.BIG) && level.isLoaded(base)
                 && (level.getBlockState(base).is(Aerostone.SIGNAL_RELAY.get())
                         || level.getBlockState(base).is(Aerostone.SIGNAL_READER_RELAY.get()))) {
-            boolean channelled = be.channelled(level);
             for (ConnectorBlockEntity r : receiversOn(level, base)) {
                 if (r == be) continue; // a self-edge would merge every channel of its block wires
-                // channels pass only when both ends carry them; otherwise the receiver is read on every channel
-                out.add(new SignalNetwork.Wire<>(r.getBlockPos(), channelled && r.channelled(level) ? SignalNetwork.SAME : SignalNetwork.ANY));
+                // a channelled receiver takes the search's channel as is; otherwise its value is read on every channel
+                out.add(new SignalNetwork.Wire<>(r.getBlockPos(), r.channelled(level) ? SignalNetwork.SAME : SignalNetwork.ANY));
             }
         }
         return out;

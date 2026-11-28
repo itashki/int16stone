@@ -50,13 +50,18 @@ server setblock 5 -63 14 aerostone:wire_pipe[color=blue]
 server setblock 5 -64 15 stone
 server setblock 5 -63 15 aerostone:receiver_connector[facing=up]
 server setblock 2 -64 14 aerostone:dispatcher_connector[facing=south]
-server fill 2 -64 15 2 -63 15 aerostone:wire_pipe[color=green]
+server fill 2 -64 15 2 -63 15 aerostone:wire_pipe[color=red]
 server setblock 2 -64 16 stone
 server setblock 2 -63 16 aerostone:receiver_connector[facing=up]
 wait 60t
 server execute if data block 7 -63 13 {signal:100}
 server execute if data block 5 -63 15 {signal:200}
-server execute if data block 2 -63 16 {signal:200}
+server execute if data block 2 -63 16 {signal:100}
+server setblock -1 -63 20 aerostone:multi_wire_pipe
+server setblock 0 -63 20 aerostone:wire_pipe[color=red]
+server setblock 1 -63 20 aerostone:wire_pipe[color=blue]
+wait 5t
+server execute if block 0 -63 20 aerostone:wire_pipe[east=false,west=false]
 S
 )
 SCRIPT="$SCRIPT;$(printf '%s' "$SCRIPT2" | tr '\n' ';')"

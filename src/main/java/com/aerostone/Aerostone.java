@@ -101,6 +101,15 @@ public final class Aerostone {
     public static final DeferredHolder<Item, Item> SIGNAL_DECODER_ITEM = ITEMS.register("signal_decoder",
             () -> new BlockItem(SIGNAL_DECODER.get(), new Item.Properties()));
 
+    public static final DeferredHolder<Block, WirePipeBlock> WIRE_PIPE = BLOCKS.register("wire_pipe",
+            () -> new WirePipeBlock(false, BlockBehaviour.Properties.of().strength(0.5f).noOcclusion()));
+    public static final DeferredHolder<Item, Item> WIRE_PIPE_ITEM = ITEMS.register("wire_pipe",
+            () -> new WireBlockItem(WIRE_PIPE.get(), new Item.Properties()));
+    public static final DeferredHolder<Block, WirePipeBlock> MULTI_WIRE_PIPE = BLOCKS.register("multi_wire_pipe",
+            () -> new WirePipeBlock(true, BlockBehaviour.Properties.of().strength(0.5f).noOcclusion()));
+    public static final DeferredHolder<Item, Item> MULTI_WIRE_PIPE_ITEM = ITEMS.register("multi_wire_pipe",
+            () -> new BlockItem(MULTI_WIRE_PIPE.get(), new Item.Properties()));
+
     public Aerostone(IEventBus bus) {
         NeoForge.EVENT_BUS.addListener(ConnectorBlockEntity::useOnWire);
         BLOCKS.register(bus);
@@ -121,6 +130,8 @@ public final class Aerostone {
                 event.accept(SIGNAL_READER_RELAY_ITEM.get());
                 event.accept(SIGNAL_RELAY_ITEM.get());
                 event.accept(SIGNAL_DECODER_ITEM.get());
+                for (DyeColor c : DyeColor.values()) event.accept(WireBlockItem.stack(WIRE_PIPE_ITEM.get(), c));
+                event.accept(MULTI_WIRE_PIPE_ITEM.get());
             }
         });
     }

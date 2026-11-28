@@ -222,10 +222,29 @@ public class ConnectorBlockEntity extends BlockEntity {
     // shortcut: unloaded parts of a network are skipped, fine while wires are short
     private static List<SignalNetwork.Wire<BlockPos>> wires(Level level, BlockPos pos) {
         List<SignalNetwork.Wire<BlockPos>> out = new ArrayList<>();
-        if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity be)) return out;
+        if (!level.isLoaded(pos)) return out;
+        BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof WirePipeBlock pipe) {
+            // a block wire reaches what its arms touch
+            for (Direction d : Direction.values()) {
+                if (state.getValue(WirePipeBlock.PROPERTY_BY_DIRECTION.get(d)) && level.isLoaded(pos.relative(d))) {
+                    out.add(new SignalNetwork.Wire<>(pos.relative(d), pipe.channel(state)));
+                }
+            }
+            return out;
+        }
+        if (!(level.getBlockEntity(pos) instanceof ConnectorBlockEntity be)) return out;
         for (Map.Entry<UUID, Integer> link : be.links.entrySet()) {
             ConnectorBlockEntity far = find(level, link.getKey());
             if (far != null) out.add(new SignalNetwork.Wire<>(far.getBlockPos(), link.getValue()));
+        }
+        for (Direction d : Direction.values()) {
+            BlockPos n = pos.relative(d);
+            if (!level.isLoaded(n)) continue;
+            BlockState ns = level.getBlockState(n);
+            if (ns.getBlock() instanceof WirePipeBlock pipe && ns.getValue(WirePipeBlock.PROPERTY_BY_DIRECTION.get(d.getOpposite()))) {
+                out.add(new SignalNetwork.Wire<>(n, pipe.channel(ns)));
+            }
         }
         BlockPos base = be.base();
         // the relay hop goes one way; those receivers don't reach back

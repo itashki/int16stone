@@ -1,7 +1,9 @@
 package com.aerostone.client;
 
 import com.aerostone.Aerostone;
+import com.aerostone.WireBlockItem;
 import com.aerostone.WireCoilItem;
+import com.aerostone.WirePipeBlock;
 import net.minecraft.util.FastColor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -24,6 +26,14 @@ public class AerostoneClient {
         event.register((stack, layer) -> layer == 1
                 ? FastColor.ARGB32.opaque(WireCoilItem.color(stack).getTextureDiffuseColor()) : -1,
                 Aerostone.WIRE_COIL.get());
+        event.register((stack, layer) -> FastColor.ARGB32.opaque(WireBlockItem.color(stack).getTextureDiffuseColor()),
+                Aerostone.WIRE_PIPE_ITEM.get());
+    }
+
+    @SubscribeEvent
+    public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, tint) -> FastColor.ARGB32.opaque(
+                state.getValue(WirePipeBlock.COLOR).getTextureDiffuseColor()), Aerostone.WIRE_PIPE.get());
     }
 
     @SubscribeEvent

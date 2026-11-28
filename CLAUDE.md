@@ -4,7 +4,7 @@
 - Test: `nix develop -c ./gradlew test`
 - Build: `nix develop -c ./gradlew build` (run once at the end of a /work run, not per step)
 
-Notes: Minecraft 1.21.1 Forge mod (Gradle via the ForgeGradle MDK wrapper). All tools (JDKs, Gradle wrapper, Blockbench, Pixelorama) come from `flake.nix`; always run commands through `nix develop -c`. JDK 21 runs Gradle and the game; JDK 25 is only for ForgeGradle's Mavenizer; JDK 8 is only for ForgeGradle's SlimeLauncher (`runClient` task creation). Gradle never downloads JDKs (foojay resolver removed). `runClient` configures, but a real launch has not been verified yet.
+Notes: Minecraft 1.21.1 NeoForge mod (Gradle via NeoForge's ModDevGradle plugin). All tools (JDK 21, Gradle wrapper, Blockbench, Pixelorama) come from `flake.nix`; always run commands through `nix develop -c`. JDK 21 runs Gradle and the game. Gradle never downloads JDKs (foojay resolver removed).
 
 ## Asset tools
 - The editors come from the dev shell: `nix develop -c blockbench` for models and `nix develop -c pixelorama` for textures.

@@ -1,14 +1,13 @@
 package com.aerostone.client;
 
 import com.aerostone.Aerostone;
-import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
-@Mod.EventBusSubscriber(modid = Aerostone.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = Aerostone.MODID, value = Dist.CLIENT)
 public class AerostoneClient {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -16,7 +15,7 @@ public class AerostoneClient {
     }
 
     @SubscribeEvent
-    public static void clientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> MenuScreens.register(Aerostone.SIGNAL_MENU.get(), SignalScreen::new));
+    public static void registerScreens(RegisterMenuScreensEvent event) {
+        event.register(Aerostone.SIGNAL_MENU.get(), SignalScreen::new);
     }
 }

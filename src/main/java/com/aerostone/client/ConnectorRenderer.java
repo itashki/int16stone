@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
 import org.joml.Matrix4f;
 
 public class ConnectorRenderer implements BlockEntityRenderer<ConnectorBlockEntity> {
@@ -19,6 +20,12 @@ public class ConnectorRenderer implements BlockEntityRenderer<ConnectorBlockEnti
     @Override
     public boolean shouldRenderOffScreen(ConnectorBlockEntity be) {
         return true;
+    }
+
+    @Override
+    public AABB getRenderBoundingBox(ConnectorBlockEntity be) {
+        // the default box is the connector's own block, so wires would be culled whenever it leaves view
+        return AABB.INFINITE;
     }
 
     @Override

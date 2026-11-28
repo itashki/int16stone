@@ -11,12 +11,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 @Mod(Aerostone.MODID)
 public final class Aerostone {
@@ -30,39 +29,38 @@ public final class Aerostone {
     private static final DeferredRegister<DataComponentType<?>> COMPONENTS =
             DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, MODID);
 
-    public static final RegistryObject<DataComponentType<GlobalPos>> LINK_START = COMPONENTS.register("link_start",
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> LINK_START = COMPONENTS.register("link_start",
             () -> DataComponentType.<GlobalPos>builder().persistent(GlobalPos.CODEC)
                     .networkSynchronized(GlobalPos.STREAM_CODEC).build());
-    public static final RegistryObject<Item> WIRE_COIL = ITEMS.register("wire_coil",
+    public static final DeferredHolder<Item, Item> WIRE_COIL = ITEMS.register("wire_coil",
             () -> new WireCoilItem(new Item.Properties()));
 
-    public static final RegistryObject<ConnectorBlock> CONNECTOR = BLOCKS.register("connector",
+    public static final DeferredHolder<Block, ConnectorBlock> CONNECTOR = BLOCKS.register("connector",
             () -> new ConnectorBlock(BlockBehaviour.Properties.of().strength(0.5f).noOcclusion()));
-    public static final RegistryObject<Item> CONNECTOR_ITEM = ITEMS.register("connector",
+    public static final DeferredHolder<Item, Item> CONNECTOR_ITEM = ITEMS.register("connector",
             () -> new BlockItem(CONNECTOR.get(), new Item.Properties()));
-    public static final RegistryObject<BlockEntityType<ConnectorBlockEntity>> CONNECTOR_BE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ConnectorBlockEntity>> CONNECTOR_BE =
             BLOCK_ENTITIES.register("connector",
                     () -> BlockEntityType.Builder.of(ConnectorBlockEntity::new, CONNECTOR.get()).build(null));
 
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
 
-    public static final RegistryObject<SignalTransmitterBlock> SIGNAL_TRANSMITTER = BLOCKS.register("signal_transmitter",
+    public static final DeferredHolder<Block, SignalTransmitterBlock> SIGNAL_TRANSMITTER = BLOCKS.register("signal_transmitter",
             () -> new SignalTransmitterBlock(BlockBehaviour.Properties.of().strength(1.5f)));
-    public static final RegistryObject<Item> SIGNAL_TRANSMITTER_ITEM = ITEMS.register("signal_transmitter",
+    public static final DeferredHolder<Item, Item> SIGNAL_TRANSMITTER_ITEM = ITEMS.register("signal_transmitter",
             () -> new BlockItem(SIGNAL_TRANSMITTER.get(), new Item.Properties()));
-    public static final RegistryObject<BlockEntityType<SignalTransmitterBlockEntity>> SIGNAL_TRANSMITTER_BE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SignalTransmitterBlockEntity>> SIGNAL_TRANSMITTER_BE =
             BLOCK_ENTITIES.register("signal_transmitter", () -> BlockEntityType.Builder
                     .of(SignalTransmitterBlockEntity::new, SIGNAL_TRANSMITTER.get()).build(null));
-    public static final RegistryObject<MenuType<SignalMenu>> SIGNAL_MENU = MENUS.register("signal",
+    public static final DeferredHolder<MenuType<?>, MenuType<SignalMenu>> SIGNAL_MENU = MENUS.register("signal",
             () -> new MenuType<>(SignalMenu::new, FeatureFlags.DEFAULT_FLAGS));
 
-    public static final RegistryObject<SignalReceiverBlock> SIGNAL_RECEIVER = BLOCKS.register("signal_receiver",
+    public static final DeferredHolder<Block, SignalReceiverBlock> SIGNAL_RECEIVER = BLOCKS.register("signal_receiver",
             () -> new SignalReceiverBlock(BlockBehaviour.Properties.of().strength(1.5f)));
-    public static final RegistryObject<Item> SIGNAL_RECEIVER_ITEM = ITEMS.register("signal_receiver",
+    public static final DeferredHolder<Item, Item> SIGNAL_RECEIVER_ITEM = ITEMS.register("signal_receiver",
             () -> new BlockItem(SIGNAL_RECEIVER.get(), new Item.Properties()));
 
-    public Aerostone(FMLJavaModLoadingContext context) {
-        IEventBus bus = context.getModEventBus();
+    public Aerostone(IEventBus bus) {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);
@@ -70,10 +68,10 @@ public final class Aerostone {
         MENUS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
-                event.accept(CONNECTOR_ITEM);
-                event.accept(WIRE_COIL);
-                event.accept(SIGNAL_TRANSMITTER_ITEM);
-                event.accept(SIGNAL_RECEIVER_ITEM);
+                event.accept(CONNECTOR_ITEM.get());
+                event.accept(WIRE_COIL.get());
+                event.accept(SIGNAL_TRANSMITTER_ITEM.get());
+                event.accept(SIGNAL_RECEIVER_ITEM.get());
             }
         });
     }

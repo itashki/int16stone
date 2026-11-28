@@ -1,12 +1,8 @@
-// This is a minimal setup of a Forge mod workspace.
-// For complex examples (including AccessTransformers, Jar-in-Jar, and Mixin), see our examples repository.
-// https://github.com/MinecraftForge/MDKExamples
-
 plugins {
     id 'java'
     id 'idea'
     id 'eclipse'
-    id 'net.minecraftforge.gradle' version '[7.0.3,8)'
+    id 'net.neoforged.moddev' version '2.0.149'
 }
 
 version = '1.0.0'
@@ -18,36 +14,23 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 // Include generated resources
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
-minecraft {
-    mappings channel: 'official', version: '1.21.1'
-
+neoForge {
+    version = '21.1.268'
     runs {
-        configureEach {
-            workingDir = layout.projectDirectory.dir('run')
-
-            systemProperty 'forge.enabledGameTestNamespaces', 'aerostone'
-        }
-
-        register('client')
-
-        register('server') {
-            args '--nogui'
-        }
-
-        register('gameTestServer')
-
-        register('data') {
-            workingDir = layout.projectDirectory.dir('run-data')
-
-            args '--mod', 'aerostone', '--all', '--output', layout.projectDirectory.dir('src/generated/resources'), '--existing', layout.projectDirectory.dir('src/main/resources')
+        configureEach { systemProperty 'neoforge.enabledGameTestNamespaces', 'aerostone' }
+        client { client() }
+        server { server(); programArgument '--nogui' }
+        gameTestServer { type = 'gameTestServer' }
+        data {
+            data()
+            gameDirectory = project.file('run-data')
+            programArguments.addAll '--mod', 'aerostone', '--all', '--output', file('src/generated/resources/').absolutePath, '--existing', file('src/main/resources/').absolutePath
         }
     }
+    mods { aerostone { sourceSet(sourceSets.main) } }
 }
 
 repositories {
-    minecraft.mavenizer(it) // In Kotlin, it = this
-    maven fg.forgeMaven
-    maven fg.minecraftLibsMaven
     mavenCentral()
     exclusiveContent {
         forRepository { maven { url = 'https://maven.blamejared.com' } }
@@ -60,12 +43,9 @@ repositories {
 }
 
 dependencies {
-    implementation minecraft.dependency('net.minecraftforge:forge:1.21.1-52.1.20')
-
-    runtimeOnly('mezz.jei:jei-1.21.1-forge:19.76.1.483') { transitive = false } // its POM lists jei common/lib/gui, which are already inside this jar
-    runtimeOnly 'net.mezzdev.config:mezz_config-1.21.1-forge:0.7.1' // JEI's required config library mod
-    runtimeOnly 'maven.modrinth:wthit:forge-12.10.3' // a WAILA fork; Jade has no MinecraftForge 1.21.1 build
-    runtimeOnly 'maven.modrinth:badpackets:forge-0.8.2' // WTHIT's required networking library mod
+    runtimeOnly('mezz.jei:jei-1.21.1-neoforge:19.76.1.483') { transitive = false } // its POM lists jei common/lib/gui, which are already inside this jar
+    runtimeOnly 'net.mezzdev.config:mezz_config-1.21.1-neoforge:0.7.1' // JEI's required config library mod
+    runtimeOnly 'maven.modrinth:jade:eYz2YBGT' // Jade 15.10.6+neoforge, pinned by Modrinth version ID because version numbers repeat across loaders
 
     testImplementation platform('org.junit:junit-bom:5.14.5')
     testImplementation 'org.junit.jupiter:junit-jupiter'

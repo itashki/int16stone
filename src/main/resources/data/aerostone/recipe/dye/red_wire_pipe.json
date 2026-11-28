@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "aerostone:wire_pipe"
+    },
+    {
+      "item": "minecraft:red_dye"
+    }
+  ],
+  "result": {
+    "id": "aerostone:wire_pipe",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "color": "red"
+      }
+    }
+  }
+}

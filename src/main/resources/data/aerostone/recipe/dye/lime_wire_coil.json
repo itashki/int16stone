@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "aerostone:wire_coil"
+    },
+    {
+      "item": "minecraft:lime_dye"
+    }
+  ],
+  "result": {
+    "id": "aerostone:wire_coil",
+    "count": 1,
+    "components": {
+      "minecraft:base_color": "lime"
+    }
+  }
+}

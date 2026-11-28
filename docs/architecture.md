@@ -10,9 +10,10 @@ A quick map for planning, so you can skip broad exploration. Read this first, th
 ## Where things live
 - `src/main/java/com/aerostone/Aerostone.java`: mod entry point. Registers every block, item, block entity, menu, data component and attachment, and adds items to the Redstone creative tab. Start here to add or find any registered object.
 - `ConnectorType.java`: enum `DISPATCHER`, `RELAY`, `RECEIVER` and the `accepts(...)` wiring rules.
-- `ConnectorBlock.java` / `ConnectorBlockEntity.java`: the connector block and its block entity. The entity holds `uuid`, `links`, `serverTick`, and the sync tags. Wires are stored as UUID links, and `Aerostone.LOADED_CONNECTORS` indexes loaded connectors per level.
-- `WireCoilItem.java`: links two connectors with a wire coil. Uses Sable's `SableCompanion` for distance across sub-levels.
-- `SignalNetwork.java`: a generic search (`maxSignal`) over a graph of links, taking the max signal from source nodes. `MAX_SIGNAL` is the range cap. Pure logic, unit-tested.
+- `ConnectorBlock.java` / `ConnectorBlockEntity.java`: the connector block and its block entity. The entity holds `uuid`, `links` (far UUID to channel), `serverTick` (only receivers search), `pick` and `useOnWire` (aim at one hanging wire to cut or dye it), and the sync tags. Wires are stored as UUID links, and `Aerostone.LOADED_CONNECTORS` indexes loaded connectors per level.
+- `WireCoilItem.java`: links two connectors with a wire coil. Coils are coloured (`minecraft:base_color`, black by default) or multi. Uses Sable's `SableCompanion` for distance across sub-levels.
+- `WirePipeBlock.java` / `SurfaceWireBlock.java` / `WireBlockItem.java`: the block wires (pipe and flat surface wire, each with a multi version). Arms are joins worked out in `updateShape`; the colour is in the `minecraft:block_state` item component. Tints are registered in `AerostoneClient`; the 48 dye recipes are in `data/aerostone/recipe/dye/`.
+- `SignalNetwork.java`: a generic per-channel search (`maxSignal` over `Wire(to, channel)`, with `MULTI` and `ANY`) over a graph of links, taking the max signal from source nodes. `MAX_SIGNAL` is the range cap. Pure logic, unit-tested.
 - `SignalTransmitterBlock.java` / `SignalTransmitterBlockEntity.java`: the Signal Transmitter, a source with a GUI (`SignalMenu`).
 - `SignalReceiverBlock.java`: the Signal Receiver, which reads a value and shows it.
 - `client/`: `AerostoneClient` (registers renderers and screens), `ConnectorRenderer` (block entity renderer for connectors and wires), `SignalScreen` (GUI for the transmitter).
@@ -32,7 +33,8 @@ A quick map for planning, so you can skip broad exploration. Read this first, th
 ## Current features
 - Connectors: Dispatcher, Relay and Receiver connectors, each with its own model and texture. Wired with the Wire Coil.
 - Signal: Signal Transmitter (GUI, sets a value) and Signal Receiver (reads it). The value is 0-256 in code (`SignalNetwork.MAX_SIGNAL = 256`).
-- Planned but not built: `docs/plans/signal-relays-decoder.md` (rename to Emitter, Reader Relay, Signal Relay, Decoder, Wire Cutter, 0-255 range). Check that plan before touching any signal code.
+- Channels: every wire has a colour (a channel, black when undyed); relays pass each channel only onto wires of that colour. Multi wires (coil, pipe, surface wire) carry all 16 channels between relays. Wire Pipes and Surface Wires are block wires. Dye a wire in a crafting grid or by right-clicking it in the world; the Wire Cutter cuts the one wire it is aimed at. Plan: `docs/plans/wire-channels.md`.
+- Other signal features (Emitter, Reader Relay, Signal Relay, Decoder, Wire Cutter): see `docs/plans/signal-relays-decoder.md`.
 
 ## Adding a block or item (the usual task)
 1. Register the block, item and, if needed, block entity in `Aerostone.java`. Add the creative tab entry there too.

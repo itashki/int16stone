@@ -58,4 +58,4 @@ Do:
   - Block and item models use Blockbench's "Java Block/Item" format. Exported `.json` models go in `src/main/resources/assets/aerostone/models/{block,item}/`, 16x16 PNG textures go in `src/main/resources/assets/aerostone/textures/{block,item}/`, and editable sources (`.bbmodel`, `.pxo`) go in `art/`.
   - After changing the dev shell, check the game once with `nix develop -c ./gradlew runClient`.
 Done when: `python3 -c 'import json; assert json.load(open(".mcp.json"))["mcpServers"] == {"blockbench": {"type": "http", "url": "http://localhost:3000/bb-mcp"}}'` and `grep -q 'jasonjgardner.github.io/blockbench-mcp-plugin/mcp.js' CLAUDE.md` and `grep -q 'assets/aerostone/textures' CLAUDE.md`
-Status: todo
+Status: done

@@ -10,6 +10,7 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -46,7 +47,9 @@ public final class Aerostone {
             () -> DataComponentType.<GlobalPos>builder().persistent(GlobalPos.CODEC)
                     .networkSynchronized(GlobalPos.STREAM_CODEC).build());
     public static final DeferredHolder<Item, Item> WIRE_COIL = ITEMS.register("wire_coil",
-            () -> new WireCoilItem(new Item.Properties()));
+            () -> new WireCoilItem(false, new Item.Properties()));
+    public static final DeferredHolder<Item, Item> MULTI_WIRE_COIL = ITEMS.register("multi_wire_coil",
+            () -> new WireCoilItem(true, new Item.Properties()));
     public static final DeferredHolder<Item, Item> WIRE_CUTTER = ITEMS.register("wire_cutter",
             () -> new WireCutterItem(new Item.Properties().stacksTo(1)));
 
@@ -109,7 +112,8 @@ public final class Aerostone {
                 event.accept(DISPATCHER_CONNECTOR_ITEM.get());
                 event.accept(RELAY_CONNECTOR_ITEM.get());
                 event.accept(RECEIVER_CONNECTOR_ITEM.get());
-                event.accept(WIRE_COIL.get());
+                for (DyeColor c : DyeColor.values()) event.accept(WireCoilItem.coil(c.getId()));
+                event.accept(MULTI_WIRE_COIL.get());
                 event.accept(WIRE_CUTTER.get());
                 event.accept(SIGNAL_EMITTER_ITEM.get());
                 event.accept(SIGNAL_READER_RELAY_ITEM.get());

@@ -2,23 +2,21 @@ package com.aerostone;
 
 import dev.ryanhcode.sable.companion.SableCompanion;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.Mth;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.Containers;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -27,7 +25,8 @@ import net.minecraft.world.phys.Vec3;
 
 public class ConnectorBlockEntity extends BlockEntity {
     private UUID uuid = UUID.randomUUID();
-    private final Set<UUID> links = new HashSet<>();
+    // far connector's id -> the wire's channel: a dye colour id, or SignalNetwork.MULTI
+    private final Map<UUID, Integer> links = new HashMap<>();
     private int signal;
 
     public ConnectorBlockEntity(BlockPos pos, BlockState state) {
@@ -51,16 +50,28 @@ public class ConnectorBlockEntity extends BlockEntity {
         return type().accepts(other.type(), links.size(), multi);
     }
 
-    public Set<UUID> links() {
+    public Map<UUID, Integer> links() {
         return links;
     }
 
-    public void link(UUID other) {
-        if (links.add(other)) changed();
+    public void link(UUID other, int channel) {
+        if (!Integer.valueOf(channel).equals(links.put(other, channel))) changed();
     }
 
     public void unlink(UUID other) {
-        if (links.remove(other)) changed();
+        if (links.remove(other) != null) changed();
+    }
+
+    /** Cuts the wire to {@code other} at both ends and drops its coil here. */
+    public void cut(UUID other) {
+        Integer channel = links.remove(other);
+        if (channel == null) return;
+        changed();
+        // shortcut: a far end that is not loaded keeps a dead link and drops one extra coil if broken later; rare with 16-block wires
+        ConnectorBlockEntity o = find(level, other);
+        if (o != null) o.unlink(uuid);
+        Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
+                WireCoilItem.coil(channel));
     }
 
     /** The loaded connector with this id, or null. */
@@ -86,23 +97,22 @@ public class ConnectorBlockEntity extends BlockEntity {
     // Both ends run this, and whichever ticks first snaps the wire for both, so exactly one coil drops.
     // A drop at a plot position is fine because Sable moves entities spawned in a plot out to the world.
     public void serverTick() {
-        for (UUID other : List.copyOf(links)) {
+        for (UUID other : List.copyOf(links.keySet())) {
             ConnectorBlockEntity o = find(level, other);
             if (o == null) continue; // far end not loaded: nothing to measure
-            if (!o.links().contains(uuid)) {
+            if (!o.links().containsKey(uuid)) {
                 // the far end already dropped this wire, e.g. it broke while this end was being moved
                 unlink(other);
                 continue;
             }
             if (SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(worldPosition),
                     Vec3.atCenterOf(o.getBlockPos())) > WireCoilItem.SNAP_LENGTH * WireCoilItem.SNAP_LENGTH) {
-                unlink(other);
-                o.unlink(uuid);
-                Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
-                        new ItemStack(Aerostone.WIRE_COIL.get()));
+                cut(other);
             }
         }
-        // shortcut: every connector searches its whole network every tick; share one search per network if big builds lag
+        // only a receiver's value is read, by the block it sits on
+        if (type() != ConnectorType.RECEIVER) return;
+        // shortcut: every receiver searches its whole network every tick; share one search per network if big builds lag
         int s = SignalNetwork.maxSignal(worldPosition, p -> wires(level, p), p -> source(level, p));
         if (s != signal) {
             signal = s;
@@ -112,18 +122,9 @@ public class ConnectorBlockEntity extends BlockEntity {
         }
     }
 
-    /** Cuts every wire on this connector and drops one coil per wire. */
+    /** Cuts every wire on this connector: one coil per wire, in that wire's colour. */
     public void cutWires() {
-        if (links.isEmpty()) return;
-        for (UUID other : links) {
-            ConnectorBlockEntity o = find(level, other);
-            if (o != null) o.unlink(uuid);
-        }
-        // shortcut: a far end that is not loaded keeps a dead link and drops one extra coil if broken later; rare with 16-block wires
-        Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
-                new ItemStack(Aerostone.WIRE_COIL.get(), links.size()));
-        links.clear();
-        changed();
+        for (UUID other : List.copyOf(links.keySet())) cut(other);
     }
 
     private BlockPos base() {
@@ -141,9 +142,9 @@ public class ConnectorBlockEntity extends BlockEntity {
     private static List<SignalNetwork.Wire<BlockPos>> wires(Level level, BlockPos pos) {
         List<SignalNetwork.Wire<BlockPos>> out = new ArrayList<>();
         if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity be)) return out;
-        for (UUID id : be.links) {
-            ConnectorBlockEntity far = find(level, id);
-            if (far != null) out.add(new SignalNetwork.Wire<>(far.getBlockPos(), 0));
+        for (Map.Entry<UUID, Integer> link : be.links.entrySet()) {
+            ConnectorBlockEntity far = find(level, link.getKey());
+            if (far != null) out.add(new SignalNetwork.Wire<>(far.getBlockPos(), link.getValue()));
         }
         BlockPos base = be.base();
         // the relay hop goes one way; those receivers don't reach back
@@ -185,7 +186,12 @@ public class ConnectorBlockEntity extends BlockEntity {
         // not "id": chunk saving writes the block entity type into "id"
         tag.putUUID("uuid", uuid);
         ListTag list = new ListTag();
-        links.forEach(l -> list.add(NbtUtils.createUUID(l)));
+        links.forEach((id, channel) -> {
+            CompoundTag t = new CompoundTag();
+            t.putUUID("uuid", id);
+            t.putInt("channel", channel);
+            list.add(t);
+        });
         tag.put("links", list);
         tag.putInt("signal", signal);
     }
@@ -195,7 +201,11 @@ public class ConnectorBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         links.clear();
         signal = Mth.clamp(tag.getInt("signal"), 0, SignalNetwork.MAX_SIGNAL);
-        for (Tag t : tag.getList("links", Tag.TAG_INT_ARRAY)) links.add(NbtUtils.loadUUID(t));
+        // clamped like the signal: a hand-edited or corrupt value must not index past the channels
+        for (Tag t : tag.getList("links", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            links.put(c.getUUID("uuid"), Mth.clamp(c.getInt("channel"), 0, SignalNetwork.MULTI));
+        }
         // the UUID can arrive after onLoad, from a client update packet or a mod that places the block and then loads its NBT
         if (tag.hasUUID("uuid") && !tag.getUUID("uuid").equals(uuid)) {
             boolean indexed = level != null && level.getData(Aerostone.LOADED_CONNECTORS).remove(uuid, this);

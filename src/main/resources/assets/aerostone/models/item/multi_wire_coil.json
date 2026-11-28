@@ -1,0 +1,1 @@
+{"parent": "minecraft:item/generated", "textures": {"layer0": "aerostone:item/wire_coil", "layer1": "aerostone:item/multi_wire_coil_wire"}}

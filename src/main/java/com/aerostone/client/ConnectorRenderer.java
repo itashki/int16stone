@@ -12,7 +12,10 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import java.util.UUID;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.FastColor;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -41,7 +44,8 @@ public class ConnectorRenderer implements BlockEntityRenderer<ConnectorBlockEnti
         BlockPos pos = be.getBlockPos();
         ClientSubLevelAccess here = SableCompanion.INSTANCE.getContainingClient(pos);
         Vec3 down = here == null ? new Vec3(0, -1, 0) : here.renderPose(partialTick).transformNormalInverse(new Vec3(0, -1, 0));
-        for (UUID id : be.links()) {
+        for (Map.Entry<UUID, Integer> link : be.links().entrySet()) {
+            UUID id = link.getKey();
             // shortcut: a wire is drawn only while both ends are loaded on the client; fine for 16-block wires
             if (be.uuid().compareTo(id) >= 0) continue;
             ConnectorBlockEntity far = ConnectorBlockEntity.find(be.getLevel(), id);
@@ -58,22 +62,24 @@ public class ConnectorRenderer implements BlockEntityRenderer<ConnectorBlockEnti
             float h = (float) Math.sqrt(dx * dx + dz * dz);
             // horizontal perpendicular to the wire; X axis for a vertical wire
             float px = h < 1e-4f ? 1 : -dz / h, pz = h < 1e-4f ? 0 : dx / h;
-            float red = be.signal() / (float) SignalNetwork.MAX_SIGNAL;
+            int channel = link.getValue();
             Matrix4f m = pose.last().pose();
-            ribbon(buffers.getBuffer(RenderType.leash()), m, dx, dy, dz, len, 0, HALF, 0, down, packedLight, red);
-            ribbon(buffers.getBuffer(RenderType.leash()), m, dx, dy, dz, len, px * HALF, 0, pz * HALF, down, packedLight, red);
+            ribbon(buffers.getBuffer(RenderType.leash()), m, dx, dy, dz, len, 0, HALF, 0, down, packedLight, channel);
+            ribbon(buffers.getBuffer(RenderType.leash()), m, dx, dy, dz, len, px * HALF, 0, pz * HALF, down, packedLight, channel);
         }
     }
 
     private static void ribbon(VertexConsumer vc, Matrix4f m, float dx, float dy, float dz, float len,
-            float ox, float oy, float oz, Vec3 down, int light, float red) {
+            float ox, float oy, float oz, Vec3 down, int light, int channel) {
         for (int i = 0; i <= SEGMENTS; i++) {
             float t = (float) i / SEGMENTS;
             float sag = 4 * t * (1 - t) * 0.05f * len;
             float x = 0.5f + dx * t + (float) down.x * sag, y = 0.5f + dy * t + (float) down.y * sag,
                     z = 0.5f + dz * t + (float) down.z * sag;
-            vc.addVertex(m, x + ox, y + oy, z + oz).setColor(red, 0f, 0f, 1f).setLight(light);
-            vc.addVertex(m, x - ox, y - oy, z - oz).setColor(red, 0f, 0f, 1f).setLight(light);
+            // a multi wire cycles through every colour along its length
+            int color = FastColor.ARGB32.opaque(DyeColor.byId(channel == SignalNetwork.MULTI ? i % 16 : channel).getTextureDiffuseColor());
+            vc.addVertex(m, x + ox, y + oy, z + oz).setColor(color).setLight(light);
+            vc.addVertex(m, x - ox, y - oy, z - oz).setColor(color).setLight(light);
         }
     }
 }

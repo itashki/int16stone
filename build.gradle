@@ -40,12 +40,18 @@ repositories {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.ryanhcode.dev/releases' } }
+        filter { includeGroup 'dev.ryanhcode.sable'; includeGroup 'dev.ryanhcode.sable-companion' }
+    }
 }
 
 dependencies {
     runtimeOnly('mezz.jei:jei-1.21.1-neoforge:19.76.1.483') { transitive = false } // its POM lists jei common/lib/gui, which are already inside this jar
     runtimeOnly 'net.mezzdev.config:mezz_config-1.21.1-neoforge:0.7.1' // JEI's required config library mod
     runtimeOnly 'maven.modrinth:jade:eYz2YBGT' // Jade 15.10.6+neoforge, pinned by Modrinth version ID because version numbers repeat across loaders
+    compileOnly 'dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:1.6.0' // Sable's public API; Sable bundles and implements it, so it is not bundled here
+    runtimeOnly('dev.ryanhcode.sable:sable-neoforge-1.21.1:2.0.6') { transitive = false } // its POM pulls Create; the jar already bundles Veil, the physics natives and Companion
 
     testImplementation platform('org.junit:junit-bom:5.14.5')
     testImplementation 'org.junit.jupiter:junit-jupiter'

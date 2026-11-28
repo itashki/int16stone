@@ -1,5 +1,6 @@
 package com.aerostone;
 
+import dev.ryanhcode.sable.companion.SableCompanion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
@@ -9,6 +10,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /** Right-click two connectors in turn to wire them together. */
 public class WireCoilItem extends Item {
@@ -36,7 +38,8 @@ public class WireCoilItem extends Item {
             say(player, "invalid");
         } else if (start.pos().equals(pos)) {
             say(player, "cancelled");
-        } else if (!start.pos().closerThan(pos, MAX_LENGTH)) {
+        // Either end may sit on a Sable sub-level, whose blocks live far away in its plot; Companion measures in world space.
+        } else if (SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(start.pos()), Vec3.atCenterOf(pos)) >= MAX_LENGTH * MAX_LENGTH) {
             say(player, "too_far");
         } else if (!(level.getBlockEntity(start.pos()) instanceof ConnectorBlockEntity a)
                 || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity b)

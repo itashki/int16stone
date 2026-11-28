@@ -21,3 +21,10 @@ description='''Aerostone mod.'''
     versionRange="[1.21.1]"
     ordering="NONE"
     side="BOTH"
+
+[[dependencies.aerostone]]
+    modId="sable"
+    type="required"
+    versionRange="[2.0.6,)"
+    ordering="NONE"
+    side="BOTH"

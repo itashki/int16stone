@@ -174,7 +174,7 @@ Do:
   - Keep the check order, so the distance check still runs before the start chunk is touched.
 - Use Companion's API (`dev.ryanhcode.sable.companion.*`). Reading Sable's sources to understand its behavior is allowed; do not copy its code into Aerostone and do not modify or contribute to the Sable project.
 Done when: `nix develop -c ./gradlew test` and `grep -q 'modId="sable"' src/main/resources/META-INF/neoforge.mods.toml` and `grep -q distanceSquaredWithSubLevels src/main/java/com/aerostone/WireCoilItem.java` and `sh -c 'nix develop -c ./gradlew -q dependencies --configuration runtimeClasspath > build/deps.txt; nix develop -c ./gradlew -q dependencies --configuration compileClasspath > build/deps-compile.txt; grep -q "dev.ryanhcode.sable:sable-neoforge-1.21.1:2.0.6" build/deps.txt && grep -q "dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:1.6.0" build/deps-compile.txt || { echo "sable deps missing"; exit 1; }; ! grep -E "FAILED|sable-companion|com.simibubi.create|foundry.veil" build/deps.txt'`
-Status: todo
+Status: done
 
 ## Step 4: Wires find their ends by connector UUID
 Files: src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/ConnectorBlockEntity.java, src/main/java/com/aerostone/ConnectorBlock.java, src/main/java/com/aerostone/WireCoilItem.java, src/main/java/com/aerostone/SignalReceiverBlock.java, src/main/java/com/aerostone/client/ConnectorRenderer.java

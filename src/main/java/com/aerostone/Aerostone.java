@@ -1,5 +1,7 @@
 package com.aerostone;
 
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -23,6 +25,15 @@ public final class Aerostone {
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
 
+    private static final DeferredRegister<DataComponentType<?>> COMPONENTS =
+            DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, MODID);
+
+    public static final RegistryObject<DataComponentType<GlobalPos>> LINK_START = COMPONENTS.register("link_start",
+            () -> DataComponentType.<GlobalPos>builder().persistent(GlobalPos.CODEC)
+                    .networkSynchronized(GlobalPos.STREAM_CODEC).build());
+    public static final RegistryObject<Item> WIRE_COIL = ITEMS.register("wire_coil",
+            () -> new WireCoilItem(new Item.Properties()));
+
     public static final RegistryObject<ConnectorBlock> CONNECTOR = BLOCKS.register("connector",
             () -> new ConnectorBlock(BlockBehaviour.Properties.of().strength(0.5f).noOcclusion()));
     public static final RegistryObject<Item> CONNECTOR_ITEM = ITEMS.register("connector",
@@ -36,9 +47,11 @@ public final class Aerostone {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);
+        COMPONENTS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
                 event.accept(CONNECTOR_ITEM);
+                event.accept(WIRE_COIL);
             }
         });
     }

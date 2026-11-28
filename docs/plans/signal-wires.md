@@ -147,7 +147,7 @@ Do:
     - `message.aerostone.wire.too_far`: "Too far: wires reach 16 blocks"
     - `message.aerostone.wire.invalid`: "Can't connect these"
 Done when: `nix develop -c ./gradlew test` and `python3 -c 'import json,glob; [json.load(open(f)) for f in glob.glob("src/main/resources/**/*.json", recursive=True)]'` and `python3 -c 'import json; l=json.load(open("src/main/resources/assets/aerostone/lang/en_us.json")); [l["message.aerostone.wire."+k] for k in ("start","connected","cancelled","too_far","invalid")]; l["item.aerostone.wire_coil"]'` and `test -f src/main/resources/assets/aerostone/models/item/wire_coil.json`
-Status: todo
+Status: done
 
 ## Step 4: Wire rendering
 Files: src/main/java/com/aerostone/ConnectorBlockEntity.java, src/main/java/com/aerostone/client/AerostoneClient.java, src/main/java/com/aerostone/client/ConnectorRenderer.java

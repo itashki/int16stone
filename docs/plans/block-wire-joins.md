@@ -158,4 +158,4 @@ Do:
   3. Several wires run into one connector from different sides, with no flicker from any angle, by day and by night.
   4. Sable: on a moving sub-level, surface wires still draw their corners and their pipe joins.
 Done when: `grep -q SurfaceWireModel docs/architecture.md && grep -q block-wire-joins docs/architecture.md && grep -qi corner docs/architecture.md` and `nix develop -c ./gradlew test`
-Status: todo
+Status: done

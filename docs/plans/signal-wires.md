@@ -170,7 +170,7 @@ Do:
     - `leash()` is a TRIANGLE_STRIP type, and `BufferSource` ends the batch on every `getBuffer`, so separate strips never join (checked).
   - Each segment point adds two vertices: `addVertex(pose.last().pose(), x, y, z).setColor(0.6f, 0.05f, 0.05f, 1f).setLight(packedLight)`. The format is POSITION_COLOR_LIGHTMAP, so every vertex needs both colour and light.
 Done when: `nix develop -c ./gradlew test` and `grep -q shouldRenderOffScreen src/main/java/com/aerostone/client/ConnectorRenderer.java` and `grep -q getRenderBoundingBox src/main/java/com/aerostone/ConnectorBlockEntity.java` and `grep -q registerBlockEntityRenderer src/main/java/com/aerostone/client/AerostoneClient.java`
-Status: todo
+Status: done
 
 ## Step 5: Signal transmitter with GUI
 Files: src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/SignalTransmitterBlock.java, src/main/java/com/aerostone/SignalTransmitterBlockEntity.java, src/main/java/com/aerostone/SignalMenu.java, src/main/java/com/aerostone/client/SignalScreen.java, src/main/java/com/aerostone/client/AerostoneClient.java, src/main/resources/assets/aerostone/blockstates/signal_transmitter.json, src/main/resources/assets/aerostone/models/item/signal_transmitter.json, src/main/resources/assets/aerostone/lang/en_us.json, src/main/resources/data/aerostone/loot_table/blocks/signal_transmitter.json

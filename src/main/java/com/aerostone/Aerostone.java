@@ -90,6 +90,11 @@ public final class Aerostone {
     public static final DeferredHolder<Item, Item> SIGNAL_RELAY_ITEM = ITEMS.register("signal_relay",
             () -> new BlockItem(SIGNAL_RELAY.get(), new Item.Properties()));
 
+    public static final DeferredHolder<Block, SignalDecoderBlock> SIGNAL_DECODER = BLOCKS.register("signal_decoder",
+            () -> new SignalDecoderBlock(BlockBehaviour.Properties.of().strength(1.5f)));
+    public static final DeferredHolder<Item, Item> SIGNAL_DECODER_ITEM = ITEMS.register("signal_decoder",
+            () -> new BlockItem(SIGNAL_DECODER.get(), new Item.Properties()));
+
     public Aerostone(IEventBus bus) {
         BLOCKS.register(bus);
         ITEMS.register(bus);
@@ -106,6 +111,7 @@ public final class Aerostone {
                 event.accept(SIGNAL_EMITTER_ITEM.get());
                 event.accept(SIGNAL_READER_RELAY_ITEM.get());
                 event.accept(SIGNAL_RELAY_ITEM.get());
+                event.accept(SIGNAL_DECODER_ITEM.get());
             }
         });
     }

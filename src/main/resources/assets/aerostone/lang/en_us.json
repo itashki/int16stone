@@ -11,5 +11,6 @@
   "block.aerostone.signal_emitter": "Signal Emitter",
   "block.aerostone.signal_reader_relay": "Signal Reader Relay",
   "block.aerostone.signal_relay": "Signal Relay",
+  "block.aerostone.signal_decoder": "Signal Decoder",
   "message.aerostone.signal": "Signal: %s"
 }

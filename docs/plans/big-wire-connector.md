@@ -82,7 +82,7 @@ Do:
 - Draw a BIG connector's wires with twice the ribbon half-width. Everything else is unchanged.
 - Extend the script: before it breaks an end, it takes one screenshot of the big wire from near its top end, more than 64 blocks from the bottom end. Point the camera so the wire is in frame.
 Done when: `nix develop -c ./gradlew test` and `grep -q shouldRender src/main/java/com/aerostone/client/ConnectorRenderer.java` and `scripts/inworld-big-wire.sh`
-Status: todo
+Status: done
 
 ## Step 6: Update the project map
 Files: docs/architecture.md

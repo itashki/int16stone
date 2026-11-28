@@ -48,6 +48,10 @@ server setblock 102 319 3 aerostone:receiver_connector[facing=up]
 wait 20t
 server execute if data block 100 319 3 {signal:150}
 server execute if data block 102 319 3 {signal:200}
+camera at 95,325,-8 look 50,120,0
+wait 40t
+screenshot
+camera reset
 server scoreboard objectives add n dummy
 server setblock 0 -64 0 air destroy
 wait 10t

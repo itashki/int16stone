@@ -274,4 +274,4 @@ Do:
      - JEI lists the 4 recipes, and each block drops itself.
      - Wiring a transmitter to a receiver and typing 200 still shows "Signal: 200".
 Done when: `sh -c 'touch build/smoke-start; nix develop -c timeout 300 ./gradlew runClient > build/runclient.out 2>&1; test run/logs/latest.log -nt build/smoke-start || { echo "no fresh game log"; exit 1; }; grep -q "textures/atlas/gui.png-atlas" run/logs/latest.log || { echo "client did not finish loading"; exit 1; }; for m in aerostone jei mezz_config jade sable sablecompanion veil; do grep -qF "($m)" run/logs/latest.log || { echo "mod $m not in the mod list"; exit 1; }; done; ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! grep -E "aerostone:|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"'` and `nix develop -c ./gradlew build`
-Status: todo
+Status: done

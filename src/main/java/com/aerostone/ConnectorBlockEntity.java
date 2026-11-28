@@ -54,8 +54,8 @@ public class ConnectorBlockEntity extends BlockEntity {
     }
 
     /** Whether this end takes a new wire to {@code other}; a wire needs both ends to accept it. */
-    public boolean accepts(ConnectorBlockEntity other, boolean multi) {
-        return type().accepts(other.type(), links.size(), multi);
+    public boolean accepts(ConnectorBlockEntity other, boolean multi, boolean big) {
+        return type().accepts(other.type(), links.size(), multi, big);
     }
 
     public Map<UUID, Integer> links() {

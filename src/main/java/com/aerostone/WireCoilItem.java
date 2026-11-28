@@ -82,7 +82,7 @@ public class WireCoilItem extends Item {
                 || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity b)
                 || a.links().containsKey(b.uuid())
                 // both ends must accept the wire
-                || !a.accepts(b, multi) || !b.accepts(a, multi)) {
+                || !a.accepts(b, multi, false) || !b.accepts(a, multi, false)) {
             say(player, "invalid");
         } else {
             int channel = multi ? SignalNetwork.MULTI : color(stack).getId();

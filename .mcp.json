@@ -6,7 +6,7 @@
     },
     "blockpilot": {
       "type": "stdio",
-      "command": "${CLAUDE_PROJECT_DIR}/run/blockpilot/blockpilot",
+      "command": "/home/ktrd/Projects/Aerostone/run/blockpilot/blockpilot",
       "args": ["--mcp"]
     }
   }

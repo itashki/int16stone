@@ -109,6 +109,14 @@ public final class Aerostone {
             () -> new WirePipeBlock(true, BlockBehaviour.Properties.of().strength(0.5f).noOcclusion()));
     public static final DeferredHolder<Item, Item> MULTI_WIRE_PIPE_ITEM = ITEMS.register("multi_wire_pipe",
             () -> new BlockItem(MULTI_WIRE_PIPE.get(), new Item.Properties()));
+    public static final DeferredHolder<Block, SurfaceWireBlock> SURFACE_WIRE = BLOCKS.register("surface_wire",
+            () -> new SurfaceWireBlock(false, BlockBehaviour.Properties.of().instabreak().noCollission().noOcclusion()));
+    public static final DeferredHolder<Item, Item> SURFACE_WIRE_ITEM = ITEMS.register("surface_wire",
+            () -> new WireBlockItem(SURFACE_WIRE.get(), new Item.Properties()));
+    public static final DeferredHolder<Block, SurfaceWireBlock> MULTI_SURFACE_WIRE = BLOCKS.register("multi_surface_wire",
+            () -> new SurfaceWireBlock(true, BlockBehaviour.Properties.of().instabreak().noCollission().noOcclusion()));
+    public static final DeferredHolder<Item, Item> MULTI_SURFACE_WIRE_ITEM = ITEMS.register("multi_surface_wire",
+            () -> new BlockItem(MULTI_SURFACE_WIRE.get(), new Item.Properties()));
 
     public Aerostone(IEventBus bus) {
         NeoForge.EVENT_BUS.addListener(ConnectorBlockEntity::useOnWire);
@@ -132,6 +140,8 @@ public final class Aerostone {
                 event.accept(SIGNAL_DECODER_ITEM.get());
                 for (DyeColor c : DyeColor.values()) event.accept(WireBlockItem.stack(WIRE_PIPE_ITEM.get(), c));
                 event.accept(MULTI_WIRE_PIPE_ITEM.get());
+                for (DyeColor c : DyeColor.values()) event.accept(WireBlockItem.stack(SURFACE_WIRE_ITEM.get(), c));
+                event.accept(MULTI_SURFACE_WIRE_ITEM.get());
             }
         });
     }

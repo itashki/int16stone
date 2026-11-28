@@ -27,13 +27,13 @@ public class AerostoneClient {
                 ? FastColor.ARGB32.opaque(WireCoilItem.color(stack).getTextureDiffuseColor()) : -1,
                 Aerostone.WIRE_COIL.get());
         event.register((stack, layer) -> FastColor.ARGB32.opaque(WireBlockItem.color(stack).getTextureDiffuseColor()),
-                Aerostone.WIRE_PIPE_ITEM.get());
+                Aerostone.WIRE_PIPE_ITEM.get(), Aerostone.SURFACE_WIRE_ITEM.get());
     }
 
     @SubscribeEvent
     public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tint) -> FastColor.ARGB32.opaque(
-                state.getValue(WirePipeBlock.COLOR).getTextureDiffuseColor()), Aerostone.WIRE_PIPE.get());
+                state.getValue(WirePipeBlock.COLOR).getTextureDiffuseColor()), Aerostone.WIRE_PIPE.get(), Aerostone.SURFACE_WIRE.get());
     }
 
     @SubscribeEvent

@@ -4,7 +4,7 @@ package com.aerostone;
  * A dispatcher feeds into every channel it is wired on either the emitter it sits on, or what the receivers on the relay block under it read.
  * A relay connector passes each channel on.
  * A receiver connector is what the block under it reads.
- * A big connector joins only other big connectors, by big wires, and nothing else.
+ * A big connector joins only big wires, to other big connectors. Block wires and the Signal Relay and Signal Reader Relay blocks it sits on are its other links, handled outside accepts().
  */
 public enum ConnectorType {
     DISPATCHER, RELAY, RECEIVER, BIG;

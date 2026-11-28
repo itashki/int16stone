@@ -92,4 +92,4 @@ Do:
 - `snapLength()` replaces the bare `SNAP_LENGTH` mention in Known gaps.
 - Mention `scripts/inworld-big-wire.sh`.
 Done when: `grep -q big-wire-connector docs/architecture.md && grep -q snapLength docs/architecture.md` and `nix develop -c ./gradlew test`
-Status: todo
+Status: done

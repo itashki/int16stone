@@ -9,7 +9,7 @@ A quick map for planning, so you can skip broad exploration. Read this first, th
 
 ## Where things live
 - `src/main/java/com/aerostone/Aerostone.java`: mod entry point. Registers every block, item, block entity, menu, data component and attachment, and adds items to the Redstone creative tab. Start here to add or find any registered object.
-- `ConnectorType.java`: enum `DISPATCHER`, `RELAY`, `RECEIVER` and the `accepts(...)` wiring rules.
+- `ConnectorType.java`: enum `DISPATCHER`, `RELAY`, `RECEIVER`, `BIG` and the `accepts(...)` wiring rules (a big connector takes only big wires, and a big wire joins only big connectors).
 - `ConnectorBlock.java` / `ConnectorBlockEntity.java`: the connector block and its block entity. The entity holds `uuid`, `links` (far UUID to channel), `serverTick` (only receivers search), `pick` and `useOnWire` (aim at one hanging wire to cut or dye it), and the sync tags. Wires are stored as UUID links, and `Aerostone.LOADED_CONNECTORS` indexes loaded connectors per level.
 - `WireCoilItem.java`: links two connectors with a wire coil. Coils are coloured (`minecraft:base_color`, black by default) or multi. Uses Sable's `SableCompanion` for distance across sub-levels.
 - `WirePipeBlock.java` / `SurfaceWireBlock.java` / `WireBlockItem.java`: the block wires (pipe and flat surface wire, each with a multi version). Pipes keep their arms as block state, worked out in `updateShape`. Surface wires keep only `facing` and `color`; `SurfaceWireBlock.sides` works each side out from the neighbours (same face, outside corner, inside corner, one-block step, connector, pipe) for the network search (`links`) and for `client/SurfaceWireModel`, the custom geometry (loader `aerostone:surface_wire`) that draws them. Pipes and surface wires of one channel join. The colour is in the `minecraft:block_state` item component. Tints are registered in `AerostoneClient`; the 48 dye recipes are in `data/aerostone/recipe/dye/`.
@@ -36,6 +36,7 @@ A quick map for planning, so you can skip broad exploration. Read this first, th
 - Signal: Signal Transmitter (GUI, sets a value) and Signal Receiver (reads it). The value is 0-255 in code (`SignalNetwork.MAX_SIGNAL = 255`).
 - Channels: every wire has a colour (a channel, black when undyed); relays pass each channel only onto wires of that colour. Multi wires (coil, pipe, surface wire) carry all 16 channels between relays. Wire Pipes and Surface Wires are block wires. Dye a wire in a crafting grid or by right-clicking it in the world; the Wire Cutter cuts the one wire it is aimed at. Plan: `docs/plans/wire-channels.md`.
 - Block wire joins: surface wires turn outside and inside corners and climb one-block steps, and pipes and surface wires join. Plan: `docs/plans/block-wire-joins.md`.
+- Big wire connector: long wires (up to `WireCoilItem.BIG_SNAP_LENGTH`) between Big Wire Connectors, made with the Big Wire Coil. Limits: no chunk loading (both ends must be loaded), and a big connector joins only big wires, block wires and the relay blocks. Plan: `docs/plans/big-wire-connector.md`. In-world check: `scripts/inworld-big-wire.sh`.
 - Other signal features (Emitter, Reader Relay, Signal Relay, Decoder, Wire Cutter): see `docs/plans/signal-relays-decoder.md`.
 - Signal gearbox (optional, needs Create): a split-shaft that re-speeds to `signal + 1` RPM. Lives in `com/aerostone/create/` and is registered only when Create is loaded. Plan: `docs/plans/signal-gearbox.md`.
 
@@ -53,6 +54,6 @@ Items that already exist show the pattern: copy a similar one (for example `sign
 - Use the `Signal` / `Connector` naming already in use for new devices. Keep existing ids stable.
 
 ## Known gaps
-- `ConnectorBlockEntity.serverTick` checks every wire's length each tick and drops wires past `WireCoilItem.SNAP_LENGTH`. It does not compute signals; that is `SignalNetwork`'s job.
+- `ConnectorBlockEntity.serverTick` checks every wire's length each tick and drops wires past `snapLength()` (`SNAP_LENGTH`, or `BIG_SNAP_LENGTH` for big connectors). It does not compute signals; that is `SignalNetwork`'s job.
 - The in-world checks need the game running (`nix develop -c ./gradlew runClient`) and cannot run in unit tests.
 - Anything that draws a block without its world (a falling or piston-moved block, some GUIs) shows a surface wire as a bare dot.

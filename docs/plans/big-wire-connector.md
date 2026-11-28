@@ -23,7 +23,7 @@ Do:
   - Add: no ordinary or multi coil joins a BIG end, from either side.
   - Add: a big coil joins no pair of non-BIG ends.
 Done when: `nix develop -c ./gradlew test --tests com.aerostone.ConnectorTypeTest` and `grep -q 'BIG' src/main/java/com/aerostone/ConnectorType.java`
-Status: todo
+Status: done
 
 ## Step 2: Register the Big Wire Connector block
 Files: src/main/java/com/aerostone/Aerostone.java, src/main/resources/assets/aerostone/blockstates/big_wire_connector.json, src/main/resources/assets/aerostone/models/block/big_wire_connector.json, src/main/resources/assets/aerostone/models/item/big_wire_connector.json, src/main/resources/assets/aerostone/textures/block/big_wire_connector.png, art/big_wire_connector.bbmodel, src/main/resources/data/aerostone/loot_table/blocks/big_wire_connector.json, src/main/resources/data/aerostone/recipe/big_wire_connector.json, src/main/resources/assets/aerostone/lang/en_us.json

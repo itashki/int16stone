@@ -56,6 +56,11 @@ public final class Aerostone {
     public static final RegistryObject<MenuType<SignalMenu>> SIGNAL_MENU = MENUS.register("signal",
             () -> new MenuType<>(SignalMenu::new, FeatureFlags.DEFAULT_FLAGS));
 
+    public static final RegistryObject<SignalReceiverBlock> SIGNAL_RECEIVER = BLOCKS.register("signal_receiver",
+            () -> new SignalReceiverBlock(BlockBehaviour.Properties.of().strength(1.5f)));
+    public static final RegistryObject<Item> SIGNAL_RECEIVER_ITEM = ITEMS.register("signal_receiver",
+            () -> new BlockItem(SIGNAL_RECEIVER.get(), new Item.Properties()));
+
     public Aerostone(FMLJavaModLoadingContext context) {
         IEventBus bus = context.getModEventBus();
         BLOCKS.register(bus);
@@ -68,6 +73,7 @@ public final class Aerostone {
                 event.accept(CONNECTOR_ITEM);
                 event.accept(WIRE_COIL);
                 event.accept(SIGNAL_TRANSMITTER_ITEM);
+                event.accept(SIGNAL_RECEIVER_ITEM);
             }
         });
     }

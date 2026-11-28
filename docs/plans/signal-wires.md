@@ -223,7 +223,7 @@ Do:
   - Lang: `"block.aerostone.signal_receiver": "Signal Receiver"`.
   - Loot table: same as Step 2.
 Done when: `nix develop -c ./gradlew test` and `python3 -c 'import json,glob; [json.load(open(f)) for f in glob.glob("src/main/resources/**/*.json", recursive=True)]'` and `python3 -c 'import json; l=json.load(open("src/main/resources/assets/aerostone/lang/en_us.json")); [l[k] for k in ("block.aerostone.connector","item.aerostone.wire_coil","block.aerostone.signal_transmitter","block.aerostone.signal_receiver","message.aerostone.signal")]'` and `test -f src/main/resources/assets/aerostone/blockstates/signal_receiver.json` and `test -f src/main/resources/assets/aerostone/models/item/signal_receiver.json` and `test -f src/main/resources/data/aerostone/loot_table/blocks/signal_receiver.json`
-Status: todo
+Status: done
 
 ## Step 7: Recipes
 Files: src/main/resources/data/aerostone/recipe/connector.json, src/main/resources/data/aerostone/recipe/wire_coil.json, src/main/resources/data/aerostone/recipe/signal_transmitter.json, src/main/resources/data/aerostone/recipe/signal_receiver.json

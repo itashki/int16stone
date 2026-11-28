@@ -146,7 +146,7 @@ Do:
   - `dispatcher_connector`: key `D` = `minecraft:redstone_torch`, pattern `[" D ", "TRT"]`, result `aerostone:dispatcher_connector` x4.
   - `receiver_connector`: key `L` = `minecraft:lightning_rod`, pattern `[" L ", "TRT"]`, result `aerostone:receiver_connector` x4.
 Done when: `python3 -c 'import json; d="src/main/resources/data/aerostone/"; ks=("dispatcher_connector","relay_connector","receiver_connector"); rs=[json.load(open(d+"recipe/"+k+".json")) for k in ks]; assert all(r["type"]=="minecraft:crafting_shaped" and r["result"]["id"]=="aerostone:"+k and set("".join(r["pattern"]))-{" "}==set(r["key"]) and all(v["item"].startswith("minecraft:") for v in r["key"].values()) for k,r in zip(ks,rs)); assert all(json.load(open(d+"loot_table/blocks/"+k+".json"))["pools"][0]["entries"][0]["name"]=="aerostone:"+k for k in ks); assert len({str([[r["key"][c]["item"] if c!=" " else "" for c in row] for row in r["pattern"]]) for r in rs})==3; l=json.load(open("src/main/resources/assets/aerostone/lang/en_us.json")); assert all("block.aerostone."+k in l for k in ks) and "block.aerostone.connector" not in l'`
-Status: todo
+Status: done
 
 ## Step 4: Relay connector and wire coil art
 Files: art/relay_connector.bbmodel, art/wire_coil.bbmodel, src/main/resources/assets/aerostone/textures/block/relay_connector.png, src/main/resources/assets/aerostone/textures/item/wire_coil.png, src/main/resources/assets/aerostone/models/block/relay_connector.json (git mv from connector.json), src/main/resources/assets/aerostone/blockstates/relay_connector.json (git mv from connector.json), src/main/resources/assets/aerostone/models/item/relay_connector.json (git mv from connector.json), src/main/resources/assets/aerostone/models/item/wire_coil.json

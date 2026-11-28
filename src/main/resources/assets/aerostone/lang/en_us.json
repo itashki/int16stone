@@ -1,5 +1,7 @@
 {
-  "block.aerostone.connector": "Signal Connector",
+  "block.aerostone.dispatcher_connector": "Dispatcher Connector",
+  "block.aerostone.relay_connector": "Relay Connector",
+  "block.aerostone.receiver_connector": "Receiver Connector",
   "item.aerostone.wire_coil": "Signal Wire Coil",
   "message.aerostone.wire.start": "Wire start set",
   "message.aerostone.wire.connected": "Wire connected",

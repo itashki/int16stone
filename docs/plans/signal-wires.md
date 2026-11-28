@@ -280,4 +280,4 @@ Do:
   - Type 200 in the transmitter GUI, then right-click the receiver: the action bar shows "Signal: 200".
   - Breaking a connector drops its coil and removes the wire.
 Done when: `sh -c 'touch build/smoke-start; nix develop -c timeout 300 ./gradlew runClient > build/runclient.out 2>&1; test run/logs/latest.log -nt build/smoke-start && test run/logs/debug.log -nt build/smoke-start || { echo "no fresh game logs"; exit 1; }; grep -q "textures/atlas/gui.png-atlas" run/logs/latest.log || { echo "client did not finish loading"; exit 1; }; for c in com.aerostone.Aerostone mezz.jei.forge.JustEnoughItems net.mezzdev.config.forge.ConfigForge mcp.mobius.waila.forge.ForgeWaila lol.bai.badpackets.impl.forge.ForgeBadPackets; do grep -qF "/$c with" run/logs/debug.log || { echo "mod class $c not loaded"; exit 1; }; done; ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! grep -E "aerostone:|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"'`
-Status: todo
+Status: done

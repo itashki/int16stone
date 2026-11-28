@@ -51,6 +51,14 @@ repositories {
         filter { includeGroup 'dev.blockpilot' }
     }
     exclusiveContent {
+        forRepository { maven { url = 'https://maven.createmod.net' } }
+        filter { includeGroup 'com.simibubi.create'; includeGroup 'net.createmod.ponder'; includeGroup 'dev.engine-room.flywheel' }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.ithundxr.dev/snapshots' } }
+        filter { includeGroup 'com.tterrag.registrate' }
+    }
+    exclusiveContent {
         forRepository { maven { url = 'https://maven.ryanhcode.dev/releases' } }
         filter { includeGroup 'dev.ryanhcode.sable'; includeGroup 'dev.ryanhcode.sable-companion' }
     }
@@ -62,6 +70,10 @@ dependencies {
     runtimeOnly 'maven.modrinth:jade:eYz2YBGT' // Jade 15.10.6+neoforge, pinned by Modrinth version ID because version numbers repeat across loaders
     compileOnly 'dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:1.6.0' // Sable's public API; Sable bundles and implements it, so it is not bundled here
     runtimeOnly('dev.ryanhcode.sable:sable-neoforge-1.21.1:2.0.6') { transitive = false } // its POM pulls Create; the jar already bundles Veil, the physics natives and Companion
+    runtimeOnly('com.simibubi.create:create-1.21.1:6.0.10-280') { transitive = false } // Sable requires Create at runtime; its POM versions, with its dependencies declared below
+    runtimeOnly 'net.createmod.ponder:ponder-neoforge:1.0.82+mc1.21.1'
+    runtimeOnly 'dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.6'
+    runtimeOnly 'com.tterrag.registrate:Registrate:MC1.21-1.3.0+67'
     runtimeOnly 'dev.blockpilot:blockpilot-neoforge:1.4.2' // client-only dev tool: local MCP/command interface for driving the game; no required mod deps
 
     testImplementation platform('org.junit:junit-bom:5.14.5')

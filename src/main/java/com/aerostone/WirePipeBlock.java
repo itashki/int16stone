@@ -53,15 +53,25 @@ public class WirePipeBlock extends PipeBlock {
     }
 
     protected boolean joins(BlockState state, Direction d, BlockState neighbor) {
-        if (neighbor.getBlock() instanceof ConnectorBlock) return true;
+        // a connector standing on this pipe has no arm: it is linked by its cell (see links)
+        if (neighbor.getBlock() instanceof ConnectorBlock) return !mounted(neighbor, d);
         // any block wire of this channel, so pipes and surface wires join, and colours meet multi wires only through a relay
         return neighbor.getBlock() instanceof WirePipeBlock w && w.channel(neighbor) == channel(state);
+    }
+
+    private static boolean mounted(BlockState connector, Direction d) {
+        return connector.getValue(ConnectorBlock.ON_PIPE) && connector.getValue(ConnectorBlock.FACING) == d;
     }
 
     /** The cells this wire's arms reach; what the network search follows from it. */
     public List<BlockPos> links(BlockState state, Level level, BlockPos pos) {
         List<BlockPos> out = new ArrayList<>();
-        for (Direction d : Direction.values()) if (state.getValue(PROPERTY_BY_DIRECTION.get(d))) out.add(pos.relative(d));
+        for (Direction d : Direction.values()) {
+            BlockState n = level.getBlockState(pos.relative(d));
+            if (state.getValue(PROPERTY_BY_DIRECTION.get(d)) || n.getBlock() instanceof ConnectorBlock && mounted(n, d)) {
+                out.add(pos.relative(d));
+            }
+        }
         return out;
     }
 

@@ -108,7 +108,7 @@ Do:
   - the pipe has `up=false`;
   - breaking the pipe pops the receiver.
 Done when: `nix develop -c ./gradlew test` and `grep -q on_pipe src/main/java/com/aerostone/ConnectorBlock.java` and `scripts/inworld-solid-wires.sh`
-Status: todo
+Status: done
 
 ## Step 6: Foot for connectors on pipes
 Files: src/main/resources/assets/aerostone/models/block/connector_foot.json (new), art/connector_foot.bbmodel (new), src/main/resources/assets/aerostone/blockstates/dispatcher_connector.json, src/main/resources/assets/aerostone/blockstates/relay_connector.json, src/main/resources/assets/aerostone/blockstates/receiver_connector.json, src/main/resources/assets/aerostone/blockstates/big_wire_connector.json, scripts/inworld-solid-wires.sh

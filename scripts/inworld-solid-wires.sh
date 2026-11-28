@@ -74,6 +74,17 @@ server setblock 19 -63 30 aerostone:receiver_connector[facing=east]
 wait 60t
 server execute if data block 21 -63 30 {signal:150}
 server execute if data block 19 -63 30 {signal:150}
+server setblock 30 -64 40 aerostone:signal_emitter
+server data merge block 30 -64 40 {signal:90}
+server setblock 30 -63 40 aerostone:dispatcher_connector[facing=up]
+server fill 31 -63 40 32 -63 40 aerostone:wire_pipe[color=red]
+server setblock 32 -62 40 aerostone:receiver_connector[facing=up]
+wait 60t
+server execute if block 32 -63 40 aerostone:wire_pipe[up=false]
+server execute if data block 32 -62 40 {signal:90}
+server setblock 32 -63 40 air
+wait 5t
+server execute if block 32 -62 40 air
 S
 )
 # Step 4 (last cases of SCRIPT2): a floor wire carries a dispatcher hanging in front of it to floor and wall receivers.

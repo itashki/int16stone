@@ -40,7 +40,7 @@ Status: done
 Files: src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/SignalEmitterBlock.java, src/main/resources/assets/aerostone/models/item/wrench.json, src/main/resources/assets/aerostone/textures/item/wrench.png, art/wrench.bbmodel, src/main/resources/data/aerostone/recipe/wrench.json, src/main/resources/assets/aerostone/lang/en_us.json
 Do: Register `Aerostone.WRENCH` (`wrench`, "Wrench", stack size 1) and list it in the tab after the Wire Cutter. `SignalEmitterBlock` opens its menu only on `useItemOn` with the wrench. Remove `useWithoutItem`. Other items and an empty hand fall through to the default interaction. Make the 16x16 texture the way `wire_cutter` was made: Blockbench through MCP, with the source in `art/`. If Blockbench is not reachable, write the PNG directly and skip the `.bbmodel`, and say so in the commit.
 Done when: `nix develop -c ./gradlew test` and `test -f src/main/resources/assets/aerostone/textures/item/wrench.png` and `! grep -q useWithoutItem src/main/java/com/aerostone/SignalEmitterBlock.java`
-Status: todo
+Status: done
 
 ## Step 6: Wire reading helpers
 Files: src/main/java/com/aerostone/ConnectorBlockEntity.java, src/main/java/com/aerostone/SignalNetwork.java, src/test/java/com/aerostone/SignalNetworkTest.java

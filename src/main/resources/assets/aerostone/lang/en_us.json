@@ -6,6 +6,7 @@
   "item.aerostone.multi_wire_coil": "Multi Wire Coil",
   "item.aerostone.big_wire_coil": "Big Wire Coil",
   "item.aerostone.wire_cutter": "Wire Cutter",
+  "item.aerostone.wrench": "Wrench",
   "message.aerostone.wire.start": "Wire start set",
   "message.aerostone.wire.connected": "Wire connected",
   "message.aerostone.wire.cancelled": "Wire cancelled",

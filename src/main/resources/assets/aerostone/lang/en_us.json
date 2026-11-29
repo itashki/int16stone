@@ -1,5 +1,6 @@
 {
   "block.aerostone.connector": "Connector",
+  "block.aerostone.big_wire_connector": "Big Wire Connector",
   "item.aerostone.wire_coil": "Signal Wire Coil",
   "item.aerostone.wire_coil.colored": "%s Signal Wire Coil",
   "item.aerostone.multi_wire_coil": "Multi Wire Coil",
@@ -10,6 +11,7 @@
   "message.aerostone.wire.cancelled": "Wire cancelled",
   "message.aerostone.wire.too_far": "Too far: wires reach 16 blocks",
   "message.aerostone.wire.too_far_big": "Too far: big wires reach 400 blocks",
+  "message.aerostone.wire.need_big": "Big wires join only Big Wire Connectors",
   "message.aerostone.wire.invalid": "Can't connect these",
   "block.aerostone.signal_emitter": "Signal Emitter",
   "block.aerostone.reader": "Reader",

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": {
+      "item": "minecraft:copper_block"
+    },
+    "T": {
+      "item": "minecraft:terracotta"
+    },
+    "R": {
+      "item": "aerostone:connector"
+    }
+  },
+  "pattern": [
+    " B ",
+    "TRT"
+  ],
+  "result": {
+    "id": "aerostone:big_wire_connector",
+    "count": 1
+  }
+}

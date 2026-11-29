@@ -68,14 +68,16 @@ public class WireCoilItem extends Item {
     public InteractionResult useOn(UseOnContext ctx) {
         Level level = ctx.getLevel();
         BlockPos pos = ctx.getClickedPos();
-        if (!(level.getBlockState(pos).getBlock() instanceof ConnectorBlock)) return InteractionResult.PASS;
+        if (!(level.getBlockState(pos).getBlock() instanceof ConnectorBlock block)) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
 
         Player player = ctx.getPlayer();
         ItemStack stack = ctx.getItemInHand();
         // The second click always ends a pending wire, whatever the outcome.
         GlobalPos start = stack.remove(Aerostone.LINK_START.get());
-        if (start == null) {
+        if (big && !block.big) {
+            say(player, "need_big");
+        } else if (start == null) {
             stack.set(Aerostone.LINK_START.get(), GlobalPos.of(level.dimension(), pos));
             say(player, "start");
         } else if (!start.dimension().equals(level.dimension())) {
@@ -87,6 +89,7 @@ public class WireCoilItem extends Item {
             say(player, big ? "too_far_big" : "too_far");
         } else if (!(level.getBlockEntity(start.pos()) instanceof ConnectorBlockEntity a)
                 || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity b)
+                || big && !a.big()
                 || a.links().containsKey(b.uuid())) {
             say(player, "invalid");
         } else {

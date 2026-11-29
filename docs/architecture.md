@@ -31,6 +31,7 @@ A quick map for planning, so you can skip broad exploration. Read this first, th
 - `blockpilot` (stdio, `run/blockpilot/blockpilot --mcp`): controls the running Minecraft client. Runs short command scripts in the game, takes screenshots, and has a `help` command for the reference. Only works while `nix develop -c ./gradlew runClient` is up (it reads `run/blockpilot/endpoint.json` and fails without it).
 
 ## Current features
+- Big Wire Connector (`big_wire_connector`, same `ConnectorBlock` with `big`): the only end a big coil joins. It is never a source or receiver, only a relay; plain wires may also join it, which links big networks to regular connectors.
 - One connector (`connector`), wired with the Wire Coil. Role by base block: Signal Emitter is a source, other `aerostone` blocks are receivers, anything else relays. Two connectors on one plain block are not joined; wire them together.
 - Signals: per-channel int16 or no signal, the biggest value on a channel wins. A wire of colour c carries channel c; multi and big wires carry all 16. Plan: `docs/plans/universal-connector.md` (older: `wire-channels.md`, `big-wire-connector.md`).
 - Dye a wire in a crafting grid (16 recipes in `data/aerostone/recipe/dye/`) or by right-clicking it. The Wire Cutter cuts all of a connector's wires, or the aimed one.

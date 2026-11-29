@@ -59,10 +59,14 @@ public class ConnectorBlockEntity extends BlockEntity {
         return signals;
     }
 
+    public boolean big() {
+        return ((ConnectorBlock) getBlockState().getBlock()).big;
+    }
+
     /** Only a connector on a non-emitter block of this mod is a receiver; it alone searches and stores signals. */
     private boolean receiver() {
         BlockState b = level.getBlockState(base());
-        return !b.is(Aerostone.SIGNAL_EMITTER.get())
+        return !big() && !b.is(Aerostone.SIGNAL_EMITTER.get())
                 && Aerostone.MODID.equals(BuiltInRegistries.BLOCK.getKey(b.getBlock()).getNamespace());
     }
 
@@ -238,7 +242,7 @@ public class ConnectorBlockEntity extends BlockEntity {
     private static int source(Level level, BlockPos pos) {
         if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity be)) return SignalNetwork.NONE;
         BlockPos base = be.base();
-        return level.isLoaded(base) && level.getBlockEntity(base) instanceof SignalEmitterBlockEntity e ? e.signal() : SignalNetwork.NONE;
+        return !be.big() && level.isLoaded(base) && level.getBlockEntity(base) instanceof SignalEmitterBlockEntity e ? e.signal() : SignalNetwork.NONE;
     }
 
     // shortcut: unloaded parts of a network are skipped, fine while wires are short

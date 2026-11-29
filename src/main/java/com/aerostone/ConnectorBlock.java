@@ -31,8 +31,12 @@ public class ConnectorBlock extends Block implements EntityBlock {
     private static final VoxelShape WEST = Block.box(8, 6, 6, 16, 10, 10);
     private static final VoxelShape EAST = Block.box(0, 6, 6, 8, 10, 10);
 
-    public ConnectorBlock(Properties properties) {
+    /** A big connector joins only big wires (and plain ones); it never reads or emits a signal, it just relays. */
+    public final boolean big;
+
+    public ConnectorBlock(boolean big, Properties properties) {
         super(properties);
+        this.big = big;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP));
     }
 

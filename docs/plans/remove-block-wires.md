@@ -58,4 +58,4 @@ Do:
 - Rewrite the channel feature line so it covers only hanging wires: multi coil, dyeing, a cutter that cuts connector wires or one aimed wire, no `on_pipe`. Make the dye recipe count 16. Say big connectors join only big wires and the relay blocks.
 - Note in one line that block wires were removed (plan `docs/plans/remove-block-wires.md`).
 Done when: `nix develop -c ./gradlew test` and `! grep -qiE "WirePipe|SurfaceWire|on_pipe|WireAim|surface wire|wire pipe" docs/architecture.md`
-Status: todo
+Status: done

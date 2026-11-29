@@ -1,7 +1,0 @@
-{
-  "parent": "aerostone:block/wire_pipe_arm_x",
-  "textures": {
-    "wire": "aerostone:block/multi_wire_pipe",
-    "particle": "aerostone:block/multi_wire_pipe"
-  }
-}

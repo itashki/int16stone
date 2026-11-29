@@ -38,7 +38,7 @@ Do:
 - Delete `scripts/inworld-solid-wires.sh`.
 - Check that no kept recipe, model or tag references a deleted id.
 Done when: `nix develop -c ./gradlew test` and `test -z "$(find src art scripts -name '*wire_pipe*' -o -name '*surface_wire*' -o -name 'inworld-solid-wires.sh')"` and `! grep -rqE "wire_pipe|surface_wire" src art` and `python3 -m json.tool src/main/resources/assets/aerostone/lang/en_us.json > /dev/null`
-Status: todo
+Status: done
 
 ## Step 4: Rewrite the big wire in-world check without block wires
 Files: scripts/inworld-big-wire.sh

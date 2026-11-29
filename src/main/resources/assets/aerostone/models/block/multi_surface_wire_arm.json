@@ -1,7 +1,0 @@
-{
-  "parent": "aerostone:block/surface_wire_arm",
-  "textures": {
-    "wire": "aerostone:block/multi_surface_wire",
-    "particle": "aerostone:block/multi_surface_wire"
-  }
-}

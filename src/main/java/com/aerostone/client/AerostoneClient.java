@@ -12,6 +12,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModList;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
@@ -24,6 +25,11 @@ public class AerostoneClient {
         event.registerBlockEntityRenderer(Aerostone.CONNECTOR_BE.get(), ConnectorRenderer::new);
         event.registerBlockEntityRenderer(Aerostone.READER_BE.get(), ReaderRenderer::new);
         if (ModList.get().isLoaded("create")) com.aerostone.create.client.CreateClient.registerRenderers(event);
+    }
+
+    @SubscribeEvent
+    public static void clientSetup(FMLClientSetupEvent event) {
+        if (ModList.get().isLoaded("create")) event.enqueueWork(com.aerostone.create.client.CreateClient::registerVisuals);
     }
 
     // layer 1 is the wire on the spool

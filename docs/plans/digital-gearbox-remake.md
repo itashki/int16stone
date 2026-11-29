@@ -50,7 +50,7 @@ Do:
 - Keep the `SplitShaftRenderer` registration as the fallback for when Flywheel is off.
 - No Create or Flywheel class may load when Create is absent.
 Done when: `nix develop -c ./gradlew test` passes; `grep -q SplitShaftVisual src/main/java/com/aerostone/create/client/CreateClient.java`
-Status: todo
+Status: done
 
 ## Step 3: Model and textures from Create, plus our direction arrow
 Files: src/main/resources/assets/aerostone/models/block/signal_gearbox.json, src/main/resources/assets/aerostone/models/item/signal_gearbox.json, src/main/resources/assets/aerostone/textures/block/signal_gearbox_arrow.png, src/main/resources/assets/aerostone/textures/block/signal_gearbox.png, art/signal_gearbox.bbmodel

@@ -7,16 +7,16 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Passes what the receiver connectors on it read on to the dispatcher connectors on it; the search in
- * {@code ConnectorBlockEntity} does the passing. It shows the number on its four sides.
+ * A receiver on all sides: the connectors mounted on it read their wires' signals, and it shows the
+ * number on its four sides. It does not pass signals on.
  */
-public class SignalReaderRelayBlock extends Block implements EntityBlock {
-    public SignalReaderRelayBlock(Properties properties) {
+public class ReaderBlock extends Block implements EntityBlock {
+    public ReaderBlock(Properties properties) {
         super(properties);
     }
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new SignalReaderRelayBlockEntity(pos, state);
+        return new ReaderBlockEntity(pos, state);
     }
 }

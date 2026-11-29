@@ -77,18 +77,13 @@ public final class Aerostone {
     public static final DeferredHolder<MenuType<?>, MenuType<SignalMenu>> SIGNAL_MENU = MENUS.register("signal",
             () -> new MenuType<>(SignalMenu::new, FeatureFlags.DEFAULT_FLAGS));
 
-    public static final DeferredHolder<Block, SignalReaderRelayBlock> SIGNAL_READER_RELAY = BLOCKS.register("signal_reader_relay",
-            () -> new SignalReaderRelayBlock(BlockBehaviour.Properties.of().strength(1.5f)));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SignalReaderRelayBlockEntity>> SIGNAL_READER_RELAY_BE =
-            BLOCK_ENTITIES.register("signal_reader_relay", () -> BlockEntityType.Builder
-                    .of(SignalReaderRelayBlockEntity::new, SIGNAL_READER_RELAY.get()).build(null));
-    public static final DeferredHolder<Item, Item> SIGNAL_READER_RELAY_ITEM = ITEMS.register("signal_reader_relay",
-            () -> new BlockItem(SIGNAL_READER_RELAY.get(), new Item.Properties()));
-
-    public static final DeferredHolder<Block, Block> SIGNAL_RELAY = BLOCKS.register("signal_relay",
-            () -> new Block(BlockBehaviour.Properties.of().strength(1.5f)));
-    public static final DeferredHolder<Item, Item> SIGNAL_RELAY_ITEM = ITEMS.register("signal_relay",
-            () -> new BlockItem(SIGNAL_RELAY.get(), new Item.Properties()));
+    public static final DeferredHolder<Block, ReaderBlock> READER = BLOCKS.register("reader",
+            () -> new ReaderBlock(BlockBehaviour.Properties.of().strength(1.5f)));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ReaderBlockEntity>> READER_BE =
+            BLOCK_ENTITIES.register("reader", () -> BlockEntityType.Builder
+                    .of(ReaderBlockEntity::new, READER.get()).build(null));
+    public static final DeferredHolder<Item, Item> READER_ITEM = ITEMS.register("reader",
+            () -> new BlockItem(READER.get(), new Item.Properties()));
 
     public static final DeferredHolder<Block, SignalDecoderBlock> SIGNAL_DECODER = BLOCKS.register("signal_decoder",
             () -> new SignalDecoderBlock(BlockBehaviour.Properties.of().strength(1.5f)));
@@ -113,8 +108,7 @@ public final class Aerostone {
                 event.accept(BIG_WIRE_COIL.get());
                 event.accept(WIRE_CUTTER.get());
                 event.accept(SIGNAL_EMITTER_ITEM.get());
-                event.accept(SIGNAL_READER_RELAY_ITEM.get());
-                event.accept(SIGNAL_RELAY_ITEM.get());
+                event.accept(READER_ITEM.get());
                 event.accept(SIGNAL_DECODER_ITEM.get());
             }
         });

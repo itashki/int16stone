@@ -16,7 +16,7 @@ public class AerostoneClient {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(Aerostone.CONNECTOR_BE.get(), ConnectorRenderer::new);
-        event.registerBlockEntityRenderer(Aerostone.SIGNAL_READER_RELAY_BE.get(), ReaderRelayRenderer::new);
+        event.registerBlockEntityRenderer(Aerostone.READER_BE.get(), ReaderRenderer::new);
         if (ModList.get().isLoaded("create")) com.aerostone.create.client.CreateClient.registerRenderers(event);
     }
 

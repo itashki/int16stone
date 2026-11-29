@@ -87,7 +87,7 @@ Do:
 - The Reader's javadoc says it is a receiver on all sides. It no longer relays.
 - The resource work is only renames and deletes (with `git mv`/`git rm`); the only Java changes are the class renames, the holders and the removed registration.
 Done when: `nix develop -c ./gradlew test` and `! grep -rqiE "signal_relay|reader_relay|ReaderRelay|SIGNAL_RELAY" src art`
-Status: todo
+Status: done
 
 ## Step 6: Reader shows all 16 channels
 Files: src/main/java/com/aerostone/client/ReaderRenderer.java

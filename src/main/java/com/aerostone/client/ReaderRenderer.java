@@ -2,7 +2,7 @@ package com.aerostone.client;
 
 import com.aerostone.ConnectorBlockEntity;
 import com.aerostone.SignalNetwork;
-import com.aerostone.SignalReaderRelayBlockEntity;
+import com.aerostone.ReaderBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.gui.Font;
@@ -12,16 +12,16 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 
-/** Draws the value the reader relay's receivers read on its four sides, full-bright like a display. */
-public class ReaderRelayRenderer implements BlockEntityRenderer<SignalReaderRelayBlockEntity> {
+/** Draws the value the reader's receivers read on its four sides, full-bright like a display. */
+public class ReaderRenderer implements BlockEntityRenderer<ReaderBlockEntity> {
     private final Font font;
 
-    public ReaderRelayRenderer(BlockEntityRendererProvider.Context context) {
+    public ReaderRenderer(BlockEntityRendererProvider.Context context) {
         font = context.getFont();
     }
 
     @Override
-    public void render(SignalReaderRelayBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers,
+    public void render(ReaderBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers,
             int packedLight, int packedOverlay) {
         int max = SignalNetwork.max(ConnectorBlockEntity.read(be.getLevel(), be.getBlockPos()));
         String text = max == SignalNetwork.NONE ? "-" : String.valueOf(max);

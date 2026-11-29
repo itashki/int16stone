@@ -11,11 +11,11 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "aerostone:signal_relay"
+          "name": "aerostone:reader"
         }
       ],
       "rolls": 1.0
     }
   ],
-  "random_sequence": "aerostone:blocks/signal_relay"
+  "random_sequence": "aerostone:blocks/reader"
 }

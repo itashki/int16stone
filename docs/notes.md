@@ -29,3 +29,19 @@
 
 ## Registries (NeoForge 21.1.268)
 - `DeferredRegister.addAlias(from, to)` must be called before `RegisterEvent`; lookups of `from` resolve to `to` when `from` is not registered, so a renamed item keeps old saved stacks (same jar, `DeferredRegister.java`).
+
+## Create 6.0.10-280 kinetics (javap on the create-1.21.1-6.0.10-280 jar in ~/.gradle)
+- `SplitShaftRenderer.renderSafe` (and `KineticBlockEntityRenderer.renderSafe`) return at once when `VisualizationManager.supportsVisualization(level)` is true, so with Flywheel active a split-shaft block entity draws no shafts unless it has a Flywheel visualizer (Create's is `SplitShaftVisual(VisualizationContext, SplitShaftBlockEntity, float)`).
+- `RotationPropagator.getAxisModifier(be, dir)` returns 1 unless `be` has (or is) a source and is a `DirectionalShaftHalvesBlockEntity`; then a `SplitShaftBlockEntity` gives `getRotationSpeedModifier(dir)`. A shaft-to-shaft link conveys `from(dir) / to(opposite)`, and a 0 `to` modifier stays 0 (no division). `propagateNewSource` skips a neighbour when both conveyed speeds are 0.
+- `DirectionalShaftHalvesBlockEntity.getSourceFacing()` dereferences `source` with no null check; guard with `hasSource()`.
+- Flicker: `KineticBlockEntity.onSpeedChanged` adds 5 to `flickerTally` on any start, stop or reversal; `tick` takes 1 off per tick; `propagateNewSource` destroys the block when the score is over 128. Inferred, not measured: a detach plus re-attach of a running network costs each downstream block 10 (a stop and a start).
+- `KineticBlockEntity.read` queues a Flywheel visual update (`VisualizationHelper.queueUpdate`), so data sent with `sendData()` refreshes the visual.
+- Create textures in the jar (16x16 checked, `assets/create/textures/block/`): `gearbox` (andesite frame, dark centre), `brass_gearbox` (brass frame), `brass_casing`, `andesite_casing`, `axis_top`, `sequenced_gearshift`; `axis` also exists (size not checked).
+- `KineticBlockEntity.getSpeed()` returns 0 while overstressed or while `/tick freeze` is on; `getTheoreticalSpeed()` returns the raw `speed` field, which is what `propagateNewSource` reads.
+- `CKinetics.maxRotationSpeed` defaults to 256; `CreativeMotorBlockEntity.DEFAULT_SPEED` is 16.
+
+## Flywheel 1.0.6
+- `flywheel-neoforge-1.21.1-1.0.6.jar` holds both the API and lib classes (`dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer.builder(type).factory(...).apply()`), so it alone suffices as a `compileOnly` dependency.
+
+## Tooling
+- The system has no `unzip` and Python has no PIL; list or extract jar entries with `python3 -I -c 'import zipfile ...'`, and run `javap` through `nix develop -c`.

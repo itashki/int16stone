@@ -222,14 +222,19 @@ public class ConnectorBlockEntity extends BlockEntity {
         }
         // only a receiver's value is read, by the block it sits on
         if (!receiver()) return;
-        // shortcut: every receiver searches its whole network every tick; share one search per network if big builds lag
-        int[] s = SignalNetwork.signals(worldPosition, p -> wires(level, p), p -> source(level, p));
+        int[] s = networkSignals();
         if (!Arrays.equals(s, signals)) {
             signals = s;
             changed();
             // lets the block this sits on, such as a decoder, re-read it now
             level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
         }
+    }
+
+    /** Per channel, the biggest source reachable from this connector over wires. */
+    public int[] networkSignals() {
+        // shortcut: every receiver searches its whole network every tick; share one search per network if big builds lag
+        return SignalNetwork.signals(worldPosition, p -> wires(level, p), p -> source(level, p));
     }
 
     /** Cuts every wire on this connector: one coil per wire, in that wire's colour. */

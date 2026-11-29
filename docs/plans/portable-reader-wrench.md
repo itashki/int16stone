@@ -46,7 +46,7 @@ Status: done
 Files: src/main/java/com/aerostone/ConnectorBlockEntity.java, src/main/java/com/aerostone/SignalNetwork.java, src/test/java/com/aerostone/SignalNetworkTest.java
 Do: Add a public `int[] networkSignals()` on `ConnectorBlockEntity` that runs the search `serverTick` runs today, and have `serverTick` use it. Add a pure static `SignalNetwork.shownChannels(int wireChannel, int[] signals)` returning `List<Integer>`. It lives in `SignalNetwork` so the test loads no Minecraft classes. A colour channel c gives `[c]`, even when it has no signal. `MULTI` and `BIG` give every channel whose value is not `NONE`, in channel order. Cover it in `SignalNetworkTest`, including a channel holding `NONE`.
 Done when: `nix develop -c ./gradlew test --tests com.aerostone.SignalNetworkTest`
-Status: todo
+Status: done
 
 ## Step 7: Portable Signal Reader
 Files: src/main/java/com/aerostone/PortableReaderItem.java, src/main/java/com/aerostone/Aerostone.java, src/main/resources/assets/aerostone/models/item/portable_signal_reader.json, src/main/resources/assets/aerostone/textures/item/portable_signal_reader.png, art/portable_signal_reader.bbmodel, src/main/resources/data/aerostone/recipe/portable_signal_reader.json, src/main/resources/assets/aerostone/lang/en_us.json

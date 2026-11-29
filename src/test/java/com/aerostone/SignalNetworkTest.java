@@ -84,4 +84,17 @@ class SignalNetworkTest {
         wire("c", "d", RED);
         assertEquals(42, run("a", Map.of("d", 42))[RED]);
     }
+
+    @Test
+    void shownChannels() {
+        int[] s = new int[SignalNetwork.CHANNELS];
+        java.util.Arrays.fill(s, NONE);
+        s[3] = -5;
+        s[9] = 0;
+        assertEquals(List.of(RED), SignalNetwork.shownChannels(RED, s));
+        assertEquals(List.of(3, 9), SignalNetwork.shownChannels(SignalNetwork.MULTI, s));
+        assertEquals(List.of(3, 9), SignalNetwork.shownChannels(SignalNetwork.BIG, s));
+        java.util.Arrays.fill(s, NONE);
+        assertEquals(List.of(), SignalNetwork.shownChannels(SignalNetwork.BIG, s));
+    }
 }

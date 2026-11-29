@@ -2,7 +2,9 @@ package com.aerostone;
 
 import java.util.ArrayDeque;
 import java.util.Collection;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
@@ -51,5 +53,16 @@ public final class SignalNetwork {
         int max = NONE;
         for (int s : signals) max = Math.max(max, s);
         return max;
+    }
+
+    /** The channels a reading of a wire shows: a colour wire its own channel, multi and big every channel with a signal. */
+    public static List<Integer> shownChannels(int wireChannel, int[] signals) {
+        List<Integer> out = new ArrayList<>();
+        if (wireChannel < MULTI) {
+            out.add(wireChannel);
+            return out;
+        }
+        for (int k = 0; k < signals.length; k++) if (signals[k] != NONE) out.add(k);
+        return out;
     }
 }

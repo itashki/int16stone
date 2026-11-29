@@ -11,31 +11,10 @@
     },
     {
       "when": {
-        "facing": "down",
-        "on_pipe": "true"
-      },
-      "apply": {
-        "model": "aerostone:block/connector_foot",
-        "x": 180
-      }
-    },
-    {
-      "when": {
         "facing": "east"
       },
       "apply": {
         "model": "aerostone:block/receiver_connector",
-        "x": 90,
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "on_pipe": "true"
-      },
-      "apply": {
-        "model": "aerostone:block/connector_foot",
         "x": 90,
         "y": 90
       }
@@ -51,31 +30,10 @@
     },
     {
       "when": {
-        "facing": "north",
-        "on_pipe": "true"
-      },
-      "apply": {
-        "model": "aerostone:block/connector_foot",
-        "x": 90
-      }
-    },
-    {
-      "when": {
         "facing": "south"
       },
       "apply": {
         "model": "aerostone:block/receiver_connector",
-        "x": 90,
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "on_pipe": "true"
-      },
-      "apply": {
-        "model": "aerostone:block/connector_foot",
         "x": 90,
         "y": 180
       }
@@ -90,30 +48,10 @@
     },
     {
       "when": {
-        "facing": "up",
-        "on_pipe": "true"
-      },
-      "apply": {
-        "model": "aerostone:block/connector_foot"
-      }
-    },
-    {
-      "when": {
         "facing": "west"
       },
       "apply": {
         "model": "aerostone:block/receiver_connector",
-        "x": 90,
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "on_pipe": "true"
-      },
-      "apply": {
-        "model": "aerostone:block/connector_foot",
         "x": 90,
         "y": 270
       }

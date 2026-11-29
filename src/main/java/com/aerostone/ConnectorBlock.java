@@ -16,7 +16,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -24,8 +23,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** A post mounted on a block face; FACING is the direction it points away from that block. There is one block per ConnectorType, and its type decides which wires it takes. */
 public class ConnectorBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
-    /** The block it is attached to is a wire pipe (not a surface wire); the pipe then joins it by its cell, not by an arm. */
-    public static final BooleanProperty ON_PIPE = BooleanProperty.create("on_pipe");
 
     private static final VoxelShape UP = Block.box(6, 0, 6, 10, 8, 10);
     private static final VoxelShape DOWN = Block.box(6, 8, 6, 10, 16, 10);
@@ -39,7 +36,7 @@ public class ConnectorBlock extends Block implements EntityBlock {
     public ConnectorBlock(ConnectorType type, Properties properties) {
         super(properties);
         this.type = type;
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(ON_PIPE, false));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP));
     }
 
     public ConnectorType type() {
@@ -48,14 +45,13 @@ public class ConnectorBlock extends Block implements EntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, ON_PIPE);
+        builder.add(FACING);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         Direction face = ctx.getClickedFace();
-        BlockState state = defaultBlockState().setValue(FACING, face).setValue(ON_PIPE,
-                isPipe(ctx.getLevel().getBlockState(ctx.getClickedPos().relative(face.getOpposite()))));
+        BlockState state = defaultBlockState().setValue(FACING, face);
         return state.canSurvive(ctx.getLevel(), ctx.getClickedPos()) ? state : null;
     }
 
@@ -64,18 +60,14 @@ public class ConnectorBlock extends Block implements EntityBlock {
         Direction facing = state.getValue(FACING);
         BlockPos attached = pos.relative(facing.getOpposite());
         BlockState base = level.getBlockState(attached);
-        return isPipe(base) || base.isFaceSturdy(level, attached, facing);
-    }
-
-    private static boolean isPipe(BlockState state) {
-        return state.getBlock() instanceof WirePipeBlock && !(state.getBlock() instanceof SurfaceWireBlock);
+        return base.isFaceSturdy(level, attached, facing);
     }
 
     @Override
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor,
             LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         if (direction != state.getValue(FACING).getOpposite()) return state;
-        return state.canSurvive(level, pos) ? state.setValue(ON_PIPE, isPipe(neighbor)) : Blocks.AIR.defaultBlockState();
+        return state.canSurvive(level, pos) ? state : Blocks.AIR.defaultBlockState();
     }
 
     @Override

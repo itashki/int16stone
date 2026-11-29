@@ -28,7 +28,7 @@ Do:
 - `ConnectorBlock`: remove `ON_PIPE` and `isPipe`. A connector survives only on a sturdy face. `updateShape` keeps breaking it when its base goes (drop the property update). Placement sets only `FACING`.
 - In the four connector blockstates, remove every multipart part whose `when` names `on_pipe`. Keep the rest, valid JSON. Delete the `connector_foot` model and its `.bbmodel`.
 Done when: `nix develop -c ./gradlew test` and `! grep -rqE "WirePipeBlock|SurfaceWire|WireBlock|WireAim|ON_PIPE|on_pipe|connector_foot" src` and `for f in src/main/resources/assets/aerostone/blockstates/*_connector.json; do python3 -m json.tool "$f" > /dev/null || exit 1; done`
-Status: todo
+Status: done
 
 ## Step 3: Delete block wire resources, art and the solid-wire check
 Files: src/main/resources/assets/aerostone/{blockstates,models/block,models/item,textures/block}/ (wire_pipe*, multi_wire_pipe*, surface_wire*, multi_surface_wire*), src/main/resources/data/aerostone/{loot_table/blocks,recipe,recipe/dye}/ (same names, `dye/*_wire_pipe.json`, `dye/*_surface_wire.json`), src/main/resources/assets/aerostone/lang/en_us.json, art/{wire_pipe,multi_wire_pipe,surface_wire,multi_surface_wire}.bbmodel, scripts/inworld-solid-wires.sh

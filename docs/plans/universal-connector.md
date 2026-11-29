@@ -64,7 +64,7 @@ Do:
 - `snapLength()` (used by `pick` and the renderer's culling) becomes the connector's longest link limit: `BIG_SNAP_LENGTH` if it has any BIG link.
 - Renderer: a BIG link draws at double width and cycles colours like MULTI.
 Done when: `nix develop -c ./gradlew test` and `test ! -e src/main/java/com/aerostone/ConnectorType.java` and `! grep -rqE "ConnectorType|DISPATCHER|RECEIVER_CONNECTOR|RELAY_CONNECTOR|BIG_WIRE_CONNECTOR" src/main/java src/test/java`
-Status: todo
+Status: done
 
 ## Step 4: Connector assets
 Files: src/main/resources/assets/aerostone/{blockstates,models/block,models/item,textures/block}/, src/main/resources/data/aerostone/{loot_table/blocks,recipe}/, src/main/resources/assets/aerostone/lang/en_us.json, art/

@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** A post mounted on a block face; FACING is the direction it points away from that block. There is one block per ConnectorType, and its type decides which wires it takes. */
+/** A post mounted on a block face; FACING is the direction it points away from that block. Its role comes from the block it is mounted on, see ConnectorBlockEntity. */
 public class ConnectorBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
 
@@ -31,16 +31,9 @@ public class ConnectorBlock extends Block implements EntityBlock {
     private static final VoxelShape WEST = Block.box(8, 6, 6, 16, 10, 10);
     private static final VoxelShape EAST = Block.box(0, 6, 6, 8, 10, 10);
 
-    private final ConnectorType type;
-
-    public ConnectorBlock(ConnectorType type, Properties properties) {
+    public ConnectorBlock(Properties properties) {
         super(properties);
-        this.type = type;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP));
-    }
-
-    public ConnectorType type() {
-        return type;
     }
 
     @Override

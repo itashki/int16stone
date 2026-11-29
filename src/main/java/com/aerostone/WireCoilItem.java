@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Right-click two connectors in turn to wire them together. A coil carries its dye colour (black when undyed);
- * a multi coil carries every channel and joins any connector pair a coloured coil joins.
+ * a multi coil carries every channel, and a big coil too but over a longer reach.
  */
 public class WireCoilItem extends Item {
     public static final int MAX_LENGTH = 16;
@@ -50,6 +50,7 @@ public class WireCoilItem extends Item {
     }
 
     public static ItemStack coil(int channel) {
+        if (channel == SignalNetwork.BIG) return new ItemStack(Aerostone.BIG_WIRE_COIL.get());
         if (channel == SignalNetwork.MULTI) return new ItemStack(Aerostone.MULTI_WIRE_COIL.get());
         ItemStack stack = new ItemStack(Aerostone.WIRE_COIL.get());
         stack.set(DataComponents.BASE_COLOR, DyeColor.byId(channel));
@@ -86,12 +87,10 @@ public class WireCoilItem extends Item {
             say(player, big ? "too_far_big" : "too_far");
         } else if (!(level.getBlockEntity(start.pos()) instanceof ConnectorBlockEntity a)
                 || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity b)
-                || a.links().containsKey(b.uuid())
-                // both ends must accept the wire
-                || !a.accepts(b, multi, big) || !b.accepts(a, multi, big)) {
+                || a.links().containsKey(b.uuid())) {
             say(player, "invalid");
         } else {
-            int channel = multi ? SignalNetwork.MULTI : color(stack).getId();
+            int channel = big ? SignalNetwork.BIG : multi ? SignalNetwork.MULTI : color(stack).getId();
             a.link(b.uuid(), channel);
             b.link(a.uuid(), channel);
             stack.consume(1, player);

@@ -57,27 +57,13 @@ public final class Aerostone {
     public static final DeferredHolder<Item, Item> WIRE_CUTTER = ITEMS.register("wire_cutter",
             () -> new WireCutterItem(new Item.Properties().stacksTo(1)));
 
-    public static final DeferredHolder<Block, ConnectorBlock> DISPATCHER_CONNECTOR = BLOCKS.register("dispatcher_connector",
-            () -> new ConnectorBlock(ConnectorType.DISPATCHER, BlockBehaviour.Properties.of().strength(0.5f).noOcclusion()));
-    public static final DeferredHolder<Item, Item> DISPATCHER_CONNECTOR_ITEM = ITEMS.register("dispatcher_connector",
-            () -> new BlockItem(DISPATCHER_CONNECTOR.get(), new Item.Properties()));
-    public static final DeferredHolder<Block, ConnectorBlock> RELAY_CONNECTOR = BLOCKS.register("relay_connector",
-            () -> new ConnectorBlock(ConnectorType.RELAY, BlockBehaviour.Properties.of().strength(0.5f).noOcclusion()));
-    public static final DeferredHolder<Item, Item> RELAY_CONNECTOR_ITEM = ITEMS.register("relay_connector",
-            () -> new BlockItem(RELAY_CONNECTOR.get(), new Item.Properties()));
-    public static final DeferredHolder<Block, ConnectorBlock> RECEIVER_CONNECTOR = BLOCKS.register("receiver_connector",
-            () -> new ConnectorBlock(ConnectorType.RECEIVER, BlockBehaviour.Properties.of().strength(0.5f).noOcclusion()));
-    public static final DeferredHolder<Item, Item> RECEIVER_CONNECTOR_ITEM = ITEMS.register("receiver_connector",
-            () -> new BlockItem(RECEIVER_CONNECTOR.get(), new Item.Properties()));
-    public static final DeferredHolder<Block, ConnectorBlock> BIG_WIRE_CONNECTOR = BLOCKS.register("big_wire_connector",
-            () -> new ConnectorBlock(ConnectorType.BIG, BlockBehaviour.Properties.of().strength(0.5f).noOcclusion()));
-    public static final DeferredHolder<Item, Item> BIG_WIRE_CONNECTOR_ITEM = ITEMS.register("big_wire_connector",
-            () -> new BlockItem(BIG_WIRE_CONNECTOR.get(), new Item.Properties()));
+    public static final DeferredHolder<Block, ConnectorBlock> CONNECTOR = BLOCKS.register("connector",
+            () -> new ConnectorBlock(BlockBehaviour.Properties.of().strength(0.5f).noOcclusion()));
+    public static final DeferredHolder<Item, Item> CONNECTOR_ITEM = ITEMS.register("connector",
+            () -> new BlockItem(CONNECTOR.get(), new Item.Properties()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ConnectorBlockEntity>> CONNECTOR_BE =
             BLOCK_ENTITIES.register("connector",
-                    () -> BlockEntityType.Builder.of(ConnectorBlockEntity::new,
-                            DISPATCHER_CONNECTOR.get(), RELAY_CONNECTOR.get(), RECEIVER_CONNECTOR.get(),
-                            BIG_WIRE_CONNECTOR.get()).build(null));
+                    () -> BlockEntityType.Builder.of(ConnectorBlockEntity::new, CONNECTOR.get()).build(null));
 
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
 
@@ -121,10 +107,7 @@ public final class Aerostone {
         if (ModList.get().isLoaded("create")) com.aerostone.create.CreateIntegration.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
-                event.accept(DISPATCHER_CONNECTOR_ITEM.get());
-                event.accept(RELAY_CONNECTOR_ITEM.get());
-                event.accept(RECEIVER_CONNECTOR_ITEM.get());
-                event.accept(BIG_WIRE_CONNECTOR_ITEM.get());
+                event.accept(CONNECTOR_ITEM.get());
                 for (DyeColor c : DyeColor.values()) event.accept(WireCoilItem.coil(c.getId()));
                 event.accept(MULTI_WIRE_COIL.get());
                 event.accept(BIG_WIRE_COIL.get());

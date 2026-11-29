@@ -1,7 +1,6 @@
 package com.aerostone.client;
 
 import com.aerostone.ConnectorBlockEntity;
-import com.aerostone.ConnectorType;
 import com.aerostone.SignalNetwork;
 import com.aerostone.WireCoilItem;
 import dev.ryanhcode.sable.companion.ClientSubLevelAccess;
@@ -51,7 +50,6 @@ public class ConnectorRenderer implements BlockEntityRenderer<ConnectorBlockEnti
         BlockPos pos = be.getBlockPos();
         ClientSubLevelAccess here = SableCompanion.INSTANCE.getContainingClient(pos);
         Vec3 down = here == null ? new Vec3(0, -1, 0) : here.renderPose(partialTick).transformNormalInverse(new Vec3(0, -1, 0));
-        float half = be.type() == ConnectorType.BIG ? 2 * HALF : HALF;
         for (Map.Entry<UUID, Integer> link : be.links().entrySet()) {
             UUID id = link.getKey();
             // shortcut: a wire is drawn only while both ends are loaded on the client; fine for 16-block wires
@@ -71,6 +69,7 @@ public class ConnectorRenderer implements BlockEntityRenderer<ConnectorBlockEnti
             // horizontal perpendicular to the wire; X axis for a vertical wire
             float px = h < 1e-4f ? 1 : -dz / h, pz = h < 1e-4f ? 0 : dx / h;
             int channel = link.getValue();
+            float half = channel == SignalNetwork.BIG ? 2 * HALF : HALF;
             Matrix4f m = pose.last().pose();
             ribbon(buffers.getBuffer(RenderType.leash()), m, dx, dy, dz, len, 0, half, 0, down, packedLight, channel);
             ribbon(buffers.getBuffer(RenderType.leash()), m, dx, dy, dz, len, px * half, 0, pz * half, down, packedLight, channel);
@@ -85,7 +84,7 @@ public class ConnectorRenderer implements BlockEntityRenderer<ConnectorBlockEnti
             float x = 0.5f + dx * t + (float) down.x * sag, y = 0.5f + dy * t + (float) down.y * sag,
                     z = 0.5f + dz * t + (float) down.z * sag;
             // a multi wire cycles through every colour along its length
-            int color = FastColor.ARGB32.opaque(DyeColor.byId(channel == SignalNetwork.MULTI ? i % 16 : channel).getTextureDiffuseColor());
+            int color = FastColor.ARGB32.opaque(DyeColor.byId(channel >= SignalNetwork.MULTI ? i % 16 : channel).getTextureDiffuseColor());
             vc.addVertex(m, x + ox, y + oy, z + oz).setColor(color).setLight(light);
             vc.addVertex(m, x - ox, y - oy, z - oz).setColor(color).setLight(light);
         }

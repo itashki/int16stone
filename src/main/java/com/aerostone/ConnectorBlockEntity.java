@@ -10,6 +10,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -58,13 +59,11 @@ public class ConnectorBlockEntity extends BlockEntity {
         return signals;
     }
 
-    public ConnectorType type() {
-        return ((ConnectorBlock) getBlockState().getBlock()).type();
-    }
-
-    /** Whether this end takes a new wire to {@code other}; a wire needs both ends to accept it. */
-    public boolean accepts(ConnectorBlockEntity other, boolean multi, boolean big) {
-        return type().accepts(other.type(), links.size(), multi, big);
+    /** Only a connector on a non-emitter block of this mod is a receiver; it alone searches and stores signals. */
+    private boolean receiver() {
+        BlockState b = level.getBlockState(base());
+        return !b.is(Aerostone.SIGNAL_EMITTER.get())
+                && Aerostone.MODID.equals(BuiltInRegistries.BLOCK.getKey(b.getBlock()).getNamespace());
     }
 
     public Map<UUID, Integer> links() {
@@ -89,11 +88,18 @@ public class ConnectorBlockEntity extends BlockEntity {
         // An unloaded far end keeps a dead link, so only the lower UUID drops: exactly one coil in either break order.
         if (o == null && uuid.compareTo(other) > 0) return;
         Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
-                type() == ConnectorType.BIG ? new ItemStack(Aerostone.BIG_WIRE_COIL.get()) : WireCoilItem.coil(channel));
+                WireCoilItem.coil(channel));
     }
 
+    private static int snapLength(int channel) {
+        return channel == SignalNetwork.BIG ? WireCoilItem.BIG_SNAP_LENGTH : WireCoilItem.SNAP_LENGTH;
+    }
+
+    /** The longest link limit among this connector's wires. */
     public int snapLength() {
-        return type() == ConnectorType.BIG ? WireCoilItem.BIG_SNAP_LENGTH : WireCoilItem.SNAP_LENGTH;
+        int max = WireCoilItem.SNAP_LENGTH;
+        for (int channel : links.values()) max = Math.max(max, snapLength(channel));
+        return max;
     }
 
     public record Hit(ConnectorBlockEntity end, UUID other) {}
@@ -160,7 +166,7 @@ public class ConnectorBlockEntity extends BlockEntity {
             int color = ((DyeItem) stack.getItem()).getDyeColor().getId();
             ConnectorBlockEntity far = find(player.level(), hit.other());
             int channel = hit.end().links.get(hit.other());
-            if (channel == SignalNetwork.MULTI || channel == color) return;
+            if (channel >= SignalNetwork.MULTI || channel == color) return;
             hit.end().link(hit.other(), color);
             far.link(hit.end().uuid, color);
             stack.consume(1, player);
@@ -202,12 +208,12 @@ public class ConnectorBlockEntity extends BlockEntity {
                 continue;
             }
             if (SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(worldPosition),
-                    Vec3.atCenterOf(o.getBlockPos())) > snapLength() * snapLength()) {
+                    Vec3.atCenterOf(o.getBlockPos())) > snapLength(links.get(other)) * snapLength(links.get(other))) {
                 cut(other);
             }
         }
         // only a receiver's value is read, by the block it sits on
-        if (type() != ConnectorType.RECEIVER) return;
+        if (!receiver()) return;
         // shortcut: every receiver searches its whole network every tick; share one search per network if big builds lag
         int[] s = SignalNetwork.signals(worldPosition, p -> wires(level, p), p -> source(level, p));
         if (!Arrays.equals(s, signals)) {
@@ -232,8 +238,7 @@ public class ConnectorBlockEntity extends BlockEntity {
     private static int source(Level level, BlockPos pos) {
         if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity be)) return SignalNetwork.NONE;
         BlockPos base = be.base();
-        return be.type() == ConnectorType.DISPATCHER && level.isLoaded(base)
-                && level.getBlockEntity(base) instanceof SignalEmitterBlockEntity e ? e.signal() : SignalNetwork.NONE;
+        return level.isLoaded(base) && level.getBlockEntity(base) instanceof SignalEmitterBlockEntity e ? e.signal() : SignalNetwork.NONE;
     }
 
     // shortcut: unloaded parts of a network are skipped, fine while wires are short
@@ -253,7 +258,7 @@ public class ConnectorBlockEntity extends BlockEntity {
         for (Direction d : Direction.values()) {
             BlockPos c = base.relative(d);
             if (level.isLoaded(c) && level.getBlockEntity(c) instanceof ConnectorBlockEntity be
-                    && (be.type() == ConnectorType.RECEIVER || be.type() == ConnectorType.BIG) && be.getBlockState().getValue(ConnectorBlock.FACING) == d) {
+                    && be.receiver() && be.getBlockState().getValue(ConnectorBlock.FACING) == d) {
                 out.add(be);
             }
         }
@@ -304,7 +309,7 @@ public class ConnectorBlockEntity extends BlockEntity {
         // clamped like the signal: a hand-edited or corrupt value must not index past the channels
         for (Tag t : tag.getList("links", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
-            links.put(c.getUUID("uuid"), Mth.clamp(c.getInt("channel"), 0, SignalNetwork.MULTI));
+            links.put(c.getUUID("uuid"), Mth.clamp(c.getInt("channel"), 0, SignalNetwork.BIG));
         }
         // the UUID can arrive after onLoad, from a client update packet or a mod that places the block and then loads its NBT
         if (tag.hasUUID("uuid") && !tag.getUUID("uuid").equals(uuid)) {

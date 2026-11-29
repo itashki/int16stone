@@ -65,7 +65,7 @@ Do:
 - No Create PNG may end up anywhere in the repo. Also confirm by hand that the `.bbmodel` embeds only our arrow image.
 - The look is judged by the step 4 screenshot. If it looks wrong there, fix it in this step's files.
 Done when: `nix develop -c ./gradlew test` passes; `test -f src/main/resources/assets/aerostone/textures/block/signal_gearbox_arrow.png`; `! test -f src/main/resources/assets/aerostone/textures/block/signal_gearbox.png`; `grep -q 'create:block/brass_gearbox' src/main/resources/assets/aerostone/models/block/signal_gearbox.json`; `! git ls-files --cached --others --exclude-standard | grep -iE '(brass_casing|brass_gearbox|gearbox|andesite_casing|axis|axis_top)\.png$'`
-Status: todo
+Status: done
 
 ## Step 4: In-world gearbox check
 Files: scripts/inworld-gearbox.sh

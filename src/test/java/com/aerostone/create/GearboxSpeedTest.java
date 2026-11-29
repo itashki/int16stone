@@ -6,23 +6,20 @@ import org.junit.jupiter.api.Test;
 
 class GearboxSpeedTest {
     @Test
-    void zeroSignalIsOneRpm() {
-        assertEquals(1, GearboxSpeed.rpm(0));
-    }
-
-    @Test
-    void maxSignalIsTwoFiftySixRpm() {
-        assertEquals(256, GearboxSpeed.rpm(255));
-    }
-
-    @Test
-    void midSignalAddsOne() {
-        assertEquals(128, GearboxSpeed.rpm(127));
+    void inRangeSignalIsTheRpm() {
+        assertEquals(0, GearboxSpeed.rpm(0));
+        assertEquals(100, GearboxSpeed.rpm(100));
+        assertEquals(-100, GearboxSpeed.rpm(-100));
+        assertEquals(256, GearboxSpeed.rpm(256));
+        assertEquals(-256, GearboxSpeed.rpm(-256));
     }
 
     @Test
     void outOfRangeSignalIsClamped() {
         assertEquals(256, GearboxSpeed.rpm(300));
-        assertEquals(1, GearboxSpeed.rpm(-5));
+        assertEquals(-256, GearboxSpeed.rpm(-300));
+        assertEquals(-256, GearboxSpeed.rpm(Integer.MIN_VALUE));
+        assertEquals(256, GearboxSpeed.rpm(Short.MAX_VALUE));
+        assertEquals(-256, GearboxSpeed.rpm(Short.MIN_VALUE));
     }
 }

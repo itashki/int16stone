@@ -1,14 +1,14 @@
 package com.aerostone.create;
 
-/** The output RPM of a signal gearbox: signal 0-255 maps to 1-256 RPM. No Create imports, so it is unit-tested alone. */
+/** The output RPM of a signal gearbox: the signal clamped to -256..256 (Create's default max speed). No Create imports, so it is unit-tested alone. */
 public final class GearboxSpeed {
-    public static final int MAX_SIGNAL = 255;
+    public static final int MAX_RPM = 256;
 
     private GearboxSpeed() {
     }
 
-    /** {@code signal + 1}, with the signal clamped to 0-255 so the RPM stays in 1-256. */
+    /** The signal itself as RPM, signed, clamped to +-{@link #MAX_RPM}. */
     public static int rpm(int signal) {
-        return Math.max(0, Math.min(signal, MAX_SIGNAL)) + 1;
+        return Math.max(-MAX_RPM, Math.min(signal, MAX_RPM));
     }
 }

@@ -40,7 +40,7 @@ Do:
   - Put the `shortcut:` flicker comment at `setSignal`.
 - The blockstate gets one variant per `facing`, rotated the way vanilla's dispenser is (model built with the output facing north). It points at the existing model for now.
 Done when: `nix develop -c ./gradlew test --tests 'com.aerostone.create.GearboxSpeedTest'` passes; `grep -q 'facing=down' src/main/resources/assets/aerostone/blockstates/signal_gearbox.json`; `! grep -q powered src/main/resources/assets/aerostone/blockstates/signal_gearbox.json`
-Status: todo
+Status: done
 
 ## Step 2: Flywheel visual for the gearbox shafts
 Files: build.gradle, src/main/java/com/aerostone/create/client/CreateClient.java, src/main/java/com/aerostone/client/AerostoneClient.java

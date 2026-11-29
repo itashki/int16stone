@@ -124,4 +124,4 @@ Do:
 - Remove the Dispatcher, Relay, Receiver and Big Wire connectors, the relay blocks, `ConnectorType`, ANY/SAME and 0-255.
 - Point to this plan.
 Done when: `nix develop -c ./gradlew test` and `! grep -qE "Dispatcher|Reader Relay|Signal Relay|ConnectorType|ANY|SAME|inworld-big-wire" docs/architecture.md`
-Status: todo
+Status: done

@@ -9,19 +9,19 @@ A quick map for planning, so you can skip broad exploration. Read this first, th
 
 ## Where things live
 - `src/main/java/com/aerostone/Aerostone.java`: mod entry point. Registers every block, item, block entity, menu, data component and attachment, and adds items to the Redstone creative tab. Start here to add or find any registered object.
-- `ConnectorType.java`: enum `DISPATCHER`, `RELAY`, `RECEIVER`, `BIG` and the `accepts(...)` wiring rules (a big connector takes only big wires, and a big wire joins only big connectors). Multi wires join every non-big connector type; a receiver still takes one wire).
-- `ConnectorBlock.java` / `ConnectorBlockEntity.java`: the connector block and its block entity. The entity holds `uuid`, `links` (far UUID to channel), `serverTick` (only receivers search), `pick` and `useOnWire` (aim at one hanging wire to cut or dye it), and the sync tags. Wires are stored as UUID links, and `Aerostone.LOADED_CONNECTORS` indexes loaded connectors per level.
-- `WireCoilItem.java`: links two connectors with a wire coil. Coils are coloured (`minecraft:base_color`, black by default) or multi. Uses Sable's `SableCompanion` for distance across sub-levels.
-- `SignalNetwork.java`: a generic per-channel search (`maxSignal` over `Wire(to, channel)`, with `MULTI`, `ANY` and `SAME`) over a graph of links, taking the max signal from source nodes. `SAME` is the relay-block hop that keeps the search's channel, taken when the receiver on the relay block is channelled (it has a multi or big wire); other receivers hop `ANY`. `MAX_SIGNAL` is the range cap. Pure logic, unit-tested.
-- `SignalTransmitterBlock.java` / `SignalTransmitterBlockEntity.java`: the Signal Transmitter, a source with a GUI (`SignalMenu`).
-- `SignalReceiverBlock.java`: the Signal Receiver, which reads a value and shows it.
-- `create/`: the signal gearbox and everything that imports Create. Loaded only when Create is installed (`CreateIntegration`, `client/CreateClient`).
-- `client/`: `AerostoneClient` (registers renderers and screens), `ConnectorRenderer` (block entity renderer for connectors and wires), `SignalScreen` (GUI for the transmitter).
+- `ReaderBlock.java` / `ReaderBlockEntity.java`: the Reader, a receiver on all sides that shows all 16 channels per face (`client/ReaderRenderer`). It does not pass signals on.
+- `ConnectorBlock.java` / `ConnectorBlockEntity.java`: the one universal connector. Its role comes from its base block (`base()`): on a Signal Emitter it is a source (the emitter value on all 16 channels), on any other `aerostone` block (Reader, Decoder, Signal Gearbox) it is a receiver, on anything else a plain relay. Every connector joins all its wires per channel and takes any number of wires; refusals are only self, duplicate and cross-dimension. Only receivers search (once per tick) and store `int[16] signals`, synced to the client. The entity also holds `uuid`, `links` (far UUID to channel), `serverTick` (drops wires past the link limit), `pick` and `useOnWire` (aim at one hanging wire to cut or dye it). `Aerostone.LOADED_CONNECTORS` indexes loaded connectors per level.
+- `WireCoilItem.java`: links two connectors with a wire coil. Coils are coloured (`minecraft:base_color`, black by default), multi (`SignalNetwork.MULTI`) or big (`SignalNetwork.BIG`). A big wire is a per-link property: it carries all channels and may reach `BIG_SNAP_LENGTH`, others `SNAP_LENGTH`. Uses Sable's `SableCompanion` for distance across sub-levels. Limit: no chunk loading, both ends must be loaded.
+- `SignalNetwork.java`: `signals(start, wires, source)` returns `int[16]`, per channel the max source over nodes reachable along wires of that channel, `MULTI` or `BIG`. Values are int16 (`MIN_SIGNAL`..`MAX_SIGNAL`); `NONE` (`Integer.MIN_VALUE`) means no signal and loses to every value, so `Math.max` works. `max(int[])` folds a result. Pure logic, unit-tested.
+- `SignalEmitterBlock.java` / `SignalEmitterBlockEntity.java`: the Signal Emitter, a source with a GUI (`SignalMenu`, `client/SignalScreen`). Value is int16, default 0, emitted on all 16 channels. The menu syncs it as a short.
+- `SignalDecoderBlock.java`: the Signal Decoder, outputs the max over the channels clamped to redstone 0-15 (no signal gives 0).
+- `create/`: the Signal Gearbox and everything that imports Create. It reads the max over the channels (no signal is 0). Loaded only when Create is installed (`CreateIntegration`, `client/CreateClient`).
+- `client/`: `AerostoneClient` (registers renderers and screens), `ConnectorRenderer` (connectors and wires; big links draw double width), `ReaderRenderer`, `SignalScreen` (emitter GUI).
 - `src/main/resources/META-INF/neoforge.mods.toml`: mod metadata and dependencies.
 - `src/main/resources/assets/aerostone/`: `blockstates/`, `models/{block,item}/`, `textures/{block,item}/`, `lang/en_us.json`.
 - `src/main/resources/data/aerostone/`: `loot_table/blocks/`, `recipe/`.
 - `src/generated/resources/`: output of the data generator. Do not hand-edit.
-- `src/test/java/com/aerostone/`: `ConnectorTypeTest`, `SignalNetworkTest`.
+- `src/test/java/com/aerostone/`: `SignalNetworkTest`.
 - `art/`: editable Blockbench sources (`*.bbmodel`), one per model.
 - `docs/plans/`: one plan per feature, each with `Goal`, `Decisions` and verification steps. Read the matching plan before changing its feature. Plans are history, so old names in them are expected.
 - `.mcp.json`: the two MCP servers Claude Code starts for this project (see "MCP servers" below).
@@ -31,13 +31,12 @@ A quick map for planning, so you can skip broad exploration. Read this first, th
 - `blockpilot` (stdio, `run/blockpilot/blockpilot --mcp`): controls the running Minecraft client. Runs short command scripts in the game, takes screenshots, and has a `help` command for the reference. Only works while `nix develop -c ./gradlew runClient` is up (it reads `run/blockpilot/endpoint.json` and fails without it).
 
 ## Current features
-- Connectors: Dispatcher, Relay and Receiver connectors, each with its own model and texture. Wired with the Wire Coil.
-- Signal: Signal Transmitter (GUI, sets a value) and Signal Receiver (reads it). The value is 0-255 in code (`SignalNetwork.MAX_SIGNAL = 255`).
-- Channels: every hanging wire has a colour (a channel, black when undyed); relays pass each channel only onto wires of that colour. Multi coils carry all 16 channels and join every non-big connector type; a coloured dispatcher on a relay block picks its own channel. Dye a wire in a crafting grid (16 dye recipes in `data/aerostone/recipe/dye/`) or by right-clicking it in the world. The Wire Cutter cuts all of a connector's wires, or the one wire it is aimed at, and plays `SHEEP_SHEAR` on every action. Plan: `docs/plans/wire-channels.md`.
-- Solid block wires were removed; only hanging wires remain. Plan: `docs/plans/remove-block-wires.md`.
-- Big wire connector: long wires (up to `WireCoilItem.BIG_SNAP_LENGTH`) between Big Wire Connectors, made with the Big Wire Coil. Limits: no chunk loading (both ends must be loaded), and a big connector joins only big wires and the relay blocks. Plan: `docs/plans/big-wire-connector.md`. In-world check: `scripts/inworld-big-wire.sh`.
-- Other signal features (Emitter, Reader Relay, Signal Relay, Decoder, Wire Cutter): see `docs/plans/signal-relays-decoder.md`.
-- Signal gearbox (optional, needs Create): a split-shaft that re-speeds to `signal + 1` RPM. Lives in `com/aerostone/create/` and is registered only when Create is loaded. Plan: `docs/plans/signal-gearbox.md`.
+- One connector (`connector`), wired with the Wire Coil. Role by base block: Signal Emitter is a source, other `aerostone` blocks are receivers, anything else relays. Two connectors on one plain block are not joined; wire them together.
+- Signals: per-channel int16 or no signal, the biggest value on a channel wins. A wire of colour c carries channel c; multi and big wires carry all 16. Plan: `docs/plans/universal-connector.md` (older: `wire-channels.md`, `big-wire-connector.md`).
+- Dye a wire in a crafting grid (16 recipes in `data/aerostone/recipe/dye/`) or by right-clicking it. The Wire Cutter cuts all of a connector's wires, or the aimed one.
+- Emitter, Reader, Decoder, Wire Cutter: see `docs/plans/universal-connector.md` and `signal-relays-decoder.md` (history).
+- Signal Gearbox (optional, needs Create): a split-shaft that re-speeds to `signal + 1` RPM (negative clamps to 1). Plan: `docs/plans/signal-gearbox.md`.
+- In-world check: `scripts/inworld-signal.sh` (needs the game, no dev client already running).
 
 ## Adding a block or item (the usual task)
 1. Register the block, item and, if needed, block entity in `Aerostone.java`. Add the creative tab entry there too.
@@ -45,7 +44,7 @@ A quick map for planning, so you can skip broad exploration. Read this first, th
 3. Add `loot_table/blocks/<id>.json` and `recipe/<id>.json`.
 4. Add the name to `lang/en_us.json`.
 5. Keep the source in `art/<id>.bbmodel`.
-Items that already exist show the pattern: copy a similar one (for example `signal_receiver`).
+Items that already exist show the pattern: copy a similar one (for example `reader`).
 
 ## Conventions
 - Project rules are in `CLAUDE.md`. Its commands are the only checks: `nix develop -c ./gradlew test` and `nix develop -c ./gradlew build`. No formatter or linter.
@@ -53,5 +52,5 @@ Items that already exist show the pattern: copy a similar one (for example `sign
 - Use the `Signal` / `Connector` naming already in use for new devices. Keep existing ids stable.
 
 ## Known gaps
-- `ConnectorBlockEntity.serverTick` checks every wire's length each tick and drops wires past `snapLength()` (`SNAP_LENGTH`, or `BIG_SNAP_LENGTH` for big connectors). It does not compute signals; that is `SignalNetwork`'s job.
+- `ConnectorBlockEntity.serverTick` checks every wire's length each tick and drops wires past `snapLength()` (`SNAP_LENGTH`, or `BIG_SNAP_LENGTH` for big links). It does not compute signals; that is `SignalNetwork`'s job.
 - The in-world checks need the game running (`nix develop -c ./gradlew runClient`) and cannot run in unit tests.

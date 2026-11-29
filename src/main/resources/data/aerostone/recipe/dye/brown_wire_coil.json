@@ -3,17 +3,14 @@
   "category": "redstone",
   "ingredients": [
     {
-      "item": "aerostone:wire_coil"
+      "tag": "aerostone:wire_coils"
     },
     {
       "item": "minecraft:brown_dye"
     }
   ],
   "result": {
-    "id": "aerostone:wire_coil",
-    "count": 1,
-    "components": {
-      "minecraft:base_color": "brown"
-    }
+    "id": "aerostone:brown_wire_coil",
+    "count": 1
   }
 }

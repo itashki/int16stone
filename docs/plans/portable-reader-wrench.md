@@ -28,7 +28,7 @@ Status: done
 Files: src/main/resources/data/aerostone/tags/item/wire_coils.json, src/main/resources/data/aerostone/recipe/dye/*.json (16), src/main/resources/data/aerostone/recipe/wire_coil.json, src/main/resources/data/aerostone/recipe/multi_wire_coil.json
 Do: Tag `aerostone:wire_coils` lists the 16 coloured coils. Each dye recipe takes `#aerostone:wire_coils` + its dye and yields `aerostone:<color>_wire_coil` with no components. The base recipe yields `black_wire_coil`. The multi coil recipe takes the tag. Keep the recipe file names (they are recipe ids). The 16 dye recipes differ only in the colour; write them with a loop.
 Done when: `nix develop -c ./gradlew test` and `! grep -rq "aerostone:wire_coil\"\|base_color" src/main/resources/data` and `for f in src/main/resources/data/aerostone/recipe/dye/*.json src/main/resources/data/aerostone/tags/item/wire_coils.json; do python3 -m json.tool "$f" >/dev/null || exit 1; done`
-Status: todo
+Status: done
 
 ## Step 4: Middle-click picks a hanging wire's coil
 Files: src/main/java/com/aerostone/client/AerostoneClient.java (or a new client class on the game bus), src/main/java/com/aerostone/ConnectorBlockEntity.java

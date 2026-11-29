@@ -12,6 +12,10 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class SignalEmitterBlockEntity extends BlockEntity implements MenuProvider {
@@ -27,6 +31,8 @@ public class SignalEmitterBlockEntity extends BlockEntity implements MenuProvide
         public void set(int index, int value) {
             signal = value;
             setChanged();
+            // clients read the signal too (the portable reader's table), so they need every change
+            if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
 
         @Override
@@ -41,6 +47,16 @@ public class SignalEmitterBlockEntity extends BlockEntity implements MenuProvide
 
     public int signal() {
         return signal;
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveWithoutMetadata(registries);
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override

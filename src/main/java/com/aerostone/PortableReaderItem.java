@@ -1,20 +1,20 @@
 package com.aerostone;
 
-import java.util.List;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
-/** Hold right-click on a hanging wire to read its network on the action bar. */
+/** Hold right-click on a hanging wire to show its network's signals in a table while held. */
 public class PortableReaderItem extends Item {
+    /** Client side: the last reading, drawn by the HUD while the reader is held. */
+    public static int[] reading;
+    public static long readingTick;
+
     public PortableReaderItem(Properties properties) {
         super(properties);
     }
@@ -25,7 +25,7 @@ public class PortableReaderItem extends Item {
         ConnectorBlockEntity.Hit hit = ConnectorBlockEntity.pick(player);
         if (hit == null) return InteractionResultHolder.pass(stack);
         player.startUsingItem(hand);
-        if (!level.isClientSide) show(player, hit);
+        if (level.isClientSide) remember(level, hit);
         return InteractionResultHolder.consume(stack);
     }
 
@@ -41,21 +41,13 @@ public class PortableReaderItem extends Item {
 
     @Override
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
-        if (level.isClientSide || !(entity instanceof Player player)) return;
+        if (!level.isClientSide || !(entity instanceof Player player)) return;
         ConnectorBlockEntity.Hit hit = ConnectorBlockEntity.pick(player);
-        if (hit != null) show(player, hit);
+        if (hit != null) remember(level, hit);
     }
 
-    private static void show(Player player, ConnectorBlockEntity.Hit hit) {
-        int[] signals = hit.end().networkSignals();
-        MutableComponent out = Component.empty();
-        for (int c : SignalNetwork.shownChannels(hit.channel(), signals)) {
-            if (signals[c] == SignalNetwork.NONE) continue;
-            if (!out.getSiblings().isEmpty()) out.append(" ");
-            out.append(Component.translatable("color.minecraft." + DyeColor.byId(c).getName()))
-                    .append(": " + signals[c]);
-        }
-        if (out.getSiblings().isEmpty()) out = Component.translatable("message.aerostone.signal.none");
-        player.displayClientMessage(out, true);
+    private static void remember(Level level, ConnectorBlockEntity.Hit hit) {
+        reading = hit.end().networkSignals();
+        readingTick = level.getGameTime();
     }
 }

@@ -15,6 +15,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
 @EventBusSubscriber(modid = Aerostone.MODID, value = Dist.CLIENT)
 public class AerostoneClient {
@@ -53,6 +54,11 @@ public class AerostoneClient {
                 else mc.gameMode.handlePickItem(slot);
             }
         }
+    }
+
+    @SubscribeEvent
+    public static void drawReader(RenderGuiEvent.Post event) {
+        ReaderHud.onRender(event);
     }
 
     @SubscribeEvent

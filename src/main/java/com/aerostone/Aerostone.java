@@ -69,6 +69,8 @@ public final class Aerostone {
             () -> new WireCutterItem(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, Item> WRENCH = ITEMS.register("wrench",
             () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<Item, Item> PORTABLE_READER = ITEMS.register("portable_signal_reader",
+            () -> new PortableReaderItem(new Item.Properties().stacksTo(1)));
 
     public static final DeferredHolder<Block, ConnectorBlock> CONNECTOR = BLOCKS.register("connector",
             () -> new ConnectorBlock(false, BlockBehaviour.Properties.of().strength(0.5f).noOcclusion()));
@@ -136,6 +138,7 @@ public final class Aerostone {
                 event.accept(WRENCH.get());
                 event.accept(SIGNAL_EMITTER_ITEM.get());
                 event.accept(READER_ITEM.get());
+                event.accept(PORTABLE_READER.get());
                 event.accept(SIGNAL_DECODER_ITEM.get());
             }
         });

@@ -56,7 +56,7 @@ Do: `PortableReaderItem` ("Portable Signal Reader", stack size 1, in the tab aft
 - `onUseTick`: on the server, re-pick and re-show every tick. Aiming off any wire shows nothing new.
 The reading is `hit.end().networkSignals()` filtered by `SignalNetwork.shownChannels(hit.channel(), ...)`, shown on the action bar. It uses colour names from `color.minecraft.<name>`, values as ints, and one "no signal" text for `NONE` or an empty list. Make the texture as in Step 5.
 Done when: `nix develop -c ./gradlew test` and `test -f src/main/resources/assets/aerostone/textures/item/portable_signal_reader.png` and `grep -q portable_signal_reader src/main/resources/assets/aerostone/lang/en_us.json`
-Status: todo
+Status: done
 
 ## Step 8: Architecture map
 Files: docs/architecture.md

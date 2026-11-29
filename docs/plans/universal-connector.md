@@ -73,7 +73,7 @@ Do:
 - Delete every file for `dispatcher_connector`, `receiver_connector` and `big_wire_connector`. That includes the `big_wire_connector` recipe, which uses `relay_connector`.
 - Lang: drop the four old connector names and add `block.aerostone.connector` "Connector". Keep the big wire coil and its messages.
 Done when: `nix develop -c ./gradlew test` and `test -z "$(find src art -name '*dispatcher_connector*' -o -name '*receiver_connector*' -o -name '*relay_connector*' -o -name '*big_wire_connector*')"` and `! grep -rqE "dispatcher_connector|receiver_connector|relay_connector|big_wire_connector" src art` and `python3 -m json.tool src/main/resources/assets/aerostone/lang/en_us.json > /dev/null`
-Status: todo
+Status: done
 
 ## Step 5: Remove the Signal Relay, rename the reader relay to Reader
 Files: src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/SignalReaderRelayBlock.java -> ReaderBlock.java, src/main/java/com/aerostone/SignalReaderRelayBlockEntity.java -> ReaderBlockEntity.java, src/main/java/com/aerostone/client/ReaderRelayRenderer.java -> ReaderRenderer.java, src/main/java/com/aerostone/client/AerostoneClient.java, resources and art for `signal_relay` and `signal_reader_relay`, lang

@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "0": "aerostone:block/relay_connector",
-    "particle": "aerostone:block/relay_connector"
+    "0": "aerostone:block/connector",
+    "particle": "aerostone:block/connector"
   },
   "display": {
     "gui": {

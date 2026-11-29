@@ -11,11 +11,11 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "aerostone:big_wire_connector"
+          "name": "aerostone:connector"
         }
       ],
       "rolls": 1.0
     }
   ],
-  "random_sequence": "aerostone:blocks/big_wire_connector"
+  "random_sequence": "aerostone:blocks/connector"
 }

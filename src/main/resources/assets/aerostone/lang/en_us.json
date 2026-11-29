@@ -1,8 +1,5 @@
 {
-  "block.aerostone.dispatcher_connector": "Dispatcher Connector",
-  "block.aerostone.relay_connector": "Relay Connector",
-  "block.aerostone.receiver_connector": "Receiver Connector",
-  "block.aerostone.big_wire_connector": "Big Wire Connector",
+  "block.aerostone.connector": "Connector",
   "item.aerostone.wire_coil": "Signal Wire Coil",
   "item.aerostone.wire_coil.colored": "%s Signal Wire Coil",
   "item.aerostone.multi_wire_coil": "Multi Wire Coil",

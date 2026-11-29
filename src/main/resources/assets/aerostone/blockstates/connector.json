@@ -5,7 +5,7 @@
         "facing": "down"
       },
       "apply": {
-        "model": "aerostone:block/relay_connector",
+        "model": "aerostone:block/connector",
         "x": 180
       }
     },
@@ -14,7 +14,7 @@
         "facing": "east"
       },
       "apply": {
-        "model": "aerostone:block/relay_connector",
+        "model": "aerostone:block/connector",
         "x": 90,
         "y": 90
       }
@@ -24,7 +24,7 @@
         "facing": "north"
       },
       "apply": {
-        "model": "aerostone:block/relay_connector",
+        "model": "aerostone:block/connector",
         "x": 90
       }
     },
@@ -33,7 +33,7 @@
         "facing": "south"
       },
       "apply": {
-        "model": "aerostone:block/relay_connector",
+        "model": "aerostone:block/connector",
         "x": 90,
         "y": 180
       }
@@ -43,7 +43,7 @@
         "facing": "up"
       },
       "apply": {
-        "model": "aerostone:block/relay_connector"
+        "model": "aerostone:block/connector"
       }
     },
     {
@@ -51,7 +51,7 @@
         "facing": "west"
       },
       "apply": {
-        "model": "aerostone:block/relay_connector",
+        "model": "aerostone:block/connector",
         "x": 90,
         "y": 270
       }

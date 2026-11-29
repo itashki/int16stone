@@ -1,6 +1,7 @@
 package com.aerostone.create;
 
 import com.aerostone.ConnectorBlockEntity;
+import com.aerostone.SignalNetwork;
 import com.simibubi.create.content.kinetics.transmission.SplitShaftBlockEntity;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
@@ -21,7 +22,10 @@ public class SignalGearboxBlockEntity extends SplitShaftBlockEntity {
     @Override
     public void initialize() {
         // read before the kinetics attach, so the first network already sees the signal
-        if (level != null && !level.isClientSide) signal = ConnectorBlockEntity.read(level, worldPosition);
+        if (level != null && !level.isClientSide) {
+            int max = SignalNetwork.max(ConnectorBlockEntity.read(level, worldPosition));
+            signal = max == SignalNetwork.NONE ? 0 : Math.max(0, Math.min(max, GearboxSpeed.MAX_SIGNAL));
+        }
         super.initialize();
     }
 

@@ -39,7 +39,7 @@ Do:
 - Gearbox block and entity: pass `max(read)` (NONE gives 0) where they now pass `read`.
 - Reader relay renderer: interim, show `max(read)`, or `-` for NONE.
 Done when: `nix develop -c ./gradlew test` and `! grep -qE "maxSignal|SignalNetwork.ANY|SignalNetwork.SAME" -r src/main/java`
-Status: todo
+Status: done
 
 ## Step 2: Emitter takes the full int16 range
 Files: src/main/java/com/aerostone/SignalEmitterBlockEntity.java, src/main/java/com/aerostone/SignalEmitterBlock.java, src/main/java/com/aerostone/SignalMenu.java, src/main/java/com/aerostone/client/SignalScreen.java

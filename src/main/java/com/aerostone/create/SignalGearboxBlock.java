@@ -1,6 +1,7 @@
 package com.aerostone.create;
 
 import com.aerostone.ConnectorBlockEntity;
+import com.aerostone.SignalNetwork;
 import com.simibubi.create.content.kinetics.transmission.GearshiftBlock;
 import com.simibubi.create.content.kinetics.transmission.SplitShaftBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -24,7 +25,8 @@ public class SignalGearboxBlock extends GearshiftBlock {
         // not calling super: Create's gearshift reads redstone, this block reads the receiver connectors
         if (level.isClientSide) return;
         if (level.getBlockEntity(pos) instanceof SignalGearboxBlockEntity gearbox) {
-            gearbox.setSignal(ConnectorBlockEntity.read(level, pos));
+            int max = SignalNetwork.max(ConnectorBlockEntity.read(level, pos));
+            gearbox.setSignal(max == SignalNetwork.NONE ? 0 : max);
         }
     }
 

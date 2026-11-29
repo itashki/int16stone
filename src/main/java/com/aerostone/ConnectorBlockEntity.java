@@ -2,6 +2,7 @@ package com.aerostone;
 
 import dev.ryanhcode.sable.companion.SableCompanion;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,7 +38,7 @@ public class ConnectorBlockEntity extends BlockEntity {
     private UUID uuid = UUID.randomUUID();
     // far connector's id -> the wire's channel: a dye colour id, or SignalNetwork.MULTI
     private final Map<UUID, Integer> links = new HashMap<>();
-    private int signal;
+    private int[] signals = noSignals();
 
     public ConnectorBlockEntity(BlockPos pos, BlockState state) {
         super(Aerostone.CONNECTOR_BE.get(), pos, state);
@@ -47,8 +48,14 @@ public class ConnectorBlockEntity extends BlockEntity {
         return uuid;
     }
 
-    public int signal() {
-        return signal;
+    private static int[] noSignals() {
+        int[] a = new int[SignalNetwork.CHANNELS];
+        Arrays.fill(a, SignalNetwork.NONE);
+        return a;
+    }
+
+    public int[] signals() {
+        return signals;
     }
 
     public ConnectorType type() {
@@ -202,9 +209,9 @@ public class ConnectorBlockEntity extends BlockEntity {
         // only a receiver's value is read, by the block it sits on
         if (type() != ConnectorType.RECEIVER) return;
         // shortcut: every receiver searches its whole network every tick; share one search per network if big builds lag
-        int s = SignalNetwork.maxSignal(worldPosition, p -> wires(level, p), p -> source(level, p));
-        if (s != signal) {
-            signal = s;
+        int[] s = SignalNetwork.signals(worldPosition, p -> wires(level, p), p -> source(level, p));
+        if (!Arrays.equals(s, signals)) {
+            signals = s;
             changed();
             // lets the block this sits on, such as a decoder, re-read it now
             level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
@@ -223,10 +230,10 @@ public class ConnectorBlockEntity extends BlockEntity {
     }
 
     private static int source(Level level, BlockPos pos) {
-        if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity be)) return 0;
+        if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity be)) return SignalNetwork.NONE;
         BlockPos base = be.base();
         return be.type() == ConnectorType.DISPATCHER && level.isLoaded(base)
-                && level.getBlockEntity(base) instanceof SignalEmitterBlockEntity e ? e.signal() : 0;
+                && level.getBlockEntity(base) instanceof SignalEmitterBlockEntity e ? e.signal() : SignalNetwork.NONE;
     }
 
     // shortcut: unloaded parts of a network are skipped, fine while wires are short
@@ -238,23 +245,7 @@ public class ConnectorBlockEntity extends BlockEntity {
             ConnectorBlockEntity far = find(level, link.getKey());
             if (far != null) out.add(new SignalNetwork.Wire<>(far.getBlockPos(), link.getValue()));
         }
-        BlockPos base = be.base();
-        // the relay hop goes one way; those receivers don't reach back
-        if ((be.type() == ConnectorType.DISPATCHER || be.type() == ConnectorType.BIG) && level.isLoaded(base)
-                && (level.getBlockState(base).is(Aerostone.SIGNAL_RELAY.get())
-                        || level.getBlockState(base).is(Aerostone.SIGNAL_READER_RELAY.get()))) {
-            for (ConnectorBlockEntity r : receiversOn(level, base)) {
-                if (r == be) continue; // a self-edge would merge every channel of its own links
-                // a channelled receiver takes the search's channel as is; otherwise its value is read on every channel
-                out.add(new SignalNetwork.Wire<>(r.getBlockPos(), r.channelled() ? SignalNetwork.SAME : SignalNetwork.ANY));
-            }
-        }
         return out;
-    }
-
-    /** Whether a multi or big wire of its own reaches this connector; worked out from its own links, so no recursion through hops. */
-    private boolean channelled() {
-        return type() == ConnectorType.BIG && !links.isEmpty() || links.containsValue(SignalNetwork.MULTI);
     }
 
     private static List<ConnectorBlockEntity> receiversOn(Level level, BlockPos base) {
@@ -269,9 +260,13 @@ public class ConnectorBlockEntity extends BlockEntity {
         return out;
     }
 
-    /** The highest signal the receiver connectors on {@code base} hold: what a reader relay shows and a decoder turns into redstone. */
-    public static int read(Level level, BlockPos base) {
-        return receiversOn(level, base).stream().mapToInt(ConnectorBlockEntity::signal).max().orElse(0);
+    /** Per channel, the biggest signal the receiver connectors on {@code base} hold: what a reader shows and a decoder turns into redstone. */
+    public static int[] read(Level level, BlockPos base) {
+        int[] out = noSignals();
+        for (ConnectorBlockEntity r : receiversOn(level, base)) {
+            for (int k = 0; k < out.length; k++) out[k] = Math.max(out[k], r.signals[k]);
+        }
+        return out;
     }
 
     private void changed() {
@@ -292,14 +287,20 @@ public class ConnectorBlockEntity extends BlockEntity {
             list.add(t);
         });
         tag.put("links", list);
-        tag.putInt("signal", signal);
+        tag.putIntArray("signals", signals);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         links.clear();
-        signal = Mth.clamp(tag.getInt("signal"), 0, SignalNetwork.MAX_SIGNAL);
+        int[] loaded = tag.getIntArray("signals");
+        signals = noSignals();
+        if (loaded.length == signals.length) {
+            for (int k = 0; k < loaded.length; k++) {
+                if (loaded[k] != SignalNetwork.NONE) signals[k] = Mth.clamp(loaded[k], SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
+            }
+        }
         // clamped like the signal: a hand-edited or corrupt value must not index past the channels
         for (Tag t : tag.getList("links", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;

@@ -8,53 +8,48 @@ import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
 /**
- * A network carries the strongest source reachable over wires of one channel (redstone-like max wins, no loss over distance).
- * A multi wire carries every channel, and a search, or a relay hop, reads every channel where it lands.
+ * A network carries, per channel, the biggest int16 source reachable over wires of that channel (no loss over distance).
+ * A multi or big wire carries every channel. NONE means no signal and loses to every real value.
  */
 public final class SignalNetwork {
-    public static final int MAX_SIGNAL = 255;
+    public static final int NONE = Integer.MIN_VALUE;
+    public static final int MIN_SIGNAL = Short.MIN_VALUE;
+    public static final int MAX_SIGNAL = Short.MAX_VALUE;
     public static final int CHANNELS = 16;
     /** A wire that carries every channel. */
     public static final int MULTI = CHANNELS;
-    /** A one-way relay hop whose far end is read on every channel. */
-    public static final int ANY = -1;
-    /** A one-way relay hop that keeps the channel being searched (ANY stays ANY). */
-    public static final int SAME = -2;
+    /** A long wire that carries every channel. */
+    public static final int BIG = CHANNELS + 1;
 
     private SignalNetwork() {}
 
     public record Wire<T>(T to, int channel) {}
 
-    private record At<T>(T node, int channel) {}
-
-    public static <T> int maxSignal(T start, Function<T, ? extends Collection<Wire<T>>> wires, ToIntFunction<T> source) {
-        Set<At<T>> seen = new HashSet<>();
-        ArrayDeque<At<T>> queue = new ArrayDeque<>();
-        At<T> first = new At<>(start, ANY);
-        seen.add(first);
-        queue.add(first);
-        int max = 0;
-        while (!queue.isEmpty()) {
-            At<T> at = queue.poll();
-            max = Math.max(max, source.applyAsInt(at.node()));
-            for (Wire<T> w : wires.apply(at.node())) {
-                if (w.channel() == ANY) {
-                    visit(seen, queue, w.to(), ANY);
-                } else if (w.channel() == SAME) {
-                    visit(seen, queue, w.to(), at.channel());
-                } else if (at.channel() == ANY) {
-                    if (w.channel() == MULTI) for (int k = 0; k < CHANNELS; k++) visit(seen, queue, w.to(), k);
-                    else visit(seen, queue, w.to(), w.channel());
-                } else if (w.channel() == at.channel() || w.channel() == MULTI) {
-                    visit(seen, queue, w.to(), at.channel());
+    /** Per channel, the max of {@code source} (NONE for a non-source) over the nodes reachable from {@code start}; NONE if none. */
+    public static <T> int[] signals(T start, Function<T, ? extends Collection<Wire<T>>> wires, ToIntFunction<T> source) {
+        int[] out = new int[CHANNELS];
+        for (int k = 0; k < CHANNELS; k++) {
+            int max = NONE;
+            Set<T> seen = new HashSet<>();
+            ArrayDeque<T> queue = new ArrayDeque<>();
+            seen.add(start);
+            queue.add(start);
+            while (!queue.isEmpty()) {
+                T node = queue.poll();
+                max = Math.max(max, source.applyAsInt(node));
+                for (Wire<T> w : wires.apply(node)) {
+                    if ((w.channel() == k || w.channel() >= MULTI) && seen.add(w.to())) queue.add(w.to());
                 }
             }
+            out[k] = max;
         }
-        return max;
+        return out;
     }
 
-    private static <T> void visit(Set<At<T>> seen, ArrayDeque<At<T>> queue, T node, int channel) {
-        At<T> next = new At<>(node, channel);
-        if (seen.add(next)) queue.add(next);
+    /** The largest entry, or NONE if every entry is NONE. */
+    public static int max(int[] signals) {
+        int max = NONE;
+        for (int s : signals) max = Math.max(max, s);
+        return max;
     }
 }

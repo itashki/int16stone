@@ -1,6 +1,7 @@
 package com.aerostone.client;
 
 import com.aerostone.ConnectorBlockEntity;
+import com.aerostone.SignalNetwork;
 import com.aerostone.SignalReaderRelayBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -22,7 +23,8 @@ public class ReaderRelayRenderer implements BlockEntityRenderer<SignalReaderRela
     @Override
     public void render(SignalReaderRelayBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers,
             int packedLight, int packedOverlay) {
-        String text = String.valueOf(ConnectorBlockEntity.read(be.getLevel(), be.getBlockPos()));
+        int max = SignalNetwork.max(ConnectorBlockEntity.read(be.getLevel(), be.getBlockPos()));
+        String text = max == SignalNetwork.NONE ? "-" : String.valueOf(max);
         for (Direction d : Direction.Plane.HORIZONTAL) {
             pose.pushPose();
             pose.translate(0.5, 0.5, 0.5);

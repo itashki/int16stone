@@ -2,6 +2,7 @@ package com.aerostone;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -29,7 +30,7 @@ public class SignalDecoderBlock extends Block {
             boolean moving) {
         if (level.isClientSide) return;
         // a receiver connector on it updates its neighbours when its value changes
-        int power = ConnectorBlockEntity.read(level, pos) / 16;
+        int power = Mth.clamp(SignalNetwork.max(ConnectorBlockEntity.read(level, pos)), 0, 15);
         if (power != state.getValue(POWER)) level.setBlock(pos, state.setValue(POWER, power), Block.UPDATE_ALL);
     }
 

@@ -12,139 +12,76 @@ import org.junit.jupiter.api.Test;
 class SignalNetworkTest {
     private static final int RED = 14;
     private static final int BLUE = 11;
+    private static final int NONE = SignalNetwork.NONE;
 
     private final Map<String, List<Wire<String>>> wires = new HashMap<>();
 
-    private void oneWay(String a, String b, int channel) {
-        wires.computeIfAbsent(a, k -> new ArrayList<>()).add(new Wire<>(b, channel));
-    }
-
     private void wire(String a, String b, int channel) {
-        oneWay(a, b, channel);
-        oneWay(b, a, channel);
+        wires.computeIfAbsent(a, k -> new ArrayList<>()).add(new Wire<>(b, channel));
+        wires.computeIfAbsent(b, k -> new ArrayList<>()).add(new Wire<>(a, channel));
     }
 
-    private int run(String start, Map<String, Integer> sources) {
-        return SignalNetwork.maxSignal(start, n -> wires.getOrDefault(n, List.of()), n -> sources.getOrDefault(n, 0));
+    private int[] run(String start, Map<String, Integer> sources) {
+        return SignalNetwork.signals(start, n -> wires.getOrDefault(n, List.of()), n -> sources.getOrDefault(n, NONE));
     }
 
     @Test
-    void strongestSourceInChainWins() {
+    void negativeOnlyChannel() {
         wire("a", "b", RED);
-        wire("b", "c", RED);
-        assertEquals(200, run("a", Map.of("a", 10, "c", 200)));
+        int[] s = run("a", Map.of("b", -1234));
+        assertEquals(-1234, s[RED]);
+        assertEquals(-1234, SignalNetwork.max(s));
     }
 
     @Test
-    void isolatedNodeIgnoresOtherNetworks() {
-        wire("x", "y", RED);
-        assertEquals(0, run("a", Map.of("y", 255)));
+    void emptyChannelIsNone() {
+        wire("a", "b", RED);
+        int[] s = run("a", Map.of("b", 5));
+        assertEquals(NONE, s[BLUE]);
+        assertEquals(NONE, SignalNetwork.max(run("a", Map.of())));
     }
 
     @Test
-    void cycleTerminates() {
+    void zeroBeatsNegativeAndNegativeBeatsNone() {
+        wire("a", "r", RED);
+        wire("b", "r", RED);
+        wire("c", "r", BLUE);
+        int[] s = run("r", Map.of("a", 0, "b", -5, "c", -5));
+        assertEquals(0, s[RED]);
+        assertEquals(-5, s[BLUE]);
+        assertEquals(NONE, s[0]);
+    }
+
+    @Test
+    void colouredWireCarriesOnlyItsChannel() {
+        wire("a", "b", RED);
+        int[] s = run("b", Map.of("a", 7));
+        assertEquals(7, s[RED]);
+        assertEquals(NONE, s[BLUE]);
+    }
+
+    @Test
+    void multiAndBigCarryEveryChannel() {
+        for (int kind : new int[] {SignalNetwork.MULTI, SignalNetwork.BIG}) {
+            wires.clear();
+            wire("a", "b", kind);
+            for (int v : run("b", Map.of("a", 9))) assertEquals(9, v);
+        }
+    }
+
+    @Test
+    void maxOfTwoSourcesOnOneChannel() {
+        wire("a", "r", RED);
+        wire("b", "r", RED);
+        assertEquals(300, run("r", Map.of("a", 100, "b", 300))[RED]);
+    }
+
+    @Test
+    void relayChainAndCycle() {
         wire("a", "b", RED);
         wire("b", "c", RED);
         wire("c", "a", RED);
-        assertEquals(42, run("a", Map.of("c", 42)));
-    }
-
-    @Test
-    void relayHopCarriesSignalOneWay() {
-        // d1 is a dispatcher on a relay whose receiver is u2
-        wire("u1", "u2", RED);
-        wire("d1", "d2", RED);
-        wire("d1", "d3", RED);
-        wire("d2", "d3", RED);
-        oneWay("d1", "u2", SignalNetwork.ANY);
-        var sources = Map.of("u1", 200, "d3", 250);
-        assertEquals(250, run("d2", sources));
-        assertEquals(200, run("u2", sources));
-    }
-
-    @Test
-    void channelsStaySeparate() {
-        wire("d1", "r", RED);
-        wire("d2", "r", BLUE);
-        wire("r", "x", RED);
-        wire("r", "y", BLUE);
-        var sources = Map.of("d1", 100, "d2", 200);
-        assertEquals(100, run("x", sources));
-        assertEquals(200, run("y", sources));
-    }
-
-    @Test
-    void sameChannelTakesTheHighest() {
-        wire("d1", "r", RED);
-        wire("d3", "r", RED);
-        wire("r", "x", RED);
-        assertEquals(250, run("x", Map.of("d1", 100, "d3", 250)));
-    }
-
-    @Test
-    void multiWireCarriesEveryChannel() {
-        wire("d1", "r1", RED);
-        wire("d2", "r1", BLUE);
-        wire("r1", "r2", SignalNetwork.MULTI);
-        wire("r2", "x", RED);
-        wire("r2", "y", BLUE);
-        var sources = Map.of("d1", 100, "d2", 200);
-        assertEquals(100, run("x", sources));
-        assertEquals(200, run("y", sources));
-    }
-
-    @Test
-    void hopReadsTheReceiverOnEveryChannel() {
-        wire("e", "u", BLUE);
-        oneWay("d", "u", SignalNetwork.ANY);
-        wire("d", "x", RED);
-        assertEquals(150, run("x", Map.of("e", 150)));
-    }
-
-    @Test
-    void startOnMultiWireReadsEveryChannel() {
-        wire("x", "r", SignalNetwork.MULTI);
-        wire("r", "d1", RED);
-        wire("r", "d2", BLUE);
-        assertEquals(200, run("x", Map.of("d1", 100, "d2", 200)));
-    }
-
-    @Test
-    void multiDispatcherFeedsEveryChannelPastRelay() {
-        wire("d", "r", SignalNetwork.MULTI);
-        wire("r", "x", RED);
-        wire("r", "y", BLUE);
-        var sources = Map.of("d", 90);
-        assertEquals(90, run("x", sources));
-        assertEquals(90, run("y", sources));
-    }
-
-    @Test
-    void sameHopKeepsChannelsApart() {
-        // two dispatchers feed r by colour; r's multi bus reaches u; hop d -> u keeps the channel
-        wire("d1", "r", RED);
-        wire("d2", "r", BLUE);
-        wire("r", "u", SignalNetwork.MULTI);
-        oneWay("d", "u", SignalNetwork.SAME);
-        wire("d", "q", SignalNetwork.MULTI);
-        wire("q", "x", RED);
-        wire("q", "y", BLUE);
-        var sources = Map.of("d1", 100, "d2", 200);
-        assertEquals(100, run("x", sources));
-        assertEquals(200, run("y", sources));
-    }
-
-    @Test
-    void anyHopStillGivesTheStrongestOnEveryChannel() {
-        wire("d1", "r", RED);
-        wire("d2", "r", BLUE);
-        wire("r", "u", SignalNetwork.MULTI);
-        oneWay("d", "u", SignalNetwork.ANY);
-        wire("d", "q", SignalNetwork.MULTI);
-        wire("q", "x", RED);
-        wire("q", "y", BLUE);
-        var sources = Map.of("d1", 100, "d2", 200);
-        assertEquals(200, run("x", sources));
-        assertEquals(200, run("y", sources));
+        wire("c", "d", RED);
+        assertEquals(42, run("a", Map.of("d", 42))[RED]);
     }
 }

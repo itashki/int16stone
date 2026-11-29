@@ -85,7 +85,7 @@ Do:
   - Both shaft halves are drawn, and the output half's angle differs between the two shots.
 - The Create-absent path stays unverified, because `runClient` always includes Create.
 Done when: `sh scripts/inworld-gearbox.sh`
-Status: todo
+Status: done
 
 ## Step 5: Docs
 Files: docs/architecture.md

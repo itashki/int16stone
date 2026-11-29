@@ -106,7 +106,11 @@ public class ConnectorBlockEntity extends BlockEntity {
         return max;
     }
 
-    public record Hit(ConnectorBlockEntity end, UUID other) {}
+    public record Hit(ConnectorBlockEntity end, UUID other) {
+        public int channel() {
+            return end.links.get(other);
+        }
+    }
 
     private static final double PICK_RADIUS = 0.25;
     private static final int PICK_SEGMENTS = 16;

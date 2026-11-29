@@ -2,7 +2,12 @@ package com.aerostone.client;
 
 import com.aerostone.Aerostone;
 import com.aerostone.WireCoilItem;
+import com.aerostone.ConnectorBlockEntity;
+import net.minecraft.client.Minecraft;
 import net.minecraft.util.FastColor;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModList;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -26,6 +31,28 @@ public class AerostoneClient {
         event.register((stack, layer) -> layer == 1
                 ? FastColor.ARGB32.opaque(WireCoilItem.color(stack).getTextureDiffuseColor()) : -1,
                 Aerostone.WIRE_COILS.stream().map(h -> h.get()).toArray(net.minecraft.world.item.Item[]::new));
+    }
+
+    // Vanilla's pickBlock never fires for a wire in open air, so take the middle-click before it does.
+    @SubscribeEvent
+    public static void pickWire(ClientTickEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || mc.screen != null) return;
+        ConnectorBlockEntity.Hit hit = ConnectorBlockEntity.pick(mc.player);
+        if (hit == null) return;
+        ItemStack stack = WireCoilItem.coil(hit.channel());
+        Inventory inv = mc.player.getInventory();
+        while (mc.options.keyPickItem.consumeClick()) {
+            if (mc.player.getAbilities().instabuild) {
+                inv.setPickedItem(stack);
+                mc.gameMode.handleCreativeModeItemAdd(mc.player.getMainHandItem(), 36 + inv.selected);
+            } else {
+                int slot = inv.findSlotMatchingItem(stack);
+                if (slot == -1) continue;
+                if (Inventory.isHotbarSlot(slot)) inv.selected = slot;
+                else mc.gameMode.handlePickItem(slot);
+            }
+        }
     }
 
     @SubscribeEvent

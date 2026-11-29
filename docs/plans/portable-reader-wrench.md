@@ -34,7 +34,7 @@ Status: done
 Files: src/main/java/com/aerostone/client/AerostoneClient.java (or a new client class on the game bus), src/main/java/com/aerostone/ConnectorBlockEntity.java
 Do: On `ClientTickEvent.Pre`, with a player, a level and no screen open, call `ConnectorBlockEntity.pick(player)`. On a hit, drain `options.keyPickItem.consumeClick()`. If it had a click, apply vanilla's pick tail (docs/notes.md) to `WireCoilItem.coil(channel)`: creative puts it in the selected slot, survival selects or swaps in a matching stack and otherwise does nothing. No hit leaves the clicks for vanilla. Add `int channel()` to `ConnectorBlockEntity.Hit`, or an equivalent accessor, for this step and Step 7. Make sure the handler is on the game event bus: `AerostoneClient`'s other handlers are mod-bus events.
 Done when: `nix develop -c ./gradlew test` and `grep -rq keyPickItem src/main/java/com/aerostone/client`
-Status: todo
+Status: done
 
 ## Step 5: Wrench opens the emitter GUI
 Files: src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/SignalEmitterBlock.java, src/main/resources/assets/aerostone/models/item/wrench.json, src/main/resources/assets/aerostone/textures/item/wrench.png, art/wrench.bbmodel, src/main/resources/data/aerostone/recipe/wrench.json, src/main/resources/assets/aerostone/lang/en_us.json

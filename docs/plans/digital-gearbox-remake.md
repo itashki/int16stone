@@ -98,4 +98,4 @@ Do:
   - The check is `scripts/inworld-gearbox.sh`.
   - The plan is this file.
 Done when: `grep -q 'inworld-gearbox' docs/architecture.md`; `grep -q 'digital-gearbox-remake' docs/architecture.md`
-Status: todo
+Status: done

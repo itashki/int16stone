@@ -17,7 +17,7 @@ A quick map for planning, so you can skip broad exploration. Read this first, th
 - `PortableReaderItem.java`: the Portable Signal Reader. Hold right-click on a hanging wire to show its network's signal on the action bar (`ConnectorBlockEntity.networkSignals()` filtered by `SignalNetwork.shownChannels`).
 - Wrench (`wrench`, plain item): the Signal Emitter opens its GUI only on right-click with it.
 - `SignalDecoderBlock.java`: the Signal Decoder, outputs the max over the channels clamped to redstone 0-15 (no signal gives 0).
-- `create/`: the Signal Gearbox and everything that imports Create. It reads the max over the channels (no signal is 0). Loaded only when Create is installed (`CreateIntegration`, `client/CreateClient`).
+- `create/`: the Signal Gearbox and everything that imports Create. It reads the max over the channels (no signal is 0). The output side is `facing`; the shafts are drawn by the Flywheel visual; textures come from Create's jar. Loaded only when Create is installed (`CreateIntegration`, `client/CreateClient`).
 - `client/`: `AerostoneClient` (registers renderers and screens), `ConnectorRenderer` (connectors and wires; big links draw double width), `ReaderRenderer`, `SignalScreen` (emitter GUI). The middle-click pick handler for hanging wires (picks the coil) is in `AerostoneClient`.
 - `src/main/resources/META-INF/neoforge.mods.toml`: mod metadata and dependencies.
 - `src/main/resources/assets/aerostone/`: `blockstates/`, `models/{block,item}/`, `textures/{block,item}/`, `lang/en_us.json`.
@@ -39,7 +39,8 @@ A quick map for planning, so you can skip broad exploration. Read this first, th
 - Dye a wire in a crafting grid (16 recipes in `data/aerostone/recipe/dye/`) or by right-clicking it. The Wire Cutter cuts all of a connector's wires, or the aimed one.
 - Portable Signal Reader, Wrench, `aerostone` creative tab, per-colour coils, middle-click pick of a wire's coil: `docs/plans/portable-reader-wrench.md`.
 - Emitter, Reader, Decoder, Wire Cutter: see `docs/plans/universal-connector.md` and `signal-relays-decoder.md` (history).
-- Signal Gearbox (optional, needs Create): a split-shaft that re-speeds to `signal + 1` RPM (negative clamps to 1). Plan: `docs/plans/signal-gearbox.md`.
+- Signal Gearbox (optional, needs Create): the output side is `facing`; RPM is the clamped signal, -256..256 (negative reverses). Textures come from Create's jar and the shafts are drawn by the Flywheel visual. Plan: `docs/plans/digital-gearbox-remake.md` (older: `signal-gearbox.md`).
+- In-world gearbox check: `scripts/inworld-gearbox.sh`.
 - In-world check: `scripts/inworld-signal.sh` (needs the game, no dev client already running).
 
 ## Adding a block or item (the usual task)

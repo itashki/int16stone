@@ -108,7 +108,7 @@ public class ConnectorBlockEntity extends BlockEntity {
         double best = block.getType() == HitResult.Type.BLOCK ? block.getLocation().distanceTo(eye) : range;
         Hit hit = null;
         Vector3d onRay = new Vector3d(), onWire = new Vector3d();
-        // shortcut: only wires with both ends loaded on the server can be picked; fine for 16-block wires
+        // shortcut: only wires with both ends loaded on the server can be picked; fine for wires up to 16 blocks long
         for (ConnectorBlockEntity be : List.copyOf(level.getData(Aerostone.LOADED_CONNECTORS).values())) {
             Vec3 p = world(level, be.worldPosition);
             if (p.distanceTo(eye) > range + be.snapLength()) continue;
@@ -233,25 +233,10 @@ public class ConnectorBlockEntity extends BlockEntity {
     private static List<SignalNetwork.Wire<BlockPos>> wires(Level level, BlockPos pos) {
         List<SignalNetwork.Wire<BlockPos>> out = new ArrayList<>();
         if (!level.isLoaded(pos)) return out;
-        BlockState state = level.getBlockState(pos);
-        if (state.getBlock() instanceof WirePipeBlock pipe) {
-            for (BlockPos to : pipe.links(state, level, pos)) {
-                if (level.isLoaded(to)) out.add(new SignalNetwork.Wire<>(to, pipe.channel(state)));
-            }
-            return out;
-        }
         if (!(level.getBlockEntity(pos) instanceof ConnectorBlockEntity be)) return out;
         for (Map.Entry<UUID, Integer> link : be.links.entrySet()) {
             ConnectorBlockEntity far = find(level, link.getKey());
             if (far != null) out.add(new SignalNetwork.Wire<>(far.getBlockPos(), link.getValue()));
-        }
-        for (Direction d : Direction.values()) {
-            BlockPos n = pos.relative(d);
-            if (!level.isLoaded(n)) continue;
-            BlockState ns = level.getBlockState(n);
-            if (ns.getBlock() instanceof WirePipeBlock pipe && pipe.links(ns, level, n).contains(pos)) {
-                out.add(new SignalNetwork.Wire<>(n, pipe.channel(ns)));
-            }
         }
         BlockPos base = be.base();
         // the relay hop goes one way; those receivers don't reach back
@@ -259,25 +244,17 @@ public class ConnectorBlockEntity extends BlockEntity {
                 && (level.getBlockState(base).is(Aerostone.SIGNAL_RELAY.get())
                         || level.getBlockState(base).is(Aerostone.SIGNAL_READER_RELAY.get()))) {
             for (ConnectorBlockEntity r : receiversOn(level, base)) {
-                if (r == be) continue; // a self-edge would merge every channel of its block wires
+                if (r == be) continue; // a self-edge would merge every channel of its own links
                 // a channelled receiver takes the search's channel as is; otherwise its value is read on every channel
-                out.add(new SignalNetwork.Wire<>(r.getBlockPos(), r.channelled(level) ? SignalNetwork.SAME : SignalNetwork.ANY));
+                out.add(new SignalNetwork.Wire<>(r.getBlockPos(), r.channelled() ? SignalNetwork.SAME : SignalNetwork.ANY));
             }
         }
         return out;
     }
 
-    /** Whether a multi or big wire of its own, hanging or a joined block wire, reaches this connector; worked out from its own links, so no recursion through hops. */
-    private boolean channelled(Level level) {
-        if (type() == ConnectorType.BIG && !links.isEmpty() || links.containsValue(SignalNetwork.MULTI)) return true;
-        for (Direction d : Direction.values()) {
-            BlockPos n = worldPosition.relative(d);
-            if (!level.isLoaded(n)) continue;
-            BlockState ns = level.getBlockState(n);
-            if (ns.getBlock() instanceof WirePipeBlock pipe && pipe.channel(ns) == SignalNetwork.MULTI
-                    && pipe.links(ns, level, n).contains(worldPosition)) return true;
-        }
-        return false;
+    /** Whether a multi or big wire of its own reaches this connector; worked out from its own links, so no recursion through hops. */
+    private boolean channelled() {
+        return type() == ConnectorType.BIG && !links.isEmpty() || links.containsValue(SignalNetwork.MULTI);
     }
 
     private static List<ConnectorBlockEntity> receiversOn(Level level, BlockPos base) {

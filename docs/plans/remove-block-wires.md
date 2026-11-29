@@ -17,7 +17,7 @@ Do:
 - `WireCutterItem`: drop the block-wire branch. It cuts all of a connector's wires, or passes so `useOnWire` handles an aimed hanging wire, as before. Update its Javadoc.
 - `ConnectorType` class Javadoc: a big connector's other links are the relay blocks it sits on (no block wires).
 Done when: `nix develop -c ./gradlew test` and `! grep -qE "WirePipeBlock|block wire" src/main/java/com/aerostone/ConnectorBlockEntity.java src/main/java/com/aerostone/WireCutterItem.java src/main/java/com/aerostone/ConnectorType.java`
-Status: todo
+Status: done
 
 ## Step 2: Delete block wire classes, the on_pipe state and the connector foot
 Files: src/main/java/com/aerostone/{WirePipeBlock,SurfaceWireBlock,WireBlockItem,WireBlockEntity,WireAim}.java, src/main/java/com/aerostone/client/SurfaceWireModel.java, src/test/java/com/aerostone/WireAimTest.java, src/main/java/com/aerostone/ConnectorBlock.java, src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/client/AerostoneClient.java, src/main/resources/assets/aerostone/blockstates/{dispatcher,relay,receiver,big_wire}_connector.json, models/block/connector_foot.json, art/connector_foot.bbmodel

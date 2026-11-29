@@ -1,11 +1,14 @@
 package com.aerostone;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
@@ -50,12 +53,18 @@ public final class Aerostone {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> LINK_START = COMPONENTS.register("link_start",
             () -> DataComponentType.<GlobalPos>builder().persistent(GlobalPos.CODEC)
                     .networkSynchronized(GlobalPos.STREAM_CODEC).build());
-    public static final DeferredHolder<Item, Item> WIRE_COIL = ITEMS.register("wire_coil",
-            () -> new WireCoilItem(false, false, new Item.Properties()));
+    // 16 coloured coils, indexed by DyeColor.getId(); the old single wire_coil loads as black
+    public static final List<DeferredHolder<Item, Item>> WIRE_COILS = Arrays.stream(DyeColor.values())
+            .map(c -> ITEMS.<Item>register(c.getName() + "_wire_coil", () -> new WireCoilItem(c, false, new Item.Properties())))
+            .toList();
+    static {
+        ITEMS.addAlias(ResourceLocation.fromNamespaceAndPath(MODID, "wire_coil"),
+                ResourceLocation.fromNamespaceAndPath(MODID, "black_wire_coil"));
+    }
     public static final DeferredHolder<Item, Item> MULTI_WIRE_COIL = ITEMS.register("multi_wire_coil",
-            () -> new WireCoilItem(true, false, new Item.Properties()));
+            () -> new WireCoilItem(null, false, new Item.Properties()));
     public static final DeferredHolder<Item, Item> BIG_WIRE_COIL = ITEMS.register("big_wire_coil",
-            () -> new WireCoilItem(true, true, new Item.Properties()));
+            () -> new WireCoilItem(null, true, new Item.Properties()));
     public static final DeferredHolder<Item, Item> WIRE_CUTTER = ITEMS.register("wire_cutter",
             () -> new WireCutterItem(new Item.Properties().stacksTo(1)));
 
@@ -118,7 +127,7 @@ public final class Aerostone {
             if (event.getTabKey().equals(TAB.getKey())) {
                 event.accept(CONNECTOR_ITEM.get());
                 event.accept(BIG_WIRE_CONNECTOR_ITEM.get());
-                for (DyeColor c : DyeColor.values()) event.accept(WireCoilItem.coil(c.getId()));
+                for (var coil : WIRE_COILS) event.accept(coil.get());
                 event.accept(MULTI_WIRE_COIL.get());
                 event.accept(BIG_WIRE_COIL.get());
                 event.accept(WIRE_CUTTER.get());

@@ -2,7 +2,6 @@
   "itemGroup.aerostone": "Aerostone",
   "block.aerostone.connector": "Connector",
   "block.aerostone.big_wire_connector": "Big Wire Connector",
-  "item.aerostone.wire_coil": "Signal Wire Coil",
   "item.aerostone.wire_coil.colored": "%s Signal Wire Coil",
   "item.aerostone.multi_wire_coil": "Multi Wire Coil",
   "item.aerostone.big_wire_coil": "Big Wire Coil",

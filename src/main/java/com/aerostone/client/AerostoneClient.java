@@ -20,12 +20,12 @@ public class AerostoneClient {
         if (ModList.get().isLoaded("create")) com.aerostone.create.client.CreateClient.registerRenderers(event);
     }
 
-    // layer 1 is the wire on the spool; Step 7 paints it, until then nothing visibly changes
+    // layer 1 is the wire on the spool
     @SubscribeEvent
     public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
         event.register((stack, layer) -> layer == 1
                 ? FastColor.ARGB32.opaque(WireCoilItem.color(stack).getTextureDiffuseColor()) : -1,
-                Aerostone.WIRE_COIL.get());
+                Aerostone.WIRE_COILS.stream().map(h -> h.get()).toArray(net.minecraft.world.item.Item[]::new));
     }
 
     @SubscribeEvent

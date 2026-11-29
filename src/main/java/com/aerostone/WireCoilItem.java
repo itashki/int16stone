@@ -3,7 +3,6 @@ package com.aerostone;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.DyeColor;
@@ -15,7 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Right-click two connectors in turn to wire them together. A coil carries its dye colour (black when undyed);
+ * Right-click two connectors in turn to wire them together. Each coloured coil is its own item;
  * a multi coil carries every channel, and a big coil too but over a longer reach.
  */
 public class WireCoilItem extends Item {
@@ -29,14 +28,13 @@ public class WireCoilItem extends Item {
     // undyed wires are black
     public static final DyeColor DEFAULT_COLOR = DyeColor.BLACK;
 
-    private final boolean multi;
+    private final DyeColor color; // null for multi and big
     private final boolean big;
 
-    /** A big coil is also multi: it carries every channel and takes no dye. */
-    public WireCoilItem(boolean multi, boolean big, Properties properties) {
-        // a default component, so black coils stack whether dyed, crafted or dropped
-        super(multi ? properties : properties.component(DataComponents.BASE_COLOR, DEFAULT_COLOR));
-        this.multi = multi;
+    /** A null colour makes a multi coil; a big coil is also multi: it carries every channel and takes no dye. */
+    public WireCoilItem(DyeColor color, boolean big, Properties properties) {
+        super(properties);
+        this.color = color;
         this.big = big;
     }
 
@@ -46,21 +44,19 @@ public class WireCoilItem extends Item {
     }
 
     public static DyeColor color(ItemStack stack) {
-        return stack.getOrDefault(DataComponents.BASE_COLOR, DEFAULT_COLOR);
+        return stack.getItem() instanceof WireCoilItem coil && coil.color != null ? coil.color : DEFAULT_COLOR;
     }
 
     public static ItemStack coil(int channel) {
         if (channel == SignalNetwork.BIG) return new ItemStack(Aerostone.BIG_WIRE_COIL.get());
         if (channel == SignalNetwork.MULTI) return new ItemStack(Aerostone.MULTI_WIRE_COIL.get());
-        ItemStack stack = new ItemStack(Aerostone.WIRE_COIL.get());
-        stack.set(DataComponents.BASE_COLOR, DyeColor.byId(channel));
-        return stack;
+        return new ItemStack(Aerostone.WIRE_COILS.get(channel).get());
     }
 
     @Override
     public Component getName(ItemStack stack) {
-        if (multi) return super.getName(stack);
-        return Component.translatable(getDescriptionId() + ".colored",
+        if (color == null) return super.getName(stack);
+        return Component.translatable("item.aerostone.wire_coil.colored",
                 Component.translatable("color.minecraft." + color(stack).getName()));
     }
 
@@ -93,7 +89,7 @@ public class WireCoilItem extends Item {
                 || a.links().containsKey(b.uuid())) {
             say(player, "invalid");
         } else {
-            int channel = big ? SignalNetwork.BIG : multi ? SignalNetwork.MULTI : color(stack).getId();
+            int channel = big ? SignalNetwork.BIG : color == null ? SignalNetwork.MULTI : color.getId();
             a.link(b.uuid(), channel);
             b.link(a.uuid(), channel);
             stack.consume(1, player);

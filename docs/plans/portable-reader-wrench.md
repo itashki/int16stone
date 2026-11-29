@@ -22,7 +22,7 @@ Status: done
 Files: src/main/java/com/aerostone/WireCoilItem.java, src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/client/AerostoneClient.java, src/main/resources/assets/aerostone/models/item/<color>_wire_coil.json (16; `git mv` wire_coil.json to black_wire_coil.json), src/main/resources/assets/aerostone/lang/en_us.json
 Do: Replace `WIRE_COIL` with `Aerostone.WIRE_COILS`, 16 holders indexed by `DyeColor.getId()`, registered as `<color>_wire_coil`. Add the `wire_coil` to `black_wire_coil` alias before registering. `WireCoilItem` carries its `DyeColor`, drops the `BASE_COLOR` default component, and reads its colour from the item. `coil(channel)` returns the matching item with no components. `getName` uses the fixed key `item.aerostone.wire_coil.colored`. Register the layer-1 tint for all 16 items. The 16 item model files are identical copies of today's `wire_coil.json`. The tab lists the 16 coils in colour order, as before. Remove the now-unused `item.aerostone.wire_coil` lang line. The 16 model files are mechanical copies (write them with a loop), so they don't count against the step size.
 Done when: `nix develop -c ./gradlew test` and `! grep -rq "BASE_COLOR\|\bWIRE_COIL\b" src/main/java` and `test $(ls src/main/resources/assets/aerostone/models/item/*_wire_coil.json | grep -vc "multi_\|big_") -eq 16`
-Status: todo
+Status: done
 
 ## Step 3: Coil tag and recipes
 Files: src/main/resources/data/aerostone/tags/item/wire_coils.json, src/main/resources/data/aerostone/recipe/dye/*.json (16), src/main/resources/data/aerostone/recipe/wire_coil.json, src/main/resources/data/aerostone/recipe/multi_wire_coil.json

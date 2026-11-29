@@ -49,7 +49,7 @@ Do:
 - Drop the assertions that only tested block wires: pipes joining big connectors directly, the blue-pipe 0 check, `multi_wire_pipe[south=true]`, and the green/red pipe relay benches.
 - Make the final check also fail on any `aerostone:` or `com.aerostone` line at WARN or ERROR in `run/logs/latest.log`, as in `docs/plans/block-wire-joins.md` Step 3. This is the gate for dangling model, texture or blockstate references left by Steps 2 and 3.
 Done when: `nix develop -c ./gradlew test` and `! grep -qE "wire_pipe|surface_wire" scripts/inworld-big-wire.sh` and `scripts/inworld-big-wire.sh` (Bash tool 10-minute timeout, no dev client already running)
-Status: todo
+Status: done
 
 ## Step 5: Update the architecture map
 Files: docs/architecture.md

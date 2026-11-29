@@ -96,7 +96,7 @@ Do:
 - Each cell shows that channel's value from `read(level, pos)` in its dye's text colour. A NONE cell stays blank, so 0 looks different from no signal.
 - A cell must fit `-32768`, and the dark channels (black, gray, brown) must stay readable on the face, for example with outlined or glowing text.
 Done when: `nix develop -c ./gradlew test` and `grep -q "CHANNELS" src/main/java/com/aerostone/client/ReaderRenderer.java`
-Status: todo
+Status: done
 
 ## Step 7: In-world check for the new signal model
 Files: scripts/inworld-big-wire.sh -> scripts/inworld-signal.sh

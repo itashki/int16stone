@@ -62,4 +62,4 @@ Status: done
 Files: docs/architecture.md
 Do: Update the map. The entry point registers the `aerostone` creative tab, not the Redstone tab. Coils are 16 `<color>_wire_coil` items plus multi and big, and the `wire_coil` alias and `aerostone:wire_coils` tag replace `base_color`. Add `PortableReaderItem` and the wrench (the emitter GUI needs it), and the client pick-block handler under `client/`. Point to this plan under Current features.
 Done when: `grep -q PortableReaderItem docs/architecture.md && grep -q wire_coils docs/architecture.md && ! grep -q "Redstone creative tab" docs/architecture.md`
-Status: todo
+Status: done

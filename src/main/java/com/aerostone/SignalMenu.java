@@ -30,7 +30,7 @@ public class SignalMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (id < 0 || id > SignalNetwork.MAX_SIGNAL) return false;
+        if (id < SignalNetwork.MIN_SIGNAL || id > SignalNetwork.MAX_SIGNAL) return false;
         data.set(0, id);
         return true;
     }

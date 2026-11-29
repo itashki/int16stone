@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Holds a 0-255 signal value, set through a GUI. */
+/** Holds an int16 signal value (-32768..32767), set through a GUI. */
 public class SignalEmitterBlock extends Block implements EntityBlock {
     public SignalEmitterBlock(Properties properties) {
         super(properties);

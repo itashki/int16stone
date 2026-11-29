@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 
 public class SignalScreen extends AbstractContainerScreen<SignalMenu> {
@@ -20,10 +21,10 @@ public class SignalScreen extends AbstractContainerScreen<SignalMenu> {
     protected void init() {
         super.init();
         box = new EditBox(font, leftPos + 8, topPos + 36, 60, 16, title);
-        box.setFilter(s -> s.matches("\\d{0,3}"));
+        box.setFilter(s -> s.matches("-?\\d{0,5}"));
         box.setResponder(s -> {
-            if (s.isEmpty()) return;
-            int value = Math.min(Integer.parseInt(s), SignalNetwork.MAX_SIGNAL);
+            if (s.isEmpty() || s.equals("-")) return;
+            int value = Mth.clamp(Integer.parseInt(s), SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, value);
         });
         addRenderableWidget(box);

@@ -48,7 +48,7 @@ Do:
 - The screen's box accepts an optional leading `-` and up to 5 digits. It sends the value clamped to the range, and sends nothing for an empty box or a lone `-`.
 - Update the "0-255" javadoc.
 Done when: `nix develop -c ./gradlew test` and `grep -q "MIN_SIGNAL" src/main/java/com/aerostone/SignalMenu.java`
-Status: todo
+Status: done
 
 ## Step 3: One universal connector (code)
 Files: src/main/java/com/aerostone/ConnectorType.java (delete), src/test/java/com/aerostone/ConnectorTypeTest.java (delete), src/main/java/com/aerostone/ConnectorBlock.java, src/main/java/com/aerostone/ConnectorBlockEntity.java, src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/WireCoilItem.java, src/main/java/com/aerostone/client/ConnectorRenderer.java

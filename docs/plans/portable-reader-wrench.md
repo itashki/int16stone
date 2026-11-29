@@ -16,7 +16,7 @@ Decisions:
 Files: src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/create/CreateIntegration.java, src/main/resources/assets/aerostone/lang/en_us.json
 Do: Register a creative mode tab `aerostone` (title `itemGroup.aerostone` = "Aerostone", icon the connector) listing the items in today's Redstone-tab order. Remove the Redstone-tab listeners in both files. The gearbox is added to the new tab only when Create is loaded. Expose the tab as `Aerostone.TAB` (a `DeferredHolder<CreativeModeTab, CreativeModeTab>`) so later steps and `CreateIntegration` can key on it.
 Done when: `nix develop -c ./gradlew test` and `! grep -rq REDSTONE_BLOCKS src/main/java` and `grep -q itemGroup.aerostone src/main/resources/assets/aerostone/lang/en_us.json`
-Status: todo
+Status: done
 
 ## Step 2: One item per coil colour (code and item models)
 Files: src/main/java/com/aerostone/WireCoilItem.java, src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/client/AerostoneClient.java, src/main/resources/assets/aerostone/models/item/<color>_wire_coil.json (16; `git mv` wire_coil.json to black_wire_coil.json), src/main/resources/assets/aerostone/lang/en_us.json

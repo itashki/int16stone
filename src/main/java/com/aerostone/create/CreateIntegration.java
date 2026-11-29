@@ -3,7 +3,6 @@ package com.aerostone.create;
 import com.aerostone.Aerostone;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -45,7 +44,7 @@ public final class CreateIntegration {
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) event.accept(SIGNAL_GEARBOX_ITEM.get());
+            if (event.getTabKey().equals(Aerostone.TAB.getKey())) event.accept(SIGNAL_GEARBOX_ITEM.get());
         });
     }
 }

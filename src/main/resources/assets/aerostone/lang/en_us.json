@@ -1,4 +1,5 @@
 {
+  "itemGroup.aerostone": "Aerostone",
   "block.aerostone.connector": "Connector",
   "block.aerostone.big_wire_connector": "Big Wire Connector",
   "item.aerostone.wire_coil": "Signal Wire Coil",

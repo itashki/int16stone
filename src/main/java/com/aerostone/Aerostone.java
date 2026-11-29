@@ -9,7 +9,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -94,10 +96,18 @@ public final class Aerostone {
     public static final DeferredHolder<Item, Item> SIGNAL_DECODER_ITEM = ITEMS.register("signal_decoder",
             () -> new BlockItem(SIGNAL_DECODER.get(), new Item.Properties()));
 
+    private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
+
+    // items are added by BuildCreativeModeTabContentsEvent listeners, so CreateIntegration can add the gearbox
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("aerostone",
+            () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.aerostone"))
+                    .icon(() -> new ItemStack(CONNECTOR_ITEM.get())).build());
+
     public Aerostone(IEventBus bus) {
         NeoForge.EVENT_BUS.addListener(ConnectorBlockEntity::useOnWire);
         BLOCKS.register(bus);
         ITEMS.register(bus);
+        TABS.register(bus);
         BLOCK_ENTITIES.register(bus);
         COMPONENTS.register(bus);
         ATTACHMENTS.register(bus);
@@ -105,7 +115,7 @@ public final class Aerostone {
         // the signal gearbox needs Create; without it the block, item and entity type do not exist
         if (ModList.get().isLoaded("create")) com.aerostone.create.CreateIntegration.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {
+            if (event.getTabKey().equals(TAB.getKey())) {
                 event.accept(CONNECTOR_ITEM.get());
                 event.accept(BIG_WIRE_CONNECTOR_ITEM.get());
                 for (DyeColor c : DyeColor.values()) event.accept(WireCoilItem.coil(c.getId()));

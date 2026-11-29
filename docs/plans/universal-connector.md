@@ -110,7 +110,7 @@ Do:
   - breaking a big-wire end drops exactly one big wire coil and clears the far link
 - Check the array syntax in the game first. For example, `execute store result score` from `data get block ... signals[14]` then `if score ... matches`.
 Done when: `nix develop -c ./gradlew test` and `test ! -e scripts/inworld-big-wire.sh` and `scripts/inworld-signal.sh` (Bash tool 10-minute timeout, no dev client already running)
-Status: todo
+Status: done
 
 ## Step 8: Update the architecture map
 Files: docs/architecture.md

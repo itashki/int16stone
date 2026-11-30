@@ -26,7 +26,7 @@ Decisions:
 Files: src/main/java/com/aerostone/SignalNetwork.java, src/main/java/com/aerostone/ConnectorBlockEntity.java, src/test/java/com/aerostone/SignalNetworkTest.java
 Do: Change `SignalNetwork.signals` so the source function takes `(node, channel)` and returns that node's value on that channel (NONE for none). Adapt `ConnectorBlockEntity.source` (the emitter returns its value on every channel) and the existing tests. Add one test where a source has different values on different channels, including NONE on some. Behaviour in game is unchanged.
 Done when: `nix develop -c ./gradlew test --tests 'com.aerostone.SignalNetworkTest'`
-Status: todo
+Status: done
 
 ## Step 2: Overflow config and pure gate logic
 Files: src/main/java/com/aerostone/AerostoneConfig.java, src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/GateOp.java, src/test/java/com/aerostone/GateOpTest.java

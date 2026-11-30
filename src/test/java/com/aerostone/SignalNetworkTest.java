@@ -22,7 +22,7 @@ class SignalNetworkTest {
     }
 
     private int[] run(String start, Map<String, Integer> sources) {
-        return SignalNetwork.signals(start, n -> wires.getOrDefault(n, List.of()), n -> sources.getOrDefault(n, NONE));
+        return SignalNetwork.signals(start, n -> wires.getOrDefault(n, List.of()), (n, k) -> sources.getOrDefault(n, NONE));
     }
 
     @Test
@@ -83,6 +83,16 @@ class SignalNetworkTest {
         wire("c", "a", RED);
         wire("c", "d", RED);
         assertEquals(42, run("a", Map.of("d", 42))[RED]);
+    }
+
+    @Test
+    void sourceValueDiffersPerChannel() {
+        wire("a", "b", SignalNetwork.MULTI);
+        int[] s = SignalNetwork.signals("b", n -> wires.getOrDefault(n, List.of()),
+                (n, k) -> n.equals("a") && k == RED ? 7 : n.equals("a") && k == BLUE ? -3 : NONE);
+        assertEquals(7, s[RED]);
+        assertEquals(-3, s[BLUE]);
+        assertEquals(NONE, s[0]);
     }
 
     @Test

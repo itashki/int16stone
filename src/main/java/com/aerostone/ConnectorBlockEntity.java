@@ -234,7 +234,7 @@ public class ConnectorBlockEntity extends BlockEntity {
     /** Per channel, the biggest source reachable from this connector over wires. */
     public int[] networkSignals() {
         // shortcut: every receiver searches its whole network every tick; share one search per network if big builds lag
-        return SignalNetwork.signals(worldPosition, p -> wires(level, p), p -> source(level, p));
+        return SignalNetwork.signals(worldPosition, p -> wires(level, p), (p, k) -> source(level, p));
     }
 
     /** Cuts every wire on this connector: one coil per wire, in that wire's colour. */

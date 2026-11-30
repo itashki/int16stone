@@ -7,7 +7,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.function.ToIntFunction;
 
 /**
  * A network carries, per channel, the biggest int16 source reachable over wires of that channel (no loss over distance).
@@ -27,8 +26,14 @@ public final class SignalNetwork {
 
     public record Wire<T>(T to, int channel) {}
 
-    /** Per channel, the max of {@code source} (NONE for a non-source) over the nodes reachable from {@code start}; NONE if none. */
-    public static <T> int[] signals(T start, Function<T, ? extends Collection<Wire<T>>> wires, ToIntFunction<T> source) {
+    /** A node's value on one channel; NONE if it is no source there. */
+    @FunctionalInterface
+    public interface Source<T> {
+        int at(T node, int channel);
+    }
+
+    /** Per channel, the max of {@code source} on that channel (NONE for a non-source) over the nodes reachable from {@code start}; NONE if none. */
+    public static <T> int[] signals(T start, Function<T, ? extends Collection<Wire<T>>> wires, Source<T> source) {
         int[] out = new int[CHANNELS];
         for (int k = 0; k < CHANNELS; k++) {
             int max = NONE;
@@ -38,7 +43,7 @@ public final class SignalNetwork {
             queue.add(start);
             while (!queue.isEmpty()) {
                 T node = queue.poll();
-                max = Math.max(max, source.applyAsInt(node));
+                max = Math.max(max, source.at(node, k));
                 for (Wire<T> w : wires.apply(node)) {
                     if ((w.channel() == k || w.channel() >= MULTI) && seen.add(w.to())) queue.add(w.to());
                 }

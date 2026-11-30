@@ -20,5 +20,16 @@
   "block.aerostone.signal_gearbox": "Signal Gearbox",
   "item.aerostone.portable_signal_reader": "Portable Signal Reader",
   "message.aerostone.signal.none": "No signal",
-  "message.aerostone.signal": "Signal: %s"
+  "message.aerostone.signal": "Signal: %s",
+  "gui.aerostone.gate.port.out": "Output",
+  "gui.aerostone.gate.port.a": "A",
+  "gui.aerostone.gate.port.b": "B",
+  "gui.aerostone.gate.port.s": "Set (S)",
+  "gui.aerostone.gate.port.r": "Reset (R)",
+  "gui.aerostone.gate.port.d": "Data (D)",
+  "gui.aerostone.gate.port.clock": "Clock",
+  "gui.aerostone.gate.port.t": "Toggle (T)",
+  "gui.aerostone.gate.port.length": "Length",
+  "gui.aerostone.gate.port.period": "Period",
+  "gui.aerostone.gate.all": "All channels"
 }

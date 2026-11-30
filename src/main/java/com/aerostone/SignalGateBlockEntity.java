@@ -7,13 +7,20 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** The state of one gate: its output, per-port channels (-1 = all; inputs then the output), flip-flop memory and timer settings. */
-public class SignalGateBlockEntity extends BlockEntity {
+public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
     private static final int NONE = SignalNetwork.NONE;
     private static final int MAX_TIMER = Short.MAX_VALUE;
 
@@ -29,6 +36,43 @@ public class SignalGateBlockEntity extends BlockEntity {
         op = ((SignalGateBlock) state.getBlock()).op;
         channels = new int[op.inputs() + 1];
         Arrays.fill(channels, -1);
+    }
+
+    /** Menu data: 0..2 port channels, 3 length, 4 period. The server clamps what the menu sets. */
+    private final ContainerData data = new ContainerData() {
+        @Override
+        public int get(int i) {
+            return i < 3 ? (i < channels.length ? channels[i] : -1) : i == 3 ? length : period;
+        }
+
+        @Override
+        public void set(int i, int v) {
+            if (i < 3) {
+                if (i >= channels.length) return;
+                channels[i] = Mth.clamp(v, -1, SignalNetwork.CHANNELS - 1);
+            } else if (i == 3) length = Mth.clamp(v, 0, MAX_TIMER);
+            else period = Mth.clamp(v, 0, MAX_TIMER);
+            sync();
+            if (level == null || level.isClientSide) return;
+            evaluate();
+            // a new output channel changes what the wires carry even when the value stays
+            if (i == op.inputs()) ConnectorBlockEntity.propagate(level, worldPosition.relative(getBlockState().getValue(SignalGateBlock.FACING)));
+        }
+
+        @Override
+        public int getCount() {
+            return SignalGateMenu.SLOTS;
+        }
+    };
+
+    @Override
+    public Component getDisplayName() {
+        return getBlockState().getBlock().getName();
+    }
+
+    @Override
+    public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
+        return new SignalGateMenu(id, data, ContainerLevelAccess.create(level, worldPosition), op);
     }
 
     public int output() {

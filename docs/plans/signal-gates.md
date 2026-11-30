@@ -44,7 +44,7 @@ Status: done
 Files: src/main/java/com/aerostone/SignalGateMenu.java, src/main/java/com/aerostone/client/SignalGateScreen.java, src/main/java/com/aerostone/SignalGateBlock.java, src/main/java/com/aerostone/SignalGateBlockEntity.java, src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/client/AerostoneClient.java, src/main/resources/assets/aerostone/lang/en_us.json
 Do: Right-click with the wrench on any gate opens `SignalGateMenu` through `openMenu(be, pos)`. Register the menu type with `IMenuTypeExtension.create`, so the client reads the pos and takes the op from the block there. Data slots hold each port's channel (-1..15) and, for the timer, length and period (0..32767, which fits the short sync; see notes). The screen shows one labelled cycle button per port (port name, then "All channels" or the channel's colour name in its colour) and, for the timer only, two number boxes like `SignalScreen`'s. Encode button ids so that port, channel and timer values cannot collide, and reject out-of-range ids in `clickMenuButton`. Add the GUI's lang strings.
 Done when: `nix develop -c ./gradlew test`; `grep -q SignalGateScreen src/main/java/com/aerostone/client/AerostoneClient.java`
-Status: todo
+Status: done
 
 ## Step 5: Gate textures
 Files: art/GateTextures.java, src/main/resources/assets/aerostone/textures/block/ (generated PNGs)

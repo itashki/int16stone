@@ -70,5 +70,6 @@ public class AerostoneClient {
     @SubscribeEvent
     public static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(Aerostone.SIGNAL_MENU.get(), SignalScreen::new);
+        event.register(Aerostone.SIGNAL_GATE_MENU.get(), SignalGateScreen::new);
     }
 }

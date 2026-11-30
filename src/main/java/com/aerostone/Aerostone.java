@@ -28,6 +28,9 @@ import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.config.ModConfig;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -123,6 +126,11 @@ public final class Aerostone {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SignalGateBlockEntity>> SIGNAL_GATE_BE =
             BLOCK_ENTITIES.register("signal_gate", () -> BlockEntityType.Builder.of(SignalGateBlockEntity::new,
                     GATES.stream().map(DeferredHolder::get).toArray(Block[]::new)).build(null));
+
+    // the client reads the gate's pos from the buffer and takes the op from the block there
+    public static final DeferredHolder<MenuType<?>, MenuType<SignalGateMenu>> SIGNAL_GATE_MENU = MENUS.register("signal_gate",
+            () -> IMenuTypeExtension.create((id, inv, buf) -> new SignalGateMenu(id, new SimpleContainerData(SignalGateMenu.SLOTS),
+                    ContainerLevelAccess.NULL, ((SignalGateBlock) inv.player.level().getBlockState(buf.readBlockPos()).getBlock()).op)));
 
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 

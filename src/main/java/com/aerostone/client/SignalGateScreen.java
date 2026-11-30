@@ -1,0 +1,88 @@
+package com.aerostone.client;
+
+import com.aerostone.GateOp;
+import com.aerostone.SignalGateMenu;
+import java.util.Locale;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.DyeColor;
+
+public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
+    private final Button[] buttons = new Button[3];
+    private final EditBox[] boxes = new EditBox[2];
+
+    public SignalGateScreen(SignalGateMenu menu, Inventory inv, Component title) {
+        super(menu, inv, title);
+        imageHeight = 28 + (menu.op.inputs() + 1) * 22 + (menu.op == GateOp.TIMER ? 44 : 0);
+    }
+
+    private static Component portName(String key) {
+        return Component.translatable("gui.aerostone.gate.port." + key.toLowerCase(Locale.ROOT));
+    }
+
+    private int click(int id) {
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+        return id;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        int ports = menu.op.inputs() + 1;
+        for (int p = 0; p < ports; p++) {
+            int port = p;
+            buttons[p] = addRenderableWidget(Button.builder(Component.empty(),
+                    b -> click(port * 17 + (menu.slot(port) + 2) % 17)) // -1 -> 0 -> ... -> 15 -> -1
+                    .bounds(leftPos + 8, topPos + 20 + p * 22, 160, 20).build());
+        }
+        if (menu.op != GateOp.TIMER) return;
+        for (int f = 0; f < 2; f++) {
+            int field = f;
+            EditBox box = new EditBox(font, leftPos + 80, topPos + 28 + ports * 22 + f * 22, 60, 16, title);
+            box.setFilter(s -> s.matches("\\d{0,5}"));
+            box.setResponder(s -> {
+                if (s.isEmpty()) return;
+                click(SignalGateMenu.TIMER_BASE + field * SignalGateMenu.TIMER_RANGE + Math.min(Integer.parseInt(s), Short.MAX_VALUE));
+            });
+            boxes[f] = addRenderableWidget(box);
+        }
+    }
+
+    @Override
+    protected void containerTick() {
+        // data slots arrive after init, so the boxes follow them whenever they are not being typed in
+        if (menu.op == GateOp.TIMER)
+            for (int f = 0; f < 2; f++) if (!boxes[f].isFocused()) boxes[f].setValue(Integer.toString(menu.slot(3 + f)));
+        for (int p = 0; p <= menu.op.inputs(); p++) {
+            int ch = menu.slot(p);
+            Component value = ch < 0 ? Component.translatable("gui.aerostone.gate.all")
+                    : Component.translatable("color.minecraft." + DyeColor.byId(ch).getName()).withColor(DyeColor.byId(ch).getTextColor());
+            buttons[p].setMessage(Component.empty().append(p == menu.op.inputs() ? portName("out") : portName(menu.op.port(p)))
+                    .append(": ").append(value));
+        }
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (key == 256) return super.keyPressed(key, scan, mods);
+        return getFocused() instanceof EditBox b && (b.keyPressed(key, scan, mods) || b.canConsumeInput()) || super.keyPressed(key, scan, mods);
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
+        g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF222222);
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+        g.drawString(font, title, titleLabelX, titleLabelY, 0xFFFFFF, false);
+        if (menu.op != GateOp.TIMER) return;
+        int y = 32 + (menu.op.inputs() + 1) * 22;
+        g.drawString(font, portName("length"), 8, y, 0xFFFFFF, false);
+        g.drawString(font, portName("period"), 8, y + 22, 0xFFFFFF, false);
+    }
+}

@@ -6,7 +6,7 @@ import java.util.Locale;
 public enum GateOp {
     ADD("A", "B"), SUBTRACT("A", "B"), MULTIPLY("A", "B"), DIVIDE("A", "B"), MODULO("A", "B"),
     AND("A", "B"), OR("A", "B"), XOR("A", "B"), NOT("A"), NOR("A", "B"), NAND("A", "B"), EQUAL("A", "B"),
-    IMPLIES("A", "B"), GREATER("A", "B"),
+    IMPLIES("A", "B"), GREATER("A", "B"), GREATER_EQUAL("A", "B"), LESS("A", "B"), LESS_EQUAL("A", "B"), NOT_EQUAL("A", "B"),
     BIT_AND("A", "B"), BIT_OR("A", "B"), BIT_XOR("A", "B"), BIT_NOT("A"), SHIFT_LEFT("A", "B"), SHIFT_RIGHT("A", "B"),
     SR_LATCH("S", "R"), D_FLIP_FLOP("D", "Clock"), T_FLIP_FLOP("T"), TIMER("Length", "Period");
 
@@ -58,6 +58,10 @@ public enum GateOp {
             case EQUAL -> a == b ? 1 : 0;
             case IMPLIES -> truthy(a) ? b : 1;
             case GREATER -> a > b ? 1 : 0;
+            case GREATER_EQUAL -> a >= b ? 1 : 0;
+            case LESS -> a < b ? 1 : 0;
+            case LESS_EQUAL -> a <= b ? 1 : 0;
+            case NOT_EQUAL -> a != b ? 1 : 0;
             case BIT_AND -> a & b;
             case BIT_OR -> a | b;
             case BIT_XOR -> a ^ b;

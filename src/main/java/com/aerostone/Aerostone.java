@@ -111,6 +111,19 @@ public final class Aerostone {
     public static final DeferredHolder<Item, Item> SIGNAL_DECODER_ITEM = ITEMS.register("signal_decoder",
             () -> new BlockItem(SIGNAL_DECODER.get(), new Item.Properties()));
 
+    public static final DeferredHolder<Block, Block> SIGNAL_GATE = BLOCKS.register("signal_gate",
+            () -> new Block(BlockBehaviour.Properties.of().strength(1.5f)));
+    public static final DeferredHolder<Item, Item> SIGNAL_GATE_ITEM = ITEMS.register("signal_gate",
+            () -> new BlockItem(SIGNAL_GATE.get(), new Item.Properties()));
+    // one block and item per op, all sharing SIGNAL_GATE_BE
+    public static final List<DeferredHolder<Block, SignalGateBlock>> GATES = Arrays.stream(GateOp.values())
+            .map(op -> BLOCKS.register(op.id(), () -> new SignalGateBlock(op, BlockBehaviour.Properties.of().strength(1.5f)))).toList();
+    public static final List<DeferredHolder<Item, Item>> GATE_ITEMS = GATES.stream()
+            .map(g -> ITEMS.<Item>register(g.getId().getPath(), () -> new BlockItem(g.get(), new Item.Properties()))).toList();
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SignalGateBlockEntity>> SIGNAL_GATE_BE =
+            BLOCK_ENTITIES.register("signal_gate", () -> BlockEntityType.Builder.of(SignalGateBlockEntity::new,
+                    GATES.stream().map(DeferredHolder::get).toArray(Block[]::new)).build(null));
+
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
     // items are added by BuildCreativeModeTabContentsEvent listeners, so CreateIntegration can add the gearbox
@@ -143,6 +156,8 @@ public final class Aerostone {
                 event.accept(READER_ITEM.get());
                 event.accept(PORTABLE_READER.get());
                 event.accept(SIGNAL_DECODER_ITEM.get());
+                event.accept(SIGNAL_GATE_ITEM.get());
+                for (var gate : GATE_ITEMS) event.accept(gate.get());
             }
         });
     }

@@ -1,11 +1,14 @@
 package com.aerostone;
 
 import dev.ryanhcode.sable.companion.SableCompanion;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -66,7 +69,13 @@ public class ConnectorBlockEntity extends BlockEntity {
     /** Only a connector on a non-emitter block of this mod is a receiver; it alone searches and stores signals. */
     private boolean receiver() {
         BlockState b = level.getBlockState(base());
-        return !big() && !b.is(Aerostone.SIGNAL_EMITTER.get())
+        if (big()) return false;
+        // a gate's connectors: receivers on its input faces only; the output face is a source, the rest relays
+        if (b.getBlock() instanceof SignalGateBlock g) {
+            int port = SignalGateBlock.port(b, getBlockState().getValue(ConnectorBlock.FACING));
+            return port >= 0 && port < g.op.inputs();
+        }
+        return !b.is(Aerostone.SIGNAL_EMITTER.get()) && !b.is(Aerostone.SIGNAL_GATE.get())
                 && Aerostone.MODID.equals(BuiltInRegistries.BLOCK.getKey(b.getBlock()).getNamespace());
     }
 
@@ -221,20 +230,43 @@ public class ConnectorBlockEntity extends BlockEntity {
             }
         }
         // only a receiver's value is read, by the block it sits on
+        refresh(true);
+    }
+
+    /** Recomputes a receiver's signals; on a change, tells the block it sits on (e.g. a decoder) to re-read them if {@code notify}. */
+    private void refresh(boolean notify) {
         if (!receiver()) return;
         int[] s = networkSignals();
-        if (!Arrays.equals(s, signals)) {
-            signals = s;
-            changed();
-            // lets the block this sits on, such as a decoder, re-read it now
-            level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+        if (Arrays.equals(s, signals)) return;
+        signals = s;
+        changed();
+        if (notify) level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+    }
+
+    /** Silently refreshes the receiver on {@code face} of {@code base} and returns its signals, or null if there is none. */
+    public static int[] refreshFace(Level level, BlockPos base, Direction face) {
+        BlockPos c = base.relative(face);
+        if (!level.isLoaded(c) || !(level.getBlockEntity(c) instanceof ConnectorBlockEntity be)
+                || be.getBlockState().getValue(ConnectorBlock.FACING) != face || !be.receiver()) return null;
+        be.refresh(false);
+        return be.signals;
+    }
+
+    /** Every receiver reachable from {@code start} over any wire recomputes now and notifies its block on a change. */
+    public static void propagate(Level level, BlockPos start) {
+        Set<BlockPos> seen = new HashSet<>(List.of(start));
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>(List.of(start));
+        while (!queue.isEmpty()) {
+            BlockPos p = queue.poll();
+            if (level.isLoaded(p) && level.getBlockEntity(p) instanceof ConnectorBlockEntity be) be.refresh(true);
+            for (SignalNetwork.Wire<BlockPos> w : wires(level, p)) if (seen.add(w.to())) queue.add(w.to());
         }
     }
 
     /** Per channel, the biggest source reachable from this connector over wires. */
     public int[] networkSignals() {
         // shortcut: every receiver searches its whole network every tick; share one search per network if big builds lag
-        return SignalNetwork.signals(worldPosition, p -> wires(level, p), (p, k) -> source(level, p));
+        return SignalNetwork.signals(worldPosition, p -> wires(level, p), (p, k) -> source(level, p, k));
     }
 
     /** Cuts every wire on this connector: one coil per wire, in that wire's colour. */
@@ -248,10 +280,15 @@ public class ConnectorBlockEntity extends BlockEntity {
         return worldPosition.relative(getBlockState().getValue(ConnectorBlock.FACING).getOpposite());
     }
 
-    private static int source(Level level, BlockPos pos) {
-        if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity be)) return SignalNetwork.NONE;
+    private static int source(Level level, BlockPos pos, int channel) {
+        if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity be) || be.big()) return SignalNetwork.NONE;
         BlockPos base = be.base();
-        return !be.big() && level.isLoaded(base) && level.getBlockEntity(base) instanceof SignalEmitterBlockEntity e ? e.signal() : SignalNetwork.NONE;
+        if (!level.isLoaded(base)) return SignalNetwork.NONE;
+        if (level.getBlockEntity(base) instanceof SignalEmitterBlockEntity e) return e.signal();
+        BlockState b = level.getBlockState(base);
+        return level.getBlockEntity(base) instanceof SignalGateBlockEntity g
+                && SignalGateBlock.port(b, be.getBlockState().getValue(ConnectorBlock.FACING)) == g.op.inputs()
+                ? g.outputOn(channel) : SignalNetwork.NONE;
     }
 
     // shortcut: unloaded parts of a network are skipped, fine while wires are short

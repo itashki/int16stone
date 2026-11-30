@@ -1,0 +1,109 @@
+package com.aerostone;
+
+import java.util.Arrays;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** The state of one gate: its output, per-port channels (-1 = all; inputs then the output), flip-flop memory and timer settings. */
+public class SignalGateBlockEntity extends BlockEntity {
+    private static final int NONE = SignalNetwork.NONE;
+    private static final int MAX_TIMER = Short.MAX_VALUE;
+
+    public final GateOp op;
+    private final int[] channels;
+    private final GateOp.State st = new GateOp.State();
+    private int output = NONE;
+    private int length = 10, period = 20;
+    private long lastChange = Long.MIN_VALUE / 2;
+
+    public SignalGateBlockEntity(BlockPos pos, BlockState state) {
+        super(Aerostone.SIGNAL_GATE_BE.get(), pos, state);
+        op = ((SignalGateBlock) state.getBlock()).op;
+        channels = new int[op.inputs() + 1];
+        Arrays.fill(channels, -1);
+    }
+
+    public int output() {
+        return output;
+    }
+
+    /** The output as a source sees it: on its chosen channel, or on all of them. */
+    public int outputOn(int channel) {
+        int c = channels[op.inputs()];
+        return c < 0 || c == channel ? output : NONE;
+    }
+
+    private void sync() {
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    /** Reads the inputs, evaluates, and applies a new output at most once per 2 game ticks (a held change is applied by a later tick). */
+    public void evaluate() {
+        if (level == null || level.isClientSide) return;
+        BlockState state = getBlockState();
+        int[] in = new int[op.inputs()];
+        // shortcut: each evaluation searches every input network, every tick; share searches per network if gates lag
+        for (int i = 0; i < in.length; i++) {
+            int[] s = ConnectorBlockEntity.refreshFace(level, worldPosition, SignalGateBlock.face(state, i));
+            in[i] = s == null ? NONE : channels[i] < 0 ? SignalNetwork.max(s) : s[channels[i]];
+        }
+        if (op == GateOp.TIMER) { // its inputs only override the GUI values
+            if (in[0] == NONE) in[0] = length;
+            if (in[1] == NONE) in[1] = period;
+        }
+        int q = st.q;
+        boolean prev = st.prev;
+        long now = level.getGameTime();
+        int out = op.eval(in, st, now, AerostoneConfig.OVERFLOW.get());
+        if (q != st.q || prev != st.prev) setChanged();
+        if (out == output || now - lastChange < 2) return;
+        output = out;
+        lastChange = now;
+        sync();
+        ConnectorBlockEntity.propagate(level, worldPosition.relative(state.getValue(SignalGateBlock.FACING)));
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveWithoutMetadata(registries);
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putInt("output", output);
+        tag.putIntArray("channels", channels);
+        tag.putInt("q", st.q);
+        tag.putBoolean("prev", st.prev);
+        tag.putInt("length", length);
+        tag.putInt("period", period);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        // NBT can come from an old world or /data, so keep it in range.
+        int o = tag.getInt("output");
+        output = !tag.contains("output") || o == NONE ? NONE : Mth.clamp(o, SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
+        int[] c = tag.getIntArray("channels");
+        for (int i = 0; i < channels.length; i++) channels[i] = i < c.length ? Mth.clamp(c[i], -1, SignalNetwork.CHANNELS - 1) : -1;
+        st.q = Mth.clamp(tag.getInt("q"), SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
+        st.prev = tag.getBoolean("prev");
+        length = tag.contains("length") ? Mth.clamp(tag.getInt("length"), 0, MAX_TIMER) : 10;
+        period = tag.contains("period") ? Mth.clamp(tag.getInt("period"), 0, MAX_TIMER) : 20;
+    }
+}

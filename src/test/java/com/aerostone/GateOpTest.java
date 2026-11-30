@@ -14,7 +14,7 @@ class GateOpTest {
 
     @Test void ids() {
         assertEquals("signal_shift_left", SHIFT_LEFT.id());
-        assertEquals(24, values().length);
+        assertEquals(28, values().length);
         assertEquals(1, NOT.inputs());
         assertEquals("Clock", D_FLIP_FLOP.port(1));
     }
@@ -58,6 +58,16 @@ class GateOpTest {
         assertEquals(1, e(IMPLIES, 0, 9));
         assertEquals(9, e(IMPLIES, 2, 9));
         assertEquals(1, e(GREATER, 3, -3));
+        assertEquals(0, e(GREATER, 3, 3));
+        assertEquals(1, e(GREATER_EQUAL, 3, 3));
+        assertEquals(0, e(GREATER_EQUAL, 2, 3));
+        assertEquals(1, e(LESS, -4, 2));
+        assertEquals(0, e(LESS, 2, 2));
+        assertEquals(1, e(LESS_EQUAL, 2, 2));
+        assertEquals(0, e(LESS_EQUAL, 3, 2));
+        assertEquals(1, e(NOT_EQUAL, 1, 2));
+        assertEquals(0, e(NOT_EQUAL, 4, 4));
+        assertEquals(1, e(NOT_EQUAL, NONE, 1));
     }
 
     @Test void bitwise() {

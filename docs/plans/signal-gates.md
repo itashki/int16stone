@@ -77,7 +77,7 @@ Do: Follow the pattern of `scripts/inworld-gearbox.sh`: a fresh flat world, link
 - An SR latch sets and resets.
 Also take screenshots of a row of all gates, viewed from the front-top and from the back, plus the Empty Gate. View them, and fix textures or models in this step if a glyph, port letter or orientation is wrong.
 Done when: `sh scripts/inworld-gates.sh`
-Status: todo
+Status: done
 
 ## Step 9: Architecture map
 Files: docs/architecture.md

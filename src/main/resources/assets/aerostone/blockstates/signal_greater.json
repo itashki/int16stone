@@ -1,0 +1,1 @@
+{"variants": {"facing=north": {"model": "aerostone:block/signal_greater"}, "facing=east": {"model": "aerostone:block/signal_greater", "y": 90}, "facing=south": {"model": "aerostone:block/signal_greater", "y": 180}, "facing=west": {"model": "aerostone:block/signal_greater", "y": 270}}}

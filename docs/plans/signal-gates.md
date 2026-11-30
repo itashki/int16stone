@@ -56,7 +56,7 @@ Status: done
 Files: src/main/resources/assets/aerostone/{blockstates,models/block,models/item}/ (one templated file of each per gate, plus signal_gate)
 Do: Each gate's block model is a `minecraft:block/cube` for facing=north. Its top is the op's texture, north is the output, west and east are the first and second inputs, south is the single input for one-input ops, and plain casing goes on the remaining faces. Use the input texture for each port's letter. The blockstate rotates y for east, south and west, and the item model parents the block model. The Empty Gate uses casing sides and the blank top, with no facing. Check the top glyph orientation against the output face. Step 8's screenshot is the final check.
 Done when: `nix develop -c ./gradlew test`; `test $(ls src/main/resources/assets/aerostone/blockstates/signal_*.json | wc -l) -ge 28`; `grep -q signal_gate_output src/main/resources/assets/aerostone/models/block/signal_add.json`
-Status: todo
+Status: done
 
 ## Step 7: Names, tooltips, loot and recipes
 Files: src/main/resources/assets/aerostone/lang/en_us.json, src/main/java/com/aerostone/SignalGateBlock.java, src/main/resources/data/aerostone/loot_table/blocks/ (templated), src/main/resources/data/aerostone/recipe/signal_gate.json, src/main/resources/data/aerostone/recipe/stonecutting/ (templated)

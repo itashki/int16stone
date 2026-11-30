@@ -1,0 +1,1 @@
+{"variants": {"facing=north": {"model": "aerostone:block/signal_nand"}, "facing=east": {"model": "aerostone:block/signal_nand", "y": 90}, "facing=south": {"model": "aerostone:block/signal_nand", "y": 180}, "facing=west": {"model": "aerostone:block/signal_nand", "y": 270}}}

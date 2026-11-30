@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/cube", "textures": {"up": "aerostone:block/signal_d_flip_flop", "down": "aerostone:block/signal_gate_bottom", "north": "aerostone:block/signal_gate_output", "west": "aerostone:block/signal_gate_in_d", "east": "aerostone:block/signal_gate_in_clock", "south": "aerostone:block/signal_gate_side", "particle": "aerostone:block/signal_gate_side"}}

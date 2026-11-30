@@ -50,7 +50,7 @@ Status: done
 Files: art/GateTextures.java, src/main/resources/assets/aerostone/textures/block/ (generated PNGs)
 Do: Write `art/GateTextures.java`, runnable as `java art/GateTextures.java` from the repo root. It writes 16x16 PNGs: one top per op named `<op id>.png`; `signal_gate_top.png` (the blank Empty Gate top); and shared faces `signal_gate_side.png`, `signal_gate_bottom.png`, `signal_gate_output.png` and `signal_gate_in_<a|b|s|r|d|clock|t|length|period>.png`. Follow the look in Decisions, and match the shading of the existing `reader_top.png` and `signal_emitter_side.png`. Symbols must read at 16x16: + - × ÷ %, &&, ||, ^^, !, NOR, NAND, =, ≠, <, >, ≤, ≥, →, &, |, ^, ~, <<, >>, SR, D, T, a clock face. Family colours: arithmetic, logic, bitwise, memory, timer. The top's output arrow points toward the texture edge that becomes the front. The program also writes an 8x-scaled preview sheet of every texture to `build/gate-textures-preview.png`. Open that sheet with Read and iterate until every glyph is legible and the set looks consistent.
 Done when: `nix develop -c java art/GateTextures.java`; `test -f build/gate-textures-preview.png`; `test $(ls src/main/resources/assets/aerostone/textures/block/signal_*.png | wc -l) -ge 41`
-Status: todo
+Status: done
 
 ## Step 6: Models and blockstates
 Files: src/main/resources/assets/aerostone/{blockstates,models/block,models/item}/ (one templated file of each per gate, plus signal_gate)

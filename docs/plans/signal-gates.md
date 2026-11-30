@@ -62,7 +62,7 @@ Status: done
 Files: src/main/resources/assets/aerostone/lang/en_us.json, src/main/java/com/aerostone/SignalGateBlock.java, src/main/resources/data/aerostone/loot_table/blocks/ (templated), src/main/resources/data/aerostone/recipe/signal_gate.json, src/main/resources/data/aerostone/recipe/stonecutting/ (templated)
 Do: Give every gate and the Empty Gate a name in the "Signal Adder" / "Signal AND Gate" style. Give each gate a one-line tooltip (lang key `block.aerostone.<id>.desc`, added through `appendHoverText`) naming its function and which side is which. Add a self-drop loot table for each gate and for the Empty Gate. Add the shaped Empty Gate recipe and one stonecutting recipe per gate (28) from `aerostone:signal_gate`.
 Done when: `nix develop -c ./gradlew test`; `test $(ls src/main/resources/data/aerostone/recipe/stonecutting/*.json | wc -l) -eq 28`; `grep -q 'block.aerostone.signal_timer.desc' src/main/resources/assets/aerostone/lang/en_us.json`
-Status: todo
+Status: done
 
 ## Step 8: In-world check
 Files: scripts/inworld-gates.sh

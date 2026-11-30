@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "aerostone:signal_gate"
+  },
+  "result": {
+    "id": "aerostone:signal_greater",
+    "count": 1
+  }
+}

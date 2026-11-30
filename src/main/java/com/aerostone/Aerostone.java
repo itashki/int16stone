@@ -25,7 +25,9 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -116,7 +118,8 @@ public final class Aerostone {
             () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.aerostone"))
                     .icon(() -> new ItemStack(CONNECTOR_ITEM.get())).build());
 
-    public Aerostone(IEventBus bus) {
+    public Aerostone(IEventBus bus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.COMMON, AerostoneConfig.SPEC);
         NeoForge.EVENT_BUS.addListener(ConnectorBlockEntity::useOnWire);
         BLOCKS.register(bus);
         ITEMS.register(bus);

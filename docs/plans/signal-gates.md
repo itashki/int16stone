@@ -32,7 +32,7 @@ Status: done
 Files: src/main/java/com/aerostone/AerostoneConfig.java, src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/GateOp.java, src/test/java/com/aerostone/GateOpTest.java
 Do: Add `AerostoneConfig` with the COMMON spec and the `overflow` enum option (SATURATE default, WRAP), registered from the `Aerostone` constructor (take a `ModContainer` parameter). Add a Minecraft-free `enum GateOp` with the 24 ops from Decisions. Each op exposes `id()` (`signal_` + lowercase name), its input count and port names, and one evaluation entry point that later steps call. The entry point takes the input values (NONE allowed), the mutable flip-flop state, the game time and the overflow mode, and returns the output (NONE allowed). For TIMER the caller has already replaced NONE inputs with the GUI values. Implement every rule in Decisions: the NONE handling, JS-style logic results, overflow in both modes, divide/modulo by 0, MIN / -1, shift-count clamping, flip-flop edges and the SR priority, and the timer constants and minimums. `GateOpTest` covers each of those cases with at least one assertion.
 Done when: `nix develop -c ./gradlew test --tests 'com.aerostone.GateOpTest'`; `grep -q defineEnum src/main/java/com/aerostone/AerostoneConfig.java`
-Status: todo
+Status: done
 
 ## Step 3: Gate block, block entity and connector roles
 Files: src/main/java/com/aerostone/SignalGateBlock.java, src/main/java/com/aerostone/SignalGateBlockEntity.java, src/main/java/com/aerostone/ConnectorBlockEntity.java, src/main/java/com/aerostone/Aerostone.java

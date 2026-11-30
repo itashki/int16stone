@@ -83,4 +83,4 @@ Status: done
 Files: docs/architecture.md
 Do: Add the gates to "Where things live" (`GateOp`, `SignalGateBlock`/`BlockEntity`, menu and screen, `AerostoneConfig`, `art/GateTextures.java`). Add the connector role on gates (input receiver, output source, other faces relay) and the per-channel source to the connector and `SignalNetwork` lines. Add the propagation and 2-tick limit to "Current features", with this plan and `scripts/inworld-gates.sh`. Note the glitch limit under "Known gaps".
 Done when: `grep -q signal-gates docs/architecture.md`; `grep -q GateTextures docs/architecture.md`
-Status: todo
+Status: done

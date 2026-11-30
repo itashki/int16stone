@@ -45,3 +45,7 @@
 
 ## Tooling
 - The system has no `unzip` and Python has no PIL; list or extract jar entries with `python3 -I -c 'import zipfile ...'`, and run `javap` through `nix develop -c`.
+
+## Menus and config (NeoForge 21.1.268)
+- `IPlayerExtension.openMenu(MenuProvider, BlockPos)` writes the pos as extra open data (`openMenu(provider, buf -> buf.writeBlockPos(pos))`); the client side reads it through a menu type made with `IMenuTypeExtension.create(IContainerFactory)` (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`).
+- `ModConfigSpec.Builder.defineEnum(String path, V defaultValue)` exists for enum options (same jar).

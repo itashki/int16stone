@@ -107,4 +107,4 @@ Do:
 - Add the Punch Card (dyeable), the table (held card, client `punchcards/` folder) and the schematicannon support (safe_nbt tag, face transformer, wires not kept) to "Where things live" and "Current features". Name `scripts/inworld-punchcard.sh` there.
 - Update the circuit "Known gaps" line: a card now saves a design, but breaking the block still loses it.
 Done when: `grep -q -i "punch card" docs/architecture.md`; `grep -q inworld-punchcard docs/architecture.md`
-Status: todo
+Status: done

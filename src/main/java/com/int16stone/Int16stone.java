@@ -77,7 +77,7 @@ public final class Int16stone {
     public static final DeferredHolder<Item, Item> WIRE_CUTTER = ITEMS.register("wire_cutter",
             () -> new WireCutterItem(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, Item> WRENCH = ITEMS.register("wrench",
-            () -> new Item(new Item.Properties().stacksTo(1)));
+            () -> new WrenchItem(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, Item> PUNCH_CARD = ITEMS.register("punch_card",
             () -> new PunchCardItem(new Item.Properties()));
     public static final DeferredHolder<Item, Item> PORTABLE_READER = ITEMS.register("portable_signal_reader",

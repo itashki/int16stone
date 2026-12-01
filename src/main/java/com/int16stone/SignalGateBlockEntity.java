@@ -2,6 +2,7 @@ package com.int16stone;
 
 import java.util.Arrays;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -120,6 +121,14 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
         lastChange = now;
         sync();
         ConnectorBlockEntity.propagate(level, worldPosition.relative(state.getValue(SignalGateBlock.FACING)));
+    }
+
+    /** The gate was turned: its output face moved, so both the old and the new output network resettle. */
+    public void rotated(Direction old) {
+        ConnectorBlockEntity.invalidate(level);
+        ConnectorBlockEntity.propagate(level, worldPosition.relative(old));
+        evaluate();
+        ConnectorBlockEntity.propagate(level, worldPosition.relative(getBlockState().getValue(SignalGateBlock.FACING)));
     }
 
     @Override

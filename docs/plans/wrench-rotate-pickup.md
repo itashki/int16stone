@@ -32,7 +32,7 @@ Status: done
 Files: src/main/java/com/int16stone/WrenchItem.java, src/main/java/com/int16stone/Int16stone.java, src/main/java/com/int16stone/SignalGateBlock.java, src/main/java/com/int16stone/SignalGateBlockEntity.java, src/main/java/com/int16stone/BlockEncoderBlock.java, src/main/java/com/int16stone/create/SignalGearboxBlock.java
 Do: Register `WRENCH` as `new WrenchItem(props)`, keeping the same id and stack size. `WrenchItem.useOn` with a non-sneaking player rotates as described in Decisions, plays a rotate sound, and returns sidedSuccess; on other blocks it returns PASS. Add `rotate`/`mirror` to `SignalGateBlock` and `BlockEncoderBlock`. A rotated gate moves its output face, so connector roles change. Afterwards, signals must settle as if the gate had been placed that way: invalidate the network cache (`ConnectorBlockEntity.invalidate(level)`), stop driving the old output network, propagate from both the old and the new output face, and re-evaluate. `SignalGearboxBlock.useItemOn`: when holding our wrench and not sneaking, return the result of `onWrenched(state, new UseOnContext(player, hand, hit))`; otherwise defer to super. Keep `WrenchItem` free of Create imports.
 Done when: `nix develop -c ./gradlew test` and `grep -q 'new WrenchItem' src/main/java/com/int16stone/Int16stone.java` and `grep -q onWrenched src/main/java/com/int16stone/create/SignalGearboxBlock.java` and `grep -q 'BlockState rotate' src/main/java/com/int16stone/SignalGateBlock.java`
-Status: todo
+Status: done
 
 ## Step 5: Sneak-wrench picks a block up, circuits keep their state
 Files: src/main/java/com/int16stone/WrenchItem.java, src/main/java/com/int16stone/Int16stone.java, src/main/java/com/int16stone/SignalCircuitBlock.java

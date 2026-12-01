@@ -45,7 +45,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     private boolean pressed;
     private int hovered = -1;
     // Circuit tab state (all client-only)
-    private static final int NW = 36, PAL = 28; // node width; palette index of the emitter
+    private static final int NW = 36, PAL = GateOp.values().length; // node width; palette index of the emitter
     private record Pin(boolean source, int id, int port, int x, int y) {}
     private int panX, panY, channel = -1, paletteDrag = -1; // paletteDrag: item(k) index being dragged from the palette
     private Pin wireStart; // pin a wire drag began on; null when not wiring
@@ -172,7 +172,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
                 : Component.translatable("color.minecraft." + DyeColor.byId(ch).getName()).withColor(DyeColor.byId(ch).getTextColor());
     }
 
-    /** Palette index to item: 0..27 gate ops, {@link #PAL} the emitter. */
+    /** Palette index to item: gate ops, {@link #PAL} the emitter. */
     private static Item item(int k) {
         return k == PAL ? Int16stone.SIGNAL_EMITTER_ITEM.get() : Int16stone.GATE_ITEMS.get(k).get();
     }

@@ -14,9 +14,17 @@ class GateOpTest {
 
     @Test void ids() {
         assertEquals("signal_shift_left", SHIFT_LEFT.id());
-        assertEquals(28, values().length);
+        assertEquals(29, values().length);
         assertEquals(1, NOT.inputs());
         assertEquals("Clock", D_FLIP_FLOP.port(1));
+    }
+
+    @Test void randomStaysInRangeAndHasNoInputs() {
+        assertEquals(0, RANDOM.inputs());
+        for (int i = 0; i < 10000; i++) {
+            int v = e(RANDOM);
+            assertTrue(v != NONE && v >= SignalNetwork.MIN_SIGNAL && v <= SignalNetwork.MAX_SIGNAL);
+        }
     }
 
     @Test void explodesOnRealZeroOnly() {

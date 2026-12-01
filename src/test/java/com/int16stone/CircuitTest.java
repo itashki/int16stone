@@ -120,6 +120,27 @@ class CircuitTest {
     }
 
     @Test
+    void randomChangesAtMostEveryTwoTicks() {
+        Circuit c = new Circuit();
+        int r = c.addNode(GateOp.RANDOM, 0, 0);
+        c.connect(r, t(0), 0, -1);
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        int prev = NONE;
+        long lastChange = -10;
+        for (long time = 10; time < 30; time++) {
+            c.tick(noInputs(), time, SAT);
+            int v = c.outputs()[0][0];
+            seen.add(v);
+            if (v != prev) {
+                assertTrue(time - lastChange >= 2);
+                lastChange = time;
+                prev = v;
+            }
+        }
+        assertTrue(seen.size() > 1);
+    }
+
+    @Test
     void explodesOnRealZeroDivisorOnly() {
         Circuit c = new Circuit();
         int e = c.addNode(null, 0, 0);

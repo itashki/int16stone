@@ -11,7 +11,7 @@ Decisions:
 Files: src/main/java/com/int16stone/GateOp.java, src/main/java/com/int16stone/client/SignalCircuitScreen.java, src/test/java/com/int16stone/GateOpTest.java, src/test/java/com/int16stone/CircuitTest.java
 Do: Add `RANDOM()` (no ports) as the last `GateOp`. `eval` must handle it before both the all-NONE guard and the `in[0]` read: with zero inputs, the guard returns NONE and `in[0]` throws. It returns a uniform int16 and ignores the overflow mode. In `SignalCircuitScreen`, `PAL` (the emitter's palette index) is hard-coded to 28, which is now RANDOM's ordinal. Derive it from `GateOp.values().length` and fix the "0..27" comment, so the node shows in the palette and the emitter still draws as an emitter. In `GateOpTest`, change the op count to 29. Add tests that RANDOM has 0 inputs and that it never returns NONE and stays in range over many draws. Add a `CircuitTest` case: a RANDOM node wired to a terminal, ticked over about 20 game ticks. It must never change on the game tick right after a change, and it must produce more than one distinct value. Do not assert that two consecutive draws differ, because they are equal 1 time in 65536.
 Done when: nix develop -c ./gradlew cleanTest test --no-build-cache --tests 'com.int16stone.GateOpTest' --tests 'com.int16stone.CircuitTest'
-Status: todo
+Status: done
 
 ## Step 2: Texture and models
 Files: art/GateTextures.java, src/main/resources/assets/int16stone/textures/block/signal_random.png, src/main/resources/assets/int16stone/blockstates/signal_random.json, src/main/resources/assets/int16stone/models/block/signal_random.json, src/main/resources/assets/int16stone/models/item/signal_random.json

@@ -23,7 +23,7 @@ Status: done
 Files: scripts/inworld-circuit.sh
 Do: Append one case in the script's existing style (fresh circuit, `data merge` of `signs`, `nodes` and `wires`, `sig` checks). Two faces carrying the same input sign, fed by emitters of different values, pass through on "all" to an output sign that two other faces carry. Readers on both output faces must show the larger value, and after lowering the larger emitter they must follow it down.
 Done when: `sh scripts/inworld-circuit.sh`
-Status: todo
+Status: done
 
 ## Step 3: Sides tab outline and neighbour fade
 Files: src/main/java/com/aerostone/client/SignalCircuitScreen.java

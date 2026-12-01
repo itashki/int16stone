@@ -268,7 +268,8 @@ public class ConnectorBlockEntity extends BlockEntity {
     /** Per channel, the biggest source reachable from this connector over wires. */
     public int[] networkSignals() {
         // shortcut: every receiver searches its whole network every tick; share one search per network if big builds lag
-        return SignalNetwork.signals(worldPosition, p -> wires(level, p), (p, k) -> source(level, p, k));
+        return SignalNetwork.signals(worldPosition, p -> wires(level, p),
+                (p, k) -> p.equals(worldPosition) ? SignalNetwork.NONE : source(level, p, k)); // never read back what this face emits
     }
 
     /** Cuts every wire on this connector: one coil per wire, in that wire's colour. */
@@ -290,6 +291,7 @@ public class ConnectorBlockEntity extends BlockEntity {
         BlockState b = level.getBlockState(base);
         if (b.getBlock() instanceof SensorPedestalBlock)
             return SensorReadings.read(level, base, be.getBlockState().getValue(ConnectorBlock.FACING));
+        if (level.getBlockEntity(base) instanceof SignalCircuitBlockEntity c) return c.outputOn(be.getBlockState().getValue(ConnectorBlock.FACING), channel);
         return level.getBlockEntity(base) instanceof SignalGateBlockEntity g
                 && SignalGateBlock.port(b, be.getBlockState().getValue(ConnectorBlock.FACING)) == g.op.inputs()
                 ? g.outputOn(channel) : SignalNetwork.NONE;

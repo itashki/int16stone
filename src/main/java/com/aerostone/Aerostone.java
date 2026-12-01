@@ -127,6 +127,14 @@ public final class Aerostone {
             BLOCK_ENTITIES.register("signal_gate", () -> BlockEntityType.Builder.of(SignalGateBlockEntity::new,
                     GATES.stream().map(DeferredHolder::get).toArray(Block[]::new)).build(null));
 
+    public static final DeferredHolder<Block, SignalCircuitBlock> SIGNAL_CIRCUIT = BLOCKS.register("signal_circuit",
+            () -> new SignalCircuitBlock(BlockBehaviour.Properties.of().strength(1.5f)));
+    public static final DeferredHolder<Item, Item> SIGNAL_CIRCUIT_ITEM = ITEMS.register("signal_circuit",
+            () -> new BlockItem(SIGNAL_CIRCUIT.get(), new Item.Properties()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SignalCircuitBlockEntity>> SIGNAL_CIRCUIT_BE =
+            BLOCK_ENTITIES.register("signal_circuit", () -> BlockEntityType.Builder
+                    .of(SignalCircuitBlockEntity::new, SIGNAL_CIRCUIT.get()).build(null));
+
     // the client reads the gate's pos from the buffer and takes the op from the block there
     public static final DeferredHolder<MenuType<?>, MenuType<SignalGateMenu>> SIGNAL_GATE_MENU = MENUS.register("signal_gate",
             () -> IMenuTypeExtension.create((id, inv, buf) -> new SignalGateMenu(id, new SimpleContainerData(SignalGateMenu.SLOTS),
@@ -168,6 +176,7 @@ public final class Aerostone {
                 event.accept(SIGNAL_DECODER_ITEM.get());
                 event.accept(SIGNAL_GATE_ITEM.get());
                 for (var gate : GATE_ITEMS) event.accept(gate.get());
+                event.accept(SIGNAL_CIRCUIT_ITEM.get());
             }
         });
     }

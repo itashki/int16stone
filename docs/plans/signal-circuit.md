@@ -29,7 +29,7 @@ Status: done
 Files: src/main/java/com/aerostone/SignalCircuitBlock.java, src/main/java/com/aerostone/SignalCircuitBlockEntity.java, src/main/java/com/aerostone/ConnectorBlockEntity.java, src/main/java/com/aerostone/Aerostone.java
 Do: Register `SIGNAL_CIRCUIT` (block), its item, `SIGNAL_CIRCUIT_BE` and the creative-tab entry after the gates. The block entity maps `Circuit` to and from the NBT keys in Decisions, always through the validator. It ticks on the server and on `neighborChanged`. `evaluate()` reads each sign's face through `ConnectorBlockEntity.refreshFace`, runs `tick` with the config overflow, and on "explode" removes the block and explodes as the gate does. When outputs change it commits, syncs and propagates from each changed face's connector. A sign change propagates from every face whose sign moved (Decisions). It exposes `outputOn(Direction face, int channel)` and `sign(Direction)`. In `ConnectorBlockEntity`, `source()` returns `outputOn` for a connector on a circuit face, and a receiver's refresh excludes its own position as a source (Decisions). Existing gate, emitter and reader behaviour is unchanged.
 Done when: `nix develop -c ./gradlew test`; `grep -q SIGNAL_CIRCUIT_BE src/main/java/com/aerostone/Aerostone.java`
-Status: todo
+Status: done
 
 ## Step 3: Sign textures, models, recipe and sign renderer
 Files: art/GateTextures.java, src/main/java/com/aerostone/client/CircuitRenderer.java, src/main/java/com/aerostone/client/AerostoneClient.java, src/main/resources/assets/aerostone/{blockstates,models/block,models/item}/signal_circuit.json, src/main/resources/assets/aerostone/lang/en_us.json, src/main/resources/data/aerostone/{loot_table/blocks,recipe}/signal_circuit.json

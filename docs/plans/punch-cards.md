@@ -89,7 +89,7 @@ Do: Register the screen for `PUNCH_CARD_TABLE_MENU`. All file IO stays in `clien
 - Export: enabled when the held card is filled. Takes a name from an `EditBox`, keeps only `[A-Za-z0-9_-]` (empty becomes `card`), adds `_2`, `_3` and so on if the name exists, writes the component with `NbtIo.writeCompressed`, and refreshes the list.
 - IO errors show as a red status line and never crash.
 Done when: `nix develop -c ./gradlew test`; `grep -q punchcards src/main/java/com/aerostone/client/PunchCardTableScreen.java`
-Status: todo
+Status: done
 
 ## Step 7: Punch Card Table assets
 Files: art/PunchCardTextures.java, src/main/resources/assets/aerostone/textures/block/punch_card_table_top.png, src/main/resources/assets/aerostone/textures/block/punch_card_table_side.png, src/main/resources/assets/aerostone/blockstates/punch_card_table.json, src/main/resources/assets/aerostone/models/block/punch_card_table.json, src/main/resources/assets/aerostone/models/item/punch_card_table.json, src/main/resources/data/aerostone/loot_table/blocks/punch_card_table.json, src/main/resources/data/aerostone/recipe/punch_card_table.json

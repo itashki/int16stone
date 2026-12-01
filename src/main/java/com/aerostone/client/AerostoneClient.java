@@ -91,5 +91,6 @@ public class AerostoneClient {
         event.register(Aerostone.SIGNAL_MENU.get(), SignalScreen::new);
         event.register(Aerostone.SIGNAL_GATE_MENU.get(), SignalGateScreen::new);
         event.register(Aerostone.SIGNAL_CIRCUIT_MENU.get(), SignalCircuitScreen::new);
+        event.register(Aerostone.PUNCH_CARD_TABLE_MENU.get(), PunchCardTableScreen::new);
     }
 }

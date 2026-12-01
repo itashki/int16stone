@@ -29,6 +29,11 @@ public class Int16stoneClient {
     }
 
     @SubscribeEvent
+    public static void registerReelModel(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+        event.register(ConnectorRenderer.REEL_MODEL);
+    }
+
+    @SubscribeEvent
     public static void clientSetup(FMLClientSetupEvent event) {
         if (ModList.get().isLoaded("create")) event.enqueueWork(com.int16stone.create.client.CreateClient::registerVisuals);
     }

@@ -46,7 +46,7 @@ Status: done
 Files: src/main/java/com/int16stone/client/Int16stoneClient.java, src/main/java/com/int16stone/client/ConnectorRenderer.java
 Do: Keep the reel's `ModelResourceLocation` constant in `ConnectorRenderer` (`REEL_MODEL`). Register it with `ModelResourceLocation.standalone(int16stone:block/big_wire_reel)` in `ModelEvent.RegisterAdditional` (mod bus, client only). In `ConnectorRenderer.render`, draw that model on a big connector when it `holdsAnyReel()`, or when the local player holds a big coil whose `LINK_START` is this connector's dimension and position. Apply the same rotation per `FACING` as `blockstates/big_wire_connector.json`, then rotate about the axle (X through the block centre, in model space) by `angle = sum of reel-link lengths / REEL_RADIUS`, where `REEL_RADIUS` is the wound core's radius in blocks. A pending reel has no links and so sits still. Measure the reel links' lengths in this loop's render frame. That means the per-link far-end computation must run for every link, not just the lower-UUID ones: only the wire drawing keeps the `uuid.compareTo(id) >= 0` skip, or the reel would spin on only half of the wires. Use the block atlas with a cutout render type and the given `packedLight`.
 Done when: `nix develop -c ./gradlew test` and `grep -q 'RegisterAdditional' src/main/java/com/int16stone/client/Int16stoneClient.java` and `grep -q 'REEL_MODEL' src/main/java/com/int16stone/client/ConnectorRenderer.java`
-Status: todo
+Status: done
 
 ## Step 6: In-world check and docs
 Files: scripts/inworld-reel.sh, docs/architecture.md

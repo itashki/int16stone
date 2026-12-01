@@ -4,6 +4,8 @@
 - `BlockEntityRenderer.getViewDistance()` defaults to 64, and `shouldRender(be, cameraPos)` culls a block entity whose centre is farther than that from the camera; `BlockEntityRenderDispatcher.render` calls it every frame (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`).
 
 ## Server ticking (1.21.1)
+- `BlockEntity.onLoad()` runs from `Level.tickBlockEntities` (the `freshBlockEntities` list) on the first block entity tick pass after the chunk adds it, i.e. when the chunk loads, not when it starts ticking (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`).
+- `/execute if loaded <pos>` is true only for an ENTITY_TICKING chunk with entities loaded (`ExecuteCommand.isChunkLoaded`), so `unless loaded` can pass while the chunk is still in memory (same jar).
 - `/tick freeze` stops block entity ticking: `Level.tickBlockEntities` reads `tickRateManager().runsNormally()` before ticking them (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`). Useful for writing both ends of a connector link by `data merge` in a test before `serverTick` sees a half-written link.
 
 ## Vanilla blocks and models (1.21.1)
@@ -16,6 +18,7 @@
 ## Blockpilot
 - `help` lists an `interact` group (`use attack mine place`) and `select`/`equip` under inventory, so a script can hold an item and use it. Only the names were checked, not the exact `use` arguments: run `help use` before relying on it (docs/plans/redpower-wires.md steps 8 and 10).
 - Flat test world: solid up to the grass at y=-61, so open air starts at y=-60 (setting a block at y=-62 or lower replaces dirt).
+- Blockpilot `leave` saves and quits singleplayer to the title screen (a full integrated server stop); `join world <folder>` opens a world again. `save`/`restore` copy a world folder by name (strings in `Help.class` of blockpilot-neoforge-1.4.2.jar in ~/.gradle; arguments not run).
 - Blockpilot held items: `server give @p <item>[components]`, `select <item>`, then `use <x,y,z> at u,v,w` right-clicks a block with it. `place` refuses an occupied position, so use `use` to add a face to an existing wire cell. An action that errs stops the script unless it starts with `?`.
 
 ## Menu sync (1.21.1)
@@ -62,3 +65,5 @@
 
 ## Custom payloads (NeoForge 21.1.268)
 - `RegisterPayloadHandlersEvent.registrar(String version)` returns a `PayloadRegistrar` with `playToServer(CustomPacketPayload.Type<T>, StreamCodec<? super RegistryFriendlyByteBuf, T>, IPayloadHandler<T>)`; the client sends with `PacketDistributor.sendToServer(payload)` (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`). Handler thread not checked.
+- `PayloadRegistrar.playToClient(Type<T>, StreamCodec<? super RegistryFriendlyByteBuf, T>, IPayloadHandler<T>)` exists alongside `playToServer` (same jar).
+- `ServerPlayer.tick` calls `containerMenu.broadcastChanges()` every tick, so an open menu can push per-tick data from `broadcastChanges` (same jar).

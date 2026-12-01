@@ -40,7 +40,7 @@ Status: done
 Files: src/main/java/com/aerostone/aeronautics/SensorReadings.java, src/main/java/com/aerostone/ConnectorBlockEntity.java
 Do: `public static int read(Level level, BlockPos pedestal, Direction face)` in `SensorReadings` returns the value for the sensor at `pedestal.above()` per Decisions (via `SensorScale.full` and `SensorScale.gimbal`), or `SignalNetwork.NONE`. `face` is the connector's `ConnectorBlock.FACING` (the pedestal side it sits on). In `ConnectorBlockEntity`: `source()` returns `SensorReadings.read(...)` on every channel when the base block is a `SensorPedestalBlock` (not big connectors, as now); `receiver()` must exclude the pedestal, since today every `aerostone` block makes a receiver. Check `level.isLoaded(pedestal.above())` like the existing base check. Use the sensor's block state property for optical `POWERED` (`OpticalSensorBlock.POWERED`).
 Done when: `nix develop -c ./gradlew test` and `grep -q SensorPedestalBlock src/main/java/com/aerostone/ConnectorBlockEntity.java`
-Status: todo
+Status: done
 
 ## Step 5: In-world check and docs
 Files: scripts/inworld-pedestal.sh, docs/architecture.md

@@ -1,5 +1,7 @@
 package com.aerostone;
 
+import com.aerostone.aeronautics.SensorPedestalBlock;
+import com.aerostone.aeronautics.SensorReadings;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -69,7 +71,7 @@ public class ConnectorBlockEntity extends BlockEntity {
     /** Only a connector on a non-emitter block of this mod is a receiver; it alone searches and stores signals. */
     private boolean receiver() {
         BlockState b = level.getBlockState(base());
-        if (big()) return false;
+        if (big() || b.getBlock() instanceof SensorPedestalBlock) return false;
         // a gate's connectors: receivers on its input faces only; the output face is a source, the rest relays
         if (b.getBlock() instanceof SignalGateBlock g) {
             int port = SignalGateBlock.port(b, getBlockState().getValue(ConnectorBlock.FACING));
@@ -286,6 +288,8 @@ public class ConnectorBlockEntity extends BlockEntity {
         if (!level.isLoaded(base)) return SignalNetwork.NONE;
         if (level.getBlockEntity(base) instanceof SignalEmitterBlockEntity e) return e.signal();
         BlockState b = level.getBlockState(base);
+        if (b.getBlock() instanceof SensorPedestalBlock)
+            return SensorReadings.read(level, base, be.getBlockState().getValue(ConnectorBlock.FACING));
         return level.getBlockEntity(base) instanceof SignalGateBlockEntity g
                 && SignalGateBlock.port(b, be.getBlockState().getValue(ConnectorBlock.FACING)) == g.op.inputs()
                 ? g.outputOn(channel) : SignalNetwork.NONE;

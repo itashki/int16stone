@@ -38,6 +38,8 @@
 
 ## Registries (NeoForge 21.1.268)
 - `DeferredRegister.addAlias(from, to)` must be called before `RegisterEvent`; lookups of `from` resolve to `to` when `from` is not registered, so a renamed item keeps old saved stacks (same jar, `DeferredRegister.java`).
+- `from` may be in another namespace (`BaseMappedRegistry.addAlias` only rejects duplicates and loops; `resolve` follows chains). `MappedRegistry.get`/`getHolder` (by `ResourceLocation` or `ResourceKey`) and `asLookup().get(key)` resolve aliases, and `BlockStateParser` reads blocks through that lookup, so `/setblock` accepts an aliased id (same jar).
+- A COMMON config registered with `registerConfig(type, spec)` gets a file named `<modid>-common.toml`, so changing the mod id leaves the old file unread (observed: `run/config/aerostone-common.toml`; NeoForge source not read).
 
 ## Create 6.0.10-280 kinetics (javap on the create-1.21.1-6.0.10-280 jar in ~/.gradle)
 - `SplitShaftRenderer.renderSafe` (and `KineticBlockEntityRenderer.renderSafe`) return at once when `VisualizationManager.supportsVisualization(level)` is true, so with Flywheel active a split-shaft block entity draws no shafts unless it has a Flywheel visualizer (Create's is `SplitShaftVisual(VisualizationContext, SplitShaftBlockEntity, float)`).

@@ -243,6 +243,8 @@ public class ConnectorBlockEntity extends BlockEntity {
     // A drop at a plot position is fine because Sable moves entities spawned in a plot out to the world.
     public void serverTick() {
         resolvePending();
+        double reelSum = 0;
+        int reelCount = 0;
         for (UUID other : List.copyOf(links.keySet())) {
             ConnectorBlockEntity o = find(level, other);
             if (o == null) continue; // far end not loaded: nothing to measure
@@ -254,13 +256,35 @@ public class ConnectorBlockEntity extends BlockEntity {
             // old saves and printed wires have no reel owner: the lower UUID takes it
             if (links.get(other) == SignalNetwork.BIG && !reels.contains(other) && !o.reels.contains(uuid)
                     && uuid.compareTo(other) < 0) holdReel(other);
-            if (SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(worldPosition),
-                    Vec3.atCenterOf(o.getBlockPos())) > snapLength(links.get(other)) * snapLength(links.get(other))) {
+            double d2 = SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(worldPosition),
+                    Vec3.atCenterOf(o.getBlockPos()));
+            if (d2 > snapLength(links.get(other)) * snapLength(links.get(other))) {
                 cut(other);
+            } else if (reels.contains(other)) {
+                reelSum += Math.sqrt(d2);
+                reelCount++;
             }
         }
+        reelSound(reelSum, reelCount);
         // only a receiver's value is read, by the block it sits on
         refresh(true);
+    }
+
+    // Transient: the previous tick's total length of the reel wires, how many were measured, and ticks until the next sound.
+    private double lastReelSum = Double.NaN;
+    private int lastReelCount;
+    private int reelCooldown;
+
+    /** Plays the reeling sound when the measured reel wires got longer or shorter; a changed wire set only re-bases. */
+    private void reelSound(double sum, int count) {
+        if (reelCooldown > 0) reelCooldown--;
+        float pitch = count == lastReelCount ? Reel.pitch(lastReelSum, sum) : 0;
+        lastReelSum = count == 0 ? Double.NaN : sum;
+        lastReelCount = count;
+        if (pitch == 0 || reelCooldown > 0) return;
+        reelCooldown = 4;
+        Vec3 p = world(level, worldPosition);
+        level.playSound(null, p.x, p.y, p.z, SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.BLOCKS, 1, pitch);
     }
 
     /** Recomputes a receiver's signals; on a change, tells the block it sits on (e.g. a decoder) to re-read them if {@code notify}. */

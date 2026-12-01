@@ -1,9 +1,14 @@
 package com.aerostone.create;
 
 import com.aerostone.Aerostone;
+import com.aerostone.ConnectorBlockEntity;
 import com.aerostone.SignalCircuitBlockEntity;
 import com.simibubi.create.api.contraption.transformable.MovedBlockTransformerRegistries;
+import com.simibubi.create.api.schematic.nbt.SafeNbtWriterRegistry;
+import com.simibubi.create.api.schematic.requirement.SchematicRequirementRegistries;
 import com.simibubi.create.content.contraptions.StructureTransform;
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -53,10 +58,37 @@ public final class CreateIntegration {
         c.sync();
     }
 
+    /** Open wires are offsets from their connector, so a rotated or mirrored print or contraption turns them with it. */
+    private static void transformConnector(BlockEntity be, StructureTransform t) {
+        if (be instanceof ConnectorBlockEntity c) c.transformOffsets(v -> turn(t, v));
+    }
+
+    /** Turns an offset as a block-free vector: each axis maps through its face (mirror first, then rotate). */
+    private static BlockPos turn(StructureTransform t, BlockPos v) {
+        Direction x = t.rotateFacing(t.mirrorFacing(Direction.EAST));
+        Direction y = t.rotateFacing(t.mirrorFacing(Direction.UP));
+        Direction z = t.rotateFacing(t.mirrorFacing(Direction.SOUTH));
+        return new BlockPos(
+                v.getX() * x.getStepX() + v.getY() * y.getStepX() + v.getZ() * z.getStepX(),
+                v.getX() * x.getStepY() + v.getY() * y.getStepY() + v.getZ() * z.getStepY(),
+                v.getX() * x.getStepZ() + v.getY() * y.getStepZ() + v.getZ() * z.getStepZ());
+    }
+
     public static void register(IEventBus bus) {
         // the circuit's entity type is not bound yet here; setup runs after registration
-        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
-                MovedBlockTransformerRegistries.BLOCK_ENTITY_TRANSFORMERS.register(Aerostone.SIGNAL_CIRCUIT_BE.get(), CreateIntegration::transformCircuit)));
+        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
+            MovedBlockTransformerRegistries.BLOCK_ENTITY_TRANSFORMERS.register(Aerostone.SIGNAL_CIRCUIT_BE.get(), CreateIntegration::transformCircuit);
+            MovedBlockTransformerRegistries.BLOCK_ENTITY_TRANSFORMERS.register(Aerostone.CONNECTOR_BE.get(), CreateIntegration::transformConnector);
+            // a printed connector costs its wires' coils on top of the connector itself, as a hand build would
+            SchematicRequirementRegistries.BLOCK_ENTITIES.register(Aerostone.CONNECTOR_BE.get(), (be, state) ->
+                    be instanceof ConnectorBlockEntity c && !c.wireCoils().isEmpty()
+                            ? new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, c.wireCoils())
+                            : ItemRequirement.NONE);
+            // a printed connector gets open wires only: never its UUID or links, so it does not share this one's identity
+            SafeNbtWriterRegistry.REGISTRY.register(Aerostone.CONNECTOR_BE.get(), (be, tag, registries) -> {
+                if (be instanceof ConnectorBlockEntity c) c.writeOpenWires(tag);
+            });
+        }));
         BLOCKS.register(bus);
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);

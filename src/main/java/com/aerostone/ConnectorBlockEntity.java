@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -44,6 +45,10 @@ public class ConnectorBlockEntity extends BlockEntity {
     private UUID uuid = UUID.randomUUID();
     // far connector's id -> the wire's channel: a dye colour id, or SignalNetwork.MULTI
     private final Map<UUID, Integer> links = new HashMap<>();
+    // the far end's offset from this connector, saved with the link so a schematic can rebuild the wire without UUIDs
+    private final Map<UUID, BlockPos> farOffset = new HashMap<>();
+    // wires left open by a printed schematic: offset to the far end -> channel, resolved once that end is placed
+    private final Map<BlockPos, Integer> pending = new HashMap<>();
     private int[] signals = noSignals();
 
     public ConnectorBlockEntity(BlockPos pos, BlockState state) {
@@ -91,12 +96,14 @@ public class ConnectorBlockEntity extends BlockEntity {
     }
 
     public void unlink(UUID other) {
+        farOffset.remove(other);
         if (links.remove(other) != null) changed();
     }
 
     /** Cuts the wire to {@code other} at both ends and drops its coil here. */
     public void cut(UUID other) {
         Integer channel = links.remove(other);
+        farOffset.remove(other);
         if (channel == null) return;
         changed();
         ConnectorBlockEntity o = find(level, other);
@@ -219,6 +226,7 @@ public class ConnectorBlockEntity extends BlockEntity {
     // Both ends run this, and whichever ticks first snaps the wire for both, so exactly one coil drops.
     // A drop at a plot position is fine because Sable moves entities spawned in a plot out to the world.
     public void serverTick() {
+        resolvePending();
         for (UUID other : List.copyOf(links.keySet())) {
             ConnectorBlockEntity o = find(level, other);
             if (o == null) continue; // far end not loaded: nothing to measure
@@ -333,6 +341,65 @@ public class ConnectorBlockEntity extends BlockEntity {
         return out;
     }
 
+    /** A printed wire stays open until the connector at its far end is placed with the matching open wire; then both ends link. */
+    private void resolvePending() {
+        for (Map.Entry<BlockPos, Integer> open : Map.copyOf(pending).entrySet()) {
+            BlockPos offset = open.getKey();
+            BlockPos farPos = worldPosition.offset(offset);
+            if (!level.isLoaded(farPos) || !(level.getBlockEntity(farPos) instanceof ConnectorBlockEntity far)) continue;
+            BlockPos back = offset.multiply(-1);
+            if (!open.getValue().equals(far.pending.get(back))) continue;
+            pending.remove(offset);
+            far.pending.remove(back);
+            link(far.uuid, open.getValue());
+            far.link(uuid, open.getValue());
+            far.changed();
+            changed();
+        }
+    }
+
+    /** Moves the offsets of this connector's wires with the schematic or contraption that carries it: a delta, so no pivot. */
+    public void transformOffsets(UnaryOperator<BlockPos> move) {
+        farOffset.replaceAll((id, off) -> move.apply(off));
+        Map<BlockPos, Integer> moved = new HashMap<>();
+        pending.forEach((off, channel) -> moved.put(move.apply(off), channel));
+        pending.clear();
+        pending.putAll(moved);
+    }
+
+    /**
+     * The wire coils a hand-built copy of these wires takes: one per wire, charged at the end whose offset is greater,
+     * so a pair pays once. A wire whose far end is outside the schematic is charged only at that end.
+     */
+    public List<ItemStack> wireCoils() {
+        List<ItemStack> out = new ArrayList<>();
+        farOffset.forEach((id, off) -> {
+            Integer channel = links.get(id);
+            if (channel != null && off.compareTo(BlockPos.ZERO) > 0) out.add(WireCoilItem.coil(channel));
+        });
+        return out;
+    }
+
+    /** What a schematic keeps of this connector's wires: each open end as an offset and channel, never a UUID, so a copy has its own identity. */
+    public void writeOpenWires(CompoundTag tag) {
+        ListTag list = new ListTag();
+        farOffset.forEach((id, off) -> {
+            Integer channel = links.get(id);
+            if (channel != null) list.add(openWire(off, channel));
+        });
+        pending.forEach((off, channel) -> list.add(openWire(off, channel)));
+        tag.put("pending", list);
+    }
+
+    private static CompoundTag openWire(BlockPos off, int channel) {
+        CompoundTag t = new CompoundTag();
+        t.putInt("x", off.getX());
+        t.putInt("y", off.getY());
+        t.putInt("z", off.getZ());
+        t.putInt("channel", channel);
+        return t;
+    }
+
     private void changed() {
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -345,12 +412,21 @@ public class ConnectorBlockEntity extends BlockEntity {
         tag.putUUID("uuid", uuid);
         ListTag list = new ListTag();
         links.forEach((id, channel) -> {
+            if (level != null) {
+                ConnectorBlockEntity far = find(level, id);
+                if (far != null) farOffset.put(id, far.worldPosition.subtract(worldPosition));
+            }
             CompoundTag t = new CompoundTag();
             t.putUUID("uuid", id);
             t.putInt("channel", channel);
+            BlockPos off = farOffset.get(id);
+            if (off != null) t.putIntArray("off", new int[] {off.getX(), off.getY(), off.getZ()});
             list.add(t);
         });
         tag.put("links", list);
+        ListTag open = new ListTag();
+        pending.forEach((off, channel) -> open.add(openWire(off, channel)));
+        tag.put("pending", open);
         tag.putIntArray("signals", signals);
     }
 
@@ -358,6 +434,8 @@ public class ConnectorBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         links.clear();
+        farOffset.clear();
+        pending.clear();
         int[] loaded = tag.getIntArray("signals");
         signals = noSignals();
         if (loaded.length == signals.length) {
@@ -368,7 +446,15 @@ public class ConnectorBlockEntity extends BlockEntity {
         // clamped like the signal: a hand-edited or corrupt value must not index past the channels
         for (Tag t : tag.getList("links", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
-            links.put(c.getUUID("uuid"), Mth.clamp(c.getInt("channel"), 0, SignalNetwork.BIG));
+            UUID id = c.getUUID("uuid");
+            links.put(id, Mth.clamp(c.getInt("channel"), 0, SignalNetwork.BIG));
+            int[] off = c.getIntArray("off");
+            if (off.length == 3) farOffset.put(id, new BlockPos(off[0], off[1], off[2]));
+        }
+        for (Tag t : tag.getList("pending", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            pending.put(new BlockPos(c.getInt("x"), c.getInt("y"), c.getInt("z")),
+                    Mth.clamp(c.getInt("channel"), 0, SignalNetwork.BIG));
         }
         // the UUID can arrive after onLoad, from a client update packet or a mod that places the block and then loads its NBT
         if (tag.hasUUID("uuid") && !tag.getUUID("uuid").equals(uuid)) {

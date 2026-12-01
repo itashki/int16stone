@@ -46,4 +46,4 @@ Status: done
 Files: scripts/inworld-pedestal.sh, docs/architecture.md
 Do: Write `scripts/inworld-pedestal.sh` in the style of `scripts/inworld-gearbox.sh` (own world, links by `data merge` under `/tick freeze`, non-zero exit on a failed check). It must cover: a reader connector wired to a connector on a pedestal under a sensor that reads non-zero in a static world (an optical sensor aimed at a block a few blocks away; read its `shouldCast`/tick in the sources jar if it needs power) shows a value above 15; a pedestal under a resting gimbal gives a side connector a real signal near 0 (within a small tolerance, since the simulated shell can nudge it; the point is a source, not "no signal"); a pedestal with nothing above shows no signal. Update `docs/architecture.md`: the `aeronautics/` package and its optional gate, the pedestal as a fourth connector role (source), the new script, and Aeronautics in the dependency list.
 Done when: `sh scripts/inworld-pedestal.sh` and `grep -q sensor_pedestal docs/architecture.md`
-Status: todo
+Status: done

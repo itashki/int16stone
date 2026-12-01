@@ -1,6 +1,7 @@
 package com.aerostone;
 
 import dev.ryanhcode.sable.companion.SableCompanion;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
@@ -109,10 +110,21 @@ public class WireCoilItem extends Item {
         return SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(a), Vec3.atCenterOf(b)) >= (big ? BIG_MAX_LENGTH * BIG_MAX_LENGTH : MAX_LENGTH * MAX_LENGTH);
     }
 
-    // shortcut: tests the straight line in this level's own coordinates, so wires between two sub-levels (or one and the world) are not checked; the sag is ignored
+    // Checks only the world (when an end is not on a sub-level) and the sub-levels of the two ends; other sub-levels are ignored. The sag is ignored.
     public static boolean blocked(Level level, BlockPos a, BlockPos b) {
-        if (a.distSqr(b) > 40 * 40) return false;
-        return BlockGetter.traverseBlocks(Vec3.atCenterOf(a), Vec3.atCenterOf(b), null,
+        Vec3 wa = SableCompanion.INSTANCE.projectOutOfSubLevel(level, Vec3.atCenterOf(a));
+        Vec3 wb = SableCompanion.INSTANCE.projectOutOfSubLevel(level, Vec3.atCenterOf(b));
+        if (wa.distanceToSqr(wb) > 40 * 40) return false;
+        SubLevelAccess sa = SableCompanion.INSTANCE.getContaining(level, a);
+        SubLevelAccess sb = SableCompanion.INSTANCE.getContaining(level, b);
+        return blockedIn(level, sa, wa, wb, a, b) || sb != sa && blockedIn(level, sb, wa, wb, a, b);
+    }
+
+    /** The world line from wa to wb tested in the blocks of one container: a sub-level's plot, or the world when null. */
+    private static boolean blockedIn(Level level, SubLevelAccess sub, Vec3 wa, Vec3 wb, BlockPos a, BlockPos b) {
+        Vec3 from = sub == null ? wa : sub.logicalPose().transformPositionInverse(wa);
+        Vec3 to = sub == null ? wb : sub.logicalPose().transformPositionInverse(wb);
+        return BlockGetter.traverseBlocks(from, to, null,
                 (c, p) -> !p.equals(a) && !p.equals(b) && !level.getBlockState(p).getCollisionShape(level, p).isEmpty(), c -> false);
     }
 

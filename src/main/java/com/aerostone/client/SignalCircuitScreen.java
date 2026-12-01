@@ -18,6 +18,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.LevelRenderer;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -155,6 +156,13 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         return k == PAL ? Aerostone.SIGNAL_EMITTER_ITEM.get() : Aerostone.GATE_ITEMS.get(k).get();
     }
 
+    /** Draws a kind as its block's top texture (flat, not the 3D item). */
+    private static void icon(GuiGraphics g, Item item, int x, int y) {
+        String id = BuiltInRegistries.ITEM.getKey(item).getPath();
+        g.blit(ResourceLocation.fromNamespaceAndPath("aerostone", "textures/block/" + (item == Aerostone.SIGNAL_EMITTER_ITEM.get() ? id + "_top" : id) + ".png"),
+                x, y, 0, 0, 16, 16, 16, 16);
+    }
+
     private static Item itemOf(Circuit.Node n) {
         return item(n.emitter ? PAL : n.op.ordinal());
     }
@@ -264,7 +272,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
             int x = ox() + n.x, y = oy() + n.y;
             g.fill(x, y, x + NW, y + nodeH(n), i == sel ? 0xFFFFFF55 : 0xFF888888);
             g.fill(x + 1, y + 1, x + NW - 1, y + nodeH(n) - 1, 0xFF333333);
-            g.renderItem(new ItemStack(itemOf(n)), x + 10, y + (nodeH(n) - 16) / 2);
+            icon(g, itemOf(n), x + 10, y + (nodeH(n) - 16) / 2);
             if (hasLive[i]) g.drawString(font, val(n.output), x + 2, y - 9, 0xFF55FF55, false);
             if (n.op == GateOp.TIMER) {
                 int[] in = design.nodeInputs(i, liveIn), w = GateOp.timerWindow(in[0], in[1]);
@@ -286,7 +294,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         for (int i = 0; i < pal.size(); i++) {
             int x = leftPos + 8 + i % 16 * 18, y = topPos + 166 + i / 16 * 18;
             if (pal.get(i) == selected) g.fill(x - 1, y - 1, x + 17, y + 17, 0xFFFFFF55);
-            g.renderItem(new ItemStack(item(pal.get(i))), x, y);
+            icon(g, item(pal.get(i)), x, y);
         }
     }
 
@@ -400,7 +408,12 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
 
     @Override
     public boolean mouseClicked(double x, double y, int button) {
-        if (super.mouseClicked(x, y, button)) return true;
+        // not super: AbstractContainerScreen always returns true, which would swallow every click below
+        for (var c : children())
+            if (c.mouseClicked(x, y, button)) {
+                setFocused(c);
+                return true;
+            }
         if (!sidesTab) return clickCircuit(x, y, button);
         pressed = button == 0;
         dragged = 0;

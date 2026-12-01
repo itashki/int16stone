@@ -29,7 +29,7 @@ Status: done
 Files: src/main/java/com/aerostone/client/SignalCircuitScreen.java
 Do: In `renderSides`, replace the shifted box with an outline of the hovered face of the centre block, a flat square on that face's plane just outside it (see Decisions). While `hovered >= 0`, draw the six neighbours faded through a translucent render type and the shader colour as in Decisions, after the opaque centre. Reset the shader colour to opaque before the signs and the outline. With nothing hovered, the view looks as it does now. Put the fade in a helper named `drawNeighbours(..., boolean faded)` so the step is checkable.
 Done when: `nix develop -c ./gradlew test` and `grep -q drawNeighbours src/main/java/com/aerostone/client/SignalCircuitScreen.java`
-Status: todo
+Status: done
 
 ## Step 4: Channel swatches and rainbow wires
 Files: src/main/java/com/aerostone/client/SignalCircuitScreen.java, src/main/resources/assets/aerostone/lang/en_us.json

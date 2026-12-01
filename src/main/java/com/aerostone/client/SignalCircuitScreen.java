@@ -365,6 +365,23 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         return topPos + 130;
     }
 
+    /** The six neighbours of the centre block; faded to half alpha through the translucent shader colour when {@code faded}. */
+    private void drawNeighbours(GuiGraphics g, com.mojang.blaze3d.vertex.PoseStack pose, MultiBufferSource buffers, boolean faded) {
+        Minecraft mc = Minecraft.getInstance();
+        if (faded) g.setColor(1, 1, 1, 0.5f);
+        for (Direction d : Direction.values()) {
+            BlockState st = mc.level.getBlockState(menu.pos.relative(d));
+            pose.pushPose();
+            pose.translate(d.getStepX(), d.getStepY(), d.getStepZ());
+            if (faded) mc.getBlockRenderer().renderSingleBlock(st, pose, buffers, 0xF000F0, OverlayTexture.NO_OVERLAY,
+                    net.neoforged.neoforge.client.model.data.ModelData.EMPTY, RenderType.entityTranslucent(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS));
+            else mc.getBlockRenderer().renderSingleBlock(st, pose, buffers, 0xF000F0, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+        g.flush();
+        g.setColor(1, 1, 1, 1);
+    }
+
     /** The centre block and its six neighbours, rotated by {@code yaw}/{@code pitch}, with the centre's signs drawn over them. */
     private void renderSides(GuiGraphics g, int mouseX, int mouseY) {
         Minecraft mc = Minecraft.getInstance();
@@ -378,22 +395,22 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         pose.translate(-0.5, -0.5, -0.5);
         MultiBufferSource.BufferSource buffers = g.bufferSource();
         BlockPos center = menu.pos;
-        for (Direction d : Direction.values()) {
-            BlockState st = mc.level.getBlockState(center.relative(d));
-            pose.pushPose();
-            pose.translate(d.getStepX(), d.getStepY(), d.getStepZ());
-            mc.getBlockRenderer().renderSingleBlock(st, pose, buffers, 0xF000F0, OverlayTexture.NO_OVERLAY);
-            pose.popPose();
-        }
         mc.getBlockRenderer().renderSingleBlock(mc.level.getBlockState(center), pose, buffers, 0xF000F0, OverlayTexture.NO_OVERLAY);
         g.flush();
+        drawNeighbours(g, pose, buffers, hovered >= 0);
         RenderSystem.disableDepthTest(); // signs and the highlight stay readable through the neighbours
         for (Direction d : Direction.values())
             CircuitRenderer.drawSign(pose, buffers, design.signs[d.ordinal()], d, 0xF000F0);
         if (hovered >= 0) {
             Direction d = Direction.values()[hovered];
-            float x = d.getStepX() * 0.51f, y = d.getStepY() * 0.51f, z = d.getStepZ() * 0.51f;
-            LevelRenderer.renderLineBox(pose, buffers.getBuffer(RenderType.lines()), x + 0.02, y + 0.02, z + 0.02, x + 0.98, y + 0.98, z + 0.98, 1, 1, 0, 1);
+            // flat square on the face plane, just outside the centre block (which spans 0..1 here)
+            float[] lo = new float[3], hi = new float[3];
+            int[] step = {d.getStepX(), d.getStepY(), d.getStepZ()};
+            for (int i = 0; i < 3; i++) {
+                lo[i] = step[i] == 0 ? 0.02f : step[i] > 0 ? 1.005f : -0.005f;
+                hi[i] = step[i] == 0 ? 0.98f : lo[i];
+            }
+            LevelRenderer.renderLineBox(pose, buffers.getBuffer(RenderType.lines()), lo[0], lo[1], lo[2], hi[0], hi[1], hi[2], 1, 1, 0, 1);
         }
         g.flush();
         RenderSystem.enableDepthTest();

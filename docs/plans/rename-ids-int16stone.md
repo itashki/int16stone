@@ -34,4 +34,4 @@ Status: done
 Files: art/*.java, art/*.bbmodel, docs/architecture.md
 Do: Point the `OUT` paths and comments in `art/*.java` at `assets/int16stone`, and change the lowercase `aerostone` namespace in `art/*.bbmodel`. The capitalised `Aerostone` in absolute paths stays. In `docs/architecture.md`, rewrite the Stack line: the display name, jar, mod id and namespace are `int16stone`; the package and class names stay `com.aerostone`/`Aerostone*`; and `Aerostone.aliasOldIds` keeps old `aerostone:*` saves loading. Update the namespace paths and the id mentions (`aerostone:circuit`, `aerostone:wire_coils`, the `aerostone` tab, "other `aerostone` blocks") to `int16stone`, but keep the `com/aerostone` source paths.
 Done when: nix develop -c ./gradlew test && test -z "$(grep -rIP '(?<!com[./])aerostone' art)" && grep -q 'aliasOldIds' docs/architecture.md && grep -q 'assets/int16stone' docs/architecture.md
-Status: todo
+Status: done

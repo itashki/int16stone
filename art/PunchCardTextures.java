@@ -4,7 +4,7 @@ import javax.imageio.ImageIO;
 
 /** Draws the punch card layers. Run from the repo root: java art/PunchCardTextures.java */
 public class PunchCardTextures {
-    static final String OUT = "src/main/resources/assets/aerostone/textures/item/";
+    static final String OUT = "src/main/resources/assets/int16stone/textures/item/";
     static final int X0 = 1, Y0 = 4, W = 14, H = 9, EDGE = 0x3a3a42;
 
     public static void main(String[] a) throws Exception {

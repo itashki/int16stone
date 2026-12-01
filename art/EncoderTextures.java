@@ -4,10 +4,10 @@ import javax.imageio.ImageIO;
 
 /**
  * Draws the encoder textures. Run from the repo root: java art/EncoderTextures.java
- * Writes 16x16 PNGs to src/main/resources/assets/aerostone/textures/block/.
+ * Writes 16x16 PNGs to src/main/resources/assets/int16stone/textures/block/.
  */
 public class EncoderTextures {
-    static final String OUT = "src/main/resources/assets/aerostone/textures/block/";
+    static final String OUT = "src/main/resources/assets/int16stone/textures/block/";
     static final int PANEL = 0x3a3a42, PANEL_DARK = 0x2a2a30, PANEL_LIGHT = 0x4a4a54, EDGE = 0x202026;
     static final int RED = 0xd42a22, RED_DARK = 0x8a1714, RED_LIGHT = 0xff5a4a, RED_HOT = 0xffb0a0;
     static final int CYAN = 0x3cc8e0, CYAN_DARK = 0x1f6f88, CYAN_LIGHT = 0x9af0ff;

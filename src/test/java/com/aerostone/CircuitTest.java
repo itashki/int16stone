@@ -240,4 +240,53 @@ class CircuitTest {
         assertEquals(64, c.nodes.size());
         assertEquals(256, c.wires.size());
     }
+
+    @Test
+    void memorySurvivesDeleteByIdAndIdsAreNotReused() {
+        Circuit c = new Circuit();
+        c.addNode(null, 0, 0);
+        int a = c.addNode(GateOp.NOT, 0, 0), sr = c.addNode(GateOp.SR_LATCH, 0, 0);
+        c.nodes.get(sr).st.q = 7;
+        c.nodes.get(sr).output = 7;
+        Circuit d = new Circuit();
+        d.nextId = c.nextId;
+        for (Circuit.Node n : c.nodes) { Circuit.Node m = Circuit.Node.of(n.kind()); m.id = n.id; d.nodes.add(m); }
+        d.removeNode(a);
+        d.keepRuntime(c);
+        assertEquals(c.nodes.get(sr).id, d.nodes.get(1).id);
+        assertEquals(7, d.nodes.get(1).output);
+        assertEquals(7, d.nodes.get(1).st.q);
+        assertEquals(3, d.nodes.get(d.addNode(null, 0, 0)).id);
+    }
+
+    @Test
+    void keepRuntimeNeedsSameKind() {
+        Circuit old = new Circuit(), c = new Circuit();
+        old.addNode(GateOp.DIVIDE, 0, 0);
+        old.nodes.get(0).output = 0;
+        c.addNode(GateOp.ADD, 0, 0);
+        c.keepRuntime(old);
+        assertEquals(NONE, c.nodes.get(0).output);
+    }
+
+    @Test
+    void sanitizeRepairsIds() {
+        Circuit c = new Circuit();
+        for (int id : new int[] {5, 5, -1}) { Circuit.Node n = Circuit.Node.of("EMITTER"); n.id = id; c.nodes.add(n); }
+        c.sanitize();
+        assertEquals(5, c.nodes.get(0).id);
+        assertEquals(6, c.nodes.get(1).id);
+        assertEquals(7, c.nodes.get(2).id);
+        assertEquals(8, c.nextId);
+    }
+
+    @Test
+    void moveNodeClamps() {
+        Circuit c = new Circuit();
+        int e = c.addNode(null, 1, 2);
+        c.moveNode(e, 99999, -99999);
+        assertEquals(Circuit.LIMIT, c.nodes.get(e).x);
+        assertEquals(-Circuit.LIMIT, c.nodes.get(e).y);
+        c.moveNode(5, 0, 0);
+    }
 }

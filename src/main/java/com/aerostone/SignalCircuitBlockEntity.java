@@ -1,7 +1,6 @@
 package com.aerostone;
 
 import java.util.Arrays;
-import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.MenuProvider;
@@ -100,6 +99,7 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         ListTag nodes = new ListTag();
         for (Circuit.Node n : circuit.nodes) {
             CompoundTag t = new CompoundTag();
+            t.putInt("id", n.id);
             t.putString("kind", n.kind());
             t.putInt("x", n.x);
             t.putInt("y", n.y);
@@ -113,6 +113,7 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
             nodes.add(t);
         }
         tag.put("nodes", nodes);
+        tag.putInt("nextId", circuit.nextId);
         ListTag wires = new ListTag();
         for (Circuit.Wire w : circuit.wires) {
             CompoundTag t = new CompoundTag();
@@ -138,9 +139,11 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         Circuit c = new Circuit();
         int[] signs = tag.getIntArray("signs");
         if (signs.length == c.signs.length) System.arraycopy(signs, 0, c.signs, 0, signs.length);
+        c.nextId = tag.getInt("nextId");
         for (Tag e : tag.getList("nodes", Tag.TAG_COMPOUND)) {
             CompoundTag t = (CompoundTag) e;
             Circuit.Node n = Circuit.Node.of(t.getString("kind"));
+            n.id = t.contains("id") ? t.getInt("id") : -1;
             n.x = t.getInt("x");
             n.y = t.getInt("y");
             n.value = t.getInt("value");
@@ -181,8 +184,7 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
     }
 
     /**
-     * Applies an edited design from a client that has the menu open. Runtime state carries over only when the node
-     * kinds are unchanged; an added kind needs the item in the inventory (creative is exempt). Returns false if refused.
+     * Applies an edited design from a client that has the menu open. Runtime state carries over per node id and kind; an added kind needs the item in the inventory (creative is exempt). Returns false if refused.
      */
     public boolean applyDesign(CompoundTag design, Player player) {
         Circuit c = read(design);
@@ -191,16 +193,7 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
             for (Item item : Stream.concat(Stream.of(Aerostone.SIGNAL_EMITTER_ITEM.get()), Aerostone.GATE_ITEMS.stream().map(h -> h.get())).toList())
                 if (count(c, item) > count(circuit, item) && !player.getInventory().contains(new ItemStack(item))) return false;
         }
-        List<String> kinds = c.nodes.stream().map(Circuit.Node::kind).toList();
-        if (kinds.equals(circuit.nodes.stream().map(Circuit.Node::kind).toList())) {
-            for (int i = 0; i < c.nodes.size(); i++) {
-                Circuit.Node o = circuit.nodes.get(i), n = c.nodes.get(i);
-                n.output = o.output;
-                n.last = o.last;
-                n.st = o.st;
-            }
-            for (int s = 0; s < c.out.length; s++) c.out[s] = circuit.out[s].clone();
-        }
+        c.keepRuntime(circuit);
         circuit = c;
         sync();
         // a reset or a sign move changes what faces emit without an output diff, so every face tells its network

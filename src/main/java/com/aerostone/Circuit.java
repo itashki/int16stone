@@ -22,7 +22,7 @@ public final class Circuit {
     public static final class Node {
         public GateOp op;
         public boolean emitter;
-        public int x, y, value, length = 10, period = 20;
+        public int id = -1, x, y, value, length = 10, period = 20;
         public int output = NONE;
         public long last = LONG_AGO;
         public GateOp.State st = new GateOp.State();
@@ -49,6 +49,8 @@ public final class Circuit {
     /** Face ({@code Direction} ordinal) to sign ordinal; always a permutation. */
     public final int[] signs = {0, 1, 2, 3, 4, 5};
     public final List<Node> nodes = new ArrayList<>();
+    /** The next node id; never goes back, so a deleted node's id is not reused. */
+    public int nextId;
     public List<Wire> wires = new ArrayList<>();
     /** Runtime output per sign and channel (NONE = no signal). */
     final int[][] out = new int[SIGNS][CH];
@@ -67,6 +69,18 @@ public final class Circuit {
     public void reset() {
         nodes.forEach(Node::reset);
         for (int[] o : out) Arrays.fill(o, NONE);
+    }
+
+    /** Copies the runtime state of every node that has the same id and kind in {@code old}, and its terminal outputs. */
+    public void keepRuntime(Circuit old) {
+        for (Node n : nodes)
+            for (Node o : old.nodes)
+                if (o.id == n.id && o.kind().equals(n.kind())) {
+                    n.output = o.output;
+                    n.last = o.last;
+                    n.st = o.st;
+                }
+        for (int s = 0; s < SIGNS; s++) out[s] = old.out[s].clone();
     }
 
     /**
@@ -120,12 +134,19 @@ public final class Circuit {
     public int addNode(GateOp op, int x, int y) {
         if (nodes.size() >= MAX_NODES) return -1;
         Node n = new Node();
+        n.id = nextId++;
         n.op = op;
         n.emitter = op == null;
         n.x = Math.max(-LIMIT, Math.min(LIMIT, x));
         n.y = Math.max(-LIMIT, Math.min(LIMIT, y));
         nodes.add(n);
         return nodes.size() - 1;
+    }
+
+    public void moveNode(int i, int x, int y) {
+        if (i < 0 || i >= nodes.size()) return;
+        nodes.get(i).x = Math.max(-LIMIT, Math.min(LIMIT, x));
+        nodes.get(i).y = Math.max(-LIMIT, Math.min(LIMIT, y));
     }
 
     /** Removes a node and its wires; later nodes shift down and wires follow. */
@@ -186,6 +207,14 @@ public final class Circuit {
             Node n = nodes.get(i);
             if (i >= MAX_NODES || (!n.emitter && n.op == null)) removeNode(i);
         }
+        // ids: keep valid unique ones, give the rest fresh ones above everything seen (a huge id counts as invalid)
+        Set<Integer> ids = new HashSet<>();
+        for (Node n : nodes) {
+            if (n.id < 0 || n.id >= 1 << 24 || !ids.add(n.id)) n.id = -1;
+            else nextId = Math.max(nextId, n.id + 1);
+        }
+        nextId = Math.max(0, Math.min(nextId, 1 << 24));
+        for (Node n : nodes) if (n.id < 0) n.id = nextId++;
         for (Node n : nodes) {
             if (n.emitter) n.op = null;
             n.x = Math.max(-LIMIT, Math.min(LIMIT, n.x));

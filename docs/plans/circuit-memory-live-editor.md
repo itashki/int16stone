@@ -33,7 +33,7 @@ Do: Add `Node.id`, `Circuit.nextId`, the id assignment in `addNode` and `sanitiz
 - `sanitize` repairs missing and duplicate ids and raises `nextId`.
 - `moveNode` clamps.
 Done when: `nix develop -c ./gradlew test --tests com.aerostone.CircuitTest` and `grep -q nextId src/main/java/com/aerostone/SignalCircuitBlockEntity.java`
-Status: todo
+Status: done
 
 ## Step 3: Live data to the open editor
 Files: src/main/java/com/aerostone/Circuit.java, src/main/java/com/aerostone/GateOp.java, src/main/java/com/aerostone/SignalCircuitBlockEntity.java, src/main/java/com/aerostone/SignalCircuitMenu.java, src/main/java/com/aerostone/CircuitLivePayload.java, src/main/java/com/aerostone/Aerostone.java, src/test/java/com/aerostone/CircuitTest.java, src/test/java/com/aerostone/GateOpTest.java

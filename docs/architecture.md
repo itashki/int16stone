@@ -1,4 +1,4 @@
-# Aerostone map
+# int16stone map
 
 A quick map for planning, so you can skip broad exploration. Read this first, then open only the files it points to. Verify details in code when they matter, since this page can drift.
 
@@ -6,6 +6,7 @@ A quick map for planning, so you can skip broad exploration. Read this first, th
 - Minecraft 1.21.1, NeoForge 21.1.268, ModDevGradle plugin (`build.gradle`).
 - Java 21. Required mod dependency: Sable (`dev.ryanhcode.sable`). Optional dev deps: JEI, Jade, Create, Create Aeronautics (Simulated), Flywheel, Registrate, Blockpilot.
 - Run everything through `nix develop -c ...` (see `CLAUDE.md` for commands).
+- The display name and jar are int16stone; the mod id, namespace, package and class names stay `aerostone`/`Aerostone` so worlds stay compatible.
 
 ## Where things live
 - `src/main/java/com/aerostone/Aerostone.java`: mod entry point. Registers every block, item, block entity, menu, data component and attachment, and the `aerostone` creative tab (all mod items; the Signal Gearbox joins it from `CreateIntegration`). Start here to add or find any registered object.

@@ -5,8 +5,8 @@ license="All Rights Reserved"
 [[mods]]
 modId="aerostone"
 version="1.0.0"
-displayName="Aerostone"
-description='''Aerostone mod.'''
+displayName="int16stone"
+description='''int16stone mod.'''
 
 [[dependencies.aerostone]]
     modId="neoforge"

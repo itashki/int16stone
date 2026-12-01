@@ -1,4 +1,5 @@
 {
+	"parent": "minecraft:block/block",
 	"textures": {
 		"0": "int16stone:block/redstone_encoder_side",
 		"1": "int16stone:block/redstone_encoder_top",

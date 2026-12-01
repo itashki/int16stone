@@ -54,6 +54,7 @@
   "gui.int16stone.gate.port.t": "Toggle (T)",
   "gui.int16stone.gate.port.length": "Length",
   "gui.int16stone.gate.port.period": "Period",
+  "gui.int16stone.gate.port.strength": "Signal strength",
   "gui.int16stone.gate.all": "All channels",
   "block.int16stone.signal_add": "Signal Adder",
   "block.int16stone.signal_add.desc": "Left (A) plus right (B), output at the front",

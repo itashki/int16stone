@@ -8,11 +8,11 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Slotless gate menu. Data slots: 0..2 the port channels (-1..15; inputs, then the output), 3 length, 4 period.
+ * Slotless gate menu. Data slots: 0..2 the port channels (-1..15; inputs, then the output), 3 length, 4 period, 5 strength.
  * Button ids: {@code port * 17 + channel + 1} (below {@link #TIMER_BASE}), or {@code TIMER_BASE + field * 32768 + value}.
  */
 public class SignalGateMenu extends AbstractContainerMenu {
-    public static final int SLOTS = 5, TIMER_BASE = 64, TIMER_RANGE = Short.MAX_VALUE + 1;
+    public static final int SLOTS = 6, TIMER_BASE = 64, TIMER_RANGE = Short.MAX_VALUE + 1;
     public final GateOp op;
     private final ContainerData data;
     private final ContainerLevelAccess access;
@@ -39,7 +39,7 @@ public class SignalGateMenu extends AbstractContainerMenu {
             return true;
         }
         int field = (id - TIMER_BASE) / TIMER_RANGE;
-        if (op != GateOp.TIMER || field > 1) return false;
+        if (op != GateOp.TIMER || field > 2) return false;
         data.set(3 + field, (id - TIMER_BASE) % TIMER_RANGE);
         return true;
     }

@@ -30,7 +30,7 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
     private final int[] channels;
     private final GateOp.State st = new GateOp.State();
     private int output = NONE;
-    private int length = 10, period = 20;
+    private int length = 10, period = 20, strength = 1;
     private long lastChange = Long.MIN_VALUE / 2;
 
     public SignalGateBlockEntity(BlockPos pos, BlockState state) {
@@ -40,11 +40,11 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
         Arrays.fill(channels, -1);
     }
 
-    /** Menu data: 0..2 port channels, 3 length, 4 period. The server clamps what the menu sets. */
+    /** Menu data: 0..2 port channels, 3 length, 4 period, 5 strength. The server clamps what the menu sets. */
     private final ContainerData data = new ContainerData() {
         @Override
         public int get(int i) {
-            return i < 3 ? (i < channels.length ? channels[i] : -1) : i == 3 ? length : period;
+            return i < 3 ? (i < channels.length ? channels[i] : -1) : i == 3 ? length : i == 4 ? period : strength;
         }
 
         @Override
@@ -53,7 +53,8 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
                 if (i >= channels.length) return;
                 channels[i] = Mth.clamp(v, -1, SignalNetwork.CHANNELS - 1);
             } else if (i == 3) length = Mth.clamp(v, 0, MAX_TIMER);
-            else period = Mth.clamp(v, 0, MAX_TIMER);
+            else if (i == 4) period = Mth.clamp(v, 0, MAX_TIMER);
+            else strength = Mth.clamp(v, 0, MAX_TIMER);
             sync();
             if (level == null || level.isClientSide) return;
             evaluate();
@@ -115,6 +116,7 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
         boolean prev = st.prev;
         long now = level.getGameTime();
         int out = op.eval(in, st, now, Int16stoneConfig.OVERFLOW.get());
+        if (op == GateOp.TIMER && out == 1) out = strength; // the timer's on value
         if (q != st.q || prev != st.prev) setChanged();
         if (out == output || now - lastChange < 2) return;
         output = out;
@@ -150,6 +152,7 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
         tag.putBoolean("prev", st.prev);
         tag.putInt("length", length);
         tag.putInt("period", period);
+        tag.putInt("strength", strength);
     }
 
     @Override
@@ -164,5 +167,6 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
         st.prev = tag.getBoolean("prev");
         length = tag.contains("length") ? Mth.clamp(tag.getInt("length"), 0, MAX_TIMER) : 10;
         period = tag.contains("period") ? Mth.clamp(tag.getInt("period"), 0, MAX_TIMER) : 20;
+        strength = tag.contains("strength") ? Mth.clamp(tag.getInt("strength"), 0, MAX_TIMER) : 1;
     }
 }

@@ -13,12 +13,12 @@ import net.minecraft.world.item.DyeColor;
 
 public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
     private final Button[] buttons = new Button[3];
-    private final EditBox[] boxes = new EditBox[2];
+    private final EditBox[] boxes = new EditBox[3];
     private boolean loading; // setValue always fires the responder; a fill must not send
 
     public SignalGateScreen(SignalGateMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
-        imageHeight = 28 + (menu.op.inputs() + 1) * 22 + (menu.op == GateOp.TIMER ? 44 : 0);
+        imageHeight = 28 + (menu.op.inputs() + 1) * 22 + (menu.op == GateOp.TIMER ? 66 : 0);
     }
 
     private static Component portName(String key) {
@@ -41,7 +41,7 @@ public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
                     .bounds(leftPos + 8, topPos + 20 + p * 22, 160, 20).build());
         }
         if (menu.op != GateOp.TIMER) return;
-        for (int f = 0; f < 2; f++) {
+        for (int f = 0; f < 3; f++) {
             int field = f;
             EditBox box = new EditBox(font, leftPos + 80, topPos + 28 + ports * 22 + f * 22, 60, 16, title);
             box.setFilter(s -> s.matches("\\d{0,5}"));
@@ -57,7 +57,7 @@ public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
     protected void containerTick() {
         // data slots arrive after init, so the boxes follow them whenever they are not being typed in
         if (menu.op == GateOp.TIMER)
-            for (int f = 0; f < 2; f++) if (!boxes[f].isFocused()) {
+            for (int f = 0; f < 3; f++) if (!boxes[f].isFocused()) {
                 loading = true;
                 boxes[f].setValue(Integer.toString(menu.slot(3 + f)));
                 loading = false;
@@ -89,5 +89,6 @@ public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
         int y = 32 + (menu.op.inputs() + 1) * 22;
         g.drawString(font, portName("length"), 8, y, 0xFFFFFF, false);
         g.drawString(font, portName("period"), 8, y + 22, 0xFFFFFF, false);
+        g.drawString(font, portName("strength"), 8, y + 44, 0xFFFFFF, false);
     }
 }

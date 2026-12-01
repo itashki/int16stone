@@ -1,15 +1,12 @@
 package com.aerostone;
 
 import java.util.Arrays;
-import java.util.stream.Stream;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -203,22 +200,17 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
     }
 
     /**
-     * Applies an edited design from a client that has the menu open. Runtime state carries over per node id and kind; an added kind needs the item in the inventory (creative is exempt). Returns false if refused.
+     * Applies an edited design from a client that has the menu open. Runtime state carries over per node id and kind. Any gate can be added: the GUI builds from nothing.
      */
-    public boolean applyDesign(CompoundTag design, Player player) {
+    public void applyDesign(CompoundTag design, Player player) {
         Circuit c = read(design);
         c.reset(); // the payload's runtime fields are not trusted
-        if (!player.getAbilities().instabuild) {
-            for (Item item : Stream.concat(Stream.of(Aerostone.SIGNAL_EMITTER_ITEM.get()), Aerostone.GATE_ITEMS.stream().map(h -> h.get())).toList())
-                if (count(c, item) > count(circuit, item) && !player.getInventory().contains(new ItemStack(item))) return false;
-        }
         c.keepRuntime(circuit);
         circuit = c;
         sync();
         // a reset or a sign move changes what faces emit without an output diff, so every face tells its network
         for (Direction d : Direction.values()) ConnectorBlockEntity.propagate(level, worldPosition.relative(d));
         evaluate();
-        return true;
     }
 
     /** The design only: no sides and no live outputs. */
@@ -229,14 +221,10 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         return tag;
     }
 
-    /** Loads a card's design, keeping this circuit's own signs. Returns false if a gate kind is missing. */
-    public boolean applyCard(CompoundTag card, Player player) {
+    /** Loads a card's design, keeping this circuit's own signs. */
+    public void applyCard(CompoundTag card, Player player) {
         CompoundTag tag = card.copy();
         tag.putIntArray("signs", circuit.signs);
-        return applyDesign(tag, player);
-    }
-
-    private static int count(Circuit c, Item item) {
-        return (int) c.nodes.stream().filter(n -> (n.emitter ? Aerostone.SIGNAL_EMITTER_ITEM.get() : Aerostone.GATE_ITEMS.get(n.op.ordinal()).get()) == item).count();
+        applyDesign(tag, player);
     }
 }

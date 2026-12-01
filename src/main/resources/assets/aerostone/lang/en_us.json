@@ -18,7 +18,6 @@
   "gui.aerostone.punch_table.error": "File error: %s",
   "message.aerostone.punch_card.saved": "Circuit saved to card",
   "message.aerostone.punch_card.loaded": "Circuit loaded from card",
-  "message.aerostone.punch_card.missing": "Missing gates for this card",
   "message.aerostone.wire.start": "Wire start set",
   "message.aerostone.wire.connected": "Wire connected",
   "message.aerostone.wire.cancelled": "Wire cancelled",

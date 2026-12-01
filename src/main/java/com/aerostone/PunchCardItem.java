@@ -28,7 +28,8 @@ public class PunchCardItem extends Item {
         if (player == null || filled && !player.isShiftKeyDown()) return InteractionResult.PASS;
         if (ctx.getLevel().isClientSide) return InteractionResult.SUCCESS;
         if (filled) {
-            say(player, be.applyCard(stack.get(Aerostone.CIRCUIT_DESIGN.get()), player) ? "loaded" : "missing");
+            be.applyCard(stack.get(Aerostone.CIRCUIT_DESIGN.get()), player);
+            say(player, "loaded");
             return InteractionResult.CONSUME;
         }
         write(stack, ctx.getHand(), player, SignalCircuitBlockEntity.card(be.circuit()));

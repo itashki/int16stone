@@ -59,3 +59,6 @@
 - Altitude sensor: `getValue()` = `clamp((normalHeight - lowSignal) / (highSignal - lowSignal), 0, 1)`, normal height mapping the build height to 0..1; signal `round(getValue()*15)`.
 - Optical sensor: `getSignal` = `round((getRaycastLength() - getRayDistance()) * 15 / getRaycastLength())` while `POWERED`, else 0.
 - Laser sensor: `getSignal` = `currentPower` clamped, the laser pointer's 0-15 power passed on. Navigation table: `getRedstoneStrength(dir)` delegates to the held `NavigationTarget` item.
+
+## Custom payloads (NeoForge 21.1.268)
+- `RegisterPayloadHandlersEvent.registrar(String version)` returns a `PayloadRegistrar` with `playToServer(CustomPacketPayload.Type<T>, StreamCodec<? super RegistryFriendlyByteBuf, T>, IPayloadHandler<T>)`; the client sends with `PacketDistributor.sendToServer(payload)` (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`). Handler thread not checked.

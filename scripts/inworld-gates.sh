@@ -54,7 +54,7 @@ tsample() {
 
 # Rows (z = 10*row): 0 ADD(7,5) -> MULTIPLY(x=14) with emitter 3; 1 ADD 30000+30000; 2 DIVIDE 5/0; 3 AND 0,5; 4 OR 0,5;
 # 5 NOT wired output to input plus an emitter; 6 ADD with wires on channels 3 and 5; 7 TIMER; 8 SR latch. Gallery of every gate at x=30.
-GATES="add subtract multiply divide modulo and or xor not nor nand equal implies greater greater_equal less less_equal not_equal bit_and bit_or bit_xor bit_not shift_left shift_right sr_latch d_flip_flop t_flip_flop timer"
+GATES="add subtract multiply divide modulo and or xor not nor nand equal implies greater greater_equal less less_equal not_equal bit_and bit_or bit_xor bit_not shift_left shift_right sr_latch d_flip_flop t_flip_flop timer random"
 SCRIPT=$(
 printf '%s\n' 'create world int16stone-gates flat' 'server tp @p 20 -59 40' 'server scoreboard objectives add n dummy'
 gate 0 add 0 0

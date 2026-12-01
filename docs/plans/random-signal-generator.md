@@ -23,4 +23,4 @@ Status: done
 Files: src/main/resources/data/int16stone/loot_table/blocks/signal_random.json, src/main/resources/data/int16stone/recipe/stonecutting/signal_random.json, src/main/resources/data/minecraft/tags/block/mineable/pickaxe.json, src/main/resources/assets/int16stone/lang/en_us.json, scripts/inworld-gates.sh, docs/architecture.md
 Do: Copy the loot table and stonecutting recipe (Empty Gate to `signal_random`) from `signal_timer`, and add `int16stone:signal_random` to the pickaxe tag. Lang: `block.int16stone.signal_random` = "Random Signal Generator", and a `.desc` along the lines of "Outputs a new random value every redstone tick at the front". Add `random` to the `GATES` list in `scripts/inworld-gates.sh`, so its placement sweep covers the zero-input gate. In `docs/architecture.md`, change "the 28 gate ops" to 29 and mention RANDOM in the signal gates feature line.
 Done when: nix develop -c ./gradlew test && grep -q signal_random src/main/resources/data/minecraft/tags/block/mineable/pickaxe.json && grep -q 'signal_random.desc' src/main/resources/assets/int16stone/lang/en_us.json && grep -q ' random' scripts/inworld-gates.sh
-Status: todo
+Status: done

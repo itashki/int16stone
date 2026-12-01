@@ -39,6 +39,7 @@
     "int16stone:signal_not",
     "int16stone:signal_not_equal",
     "int16stone:signal_or",
+    "int16stone:signal_random",
     "int16stone:signal_shift_left",
     "int16stone:signal_shift_right",
     "int16stone:signal_sr_latch",

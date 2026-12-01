@@ -109,6 +109,8 @@
   "block.int16stone.signal_d_flip_flop.desc": "Stores left (D) on the rising edge of right (Clock), output at the front",
   "block.int16stone.signal_t_flip_flop": "Signal T Flip-Flop",
   "block.int16stone.signal_t_flip_flop.desc": "Toggles on the rising edge of the back input (T), output at the front",
+  "block.int16stone.signal_random": "Random Signal Generator",
+  "block.int16stone.signal_random.desc": "Outputs a new random value every redstone tick at the front",
   "block.int16stone.signal_timer": "Signal Timer",
   "block.int16stone.signal_timer.desc": "Pulses 1 for Length (left) every Period (right) ticks, output at the front",
   "block.int16stone.signal_gate": "Empty Gate",

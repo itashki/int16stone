@@ -54,7 +54,7 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
                 channels[i] = Mth.clamp(v, -1, SignalNetwork.CHANNELS - 1);
             } else if (i == 3) length = Mth.clamp(v, 0, MAX_TIMER);
             else if (i == 4) period = Mth.clamp(v, 0, MAX_TIMER);
-            else strength = Mth.clamp(v, 0, MAX_TIMER);
+            else strength = Mth.clamp(v, SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
             sync();
             if (level == null || level.isClientSide) return;
             evaluate();
@@ -167,6 +167,6 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
         st.prev = tag.getBoolean("prev");
         length = tag.contains("length") ? Mth.clamp(tag.getInt("length"), 0, MAX_TIMER) : 10;
         period = tag.contains("period") ? Mth.clamp(tag.getInt("period"), 0, MAX_TIMER) : 20;
-        strength = tag.contains("strength") ? Mth.clamp(tag.getInt("strength"), 0, MAX_TIMER) : 1;
+        strength = tag.contains("strength") ? Mth.clamp(tag.getInt("strength"), SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL) : 1;
     }
 }

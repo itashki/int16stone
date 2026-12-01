@@ -2,6 +2,7 @@ package com.int16stone.client;
 
 import com.int16stone.GateOp;
 import com.int16stone.SignalGateMenu;
+import com.int16stone.SignalNetwork;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -44,10 +45,12 @@ public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
         for (int f = 0; f < 3; f++) {
             int field = f;
             EditBox box = new EditBox(font, leftPos + 80, topPos + 28 + ports * 22 + f * 22, 60, 16, title);
-            box.setFilter(s -> s.matches("\\d{0,5}"));
+            // strength (field 2) takes a minus sign; length and period are never negative
+            box.setFilter(s -> s.matches(field == 2 ? "-?\\d{0,6}" : "\\d{0,5}"));
             box.setResponder(s -> {
-                if (loading || s.isEmpty()) return;
-                click(SignalGateMenu.TIMER_BASE + field * SignalGateMenu.TIMER_RANGE + Math.min(Integer.parseInt(s), Short.MAX_VALUE));
+                if (loading || s.isEmpty() || s.equals("-")) return;
+                int min = field == 2 ? SignalNetwork.MIN_SIGNAL : 0;
+                click(SignalGateMenu.timerButton(field, Math.max(min, Math.min(Short.MAX_VALUE, Integer.parseInt(s)))));
             });
             boxes[f] = addRenderableWidget(box);
         }

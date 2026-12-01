@@ -15,6 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -103,6 +104,11 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
         if (op == GateOp.TIMER) { // its inputs only override the GUI values
             if (in[0] == NONE) in[0] = length;
             if (in[1] == NONE) in[1] = period;
+        }
+        if (op == GateOp.DIVIDE && in[1] == 0) { // a real zero signal only; NONE reads as 0 but is safe
+            level.removeBlock(worldPosition, false);
+            level.explode(null, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, 2f, Level.ExplosionInteraction.BLOCK);
+            return;
         }
         int q = st.q;
         boolean prev = st.prev;

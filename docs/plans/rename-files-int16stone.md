@@ -23,4 +23,4 @@ Status: done
 Files: docs/architecture.md
 Do: Rewrite the Stack line: the display name, jar, mod id, namespace and package are `int16stone` (`com.int16stone`, classes `Int16stone*`), and `Int16stone.aliasOldIds` keeps old `aerostone:*` saves loading. Update every `com/aerostone` path, `Aerostone.java`, `Aerostone.<FIELD>` mention (`LOADED_CONNECTORS`, `CIRCUIT_DESIGN`, `aliasOldIds`), `AerostoneConfig` and `AerostoneClient` to the new names. The old-id mention `aerostone:*` stays.
 Done when: nix develop -c ./gradlew test && ! grep -q -F -e 'com/aerostone' -e 'com.aerostone' -e 'Aerostone' docs/architecture.md && grep -q 'aliasOldIds' docs/architecture.md
-Status: todo
+Status: done

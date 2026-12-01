@@ -124,7 +124,7 @@ public class ConnectorBlockEntity extends BlockEntity {
     private static final double PICK_RADIUS = 0.25;
     private static final int PICK_SEGMENTS = 16;
 
-    private static Vec3 world(Level level, BlockPos pos) {
+    public static Vec3 world(Level level, BlockPos pos) {
         return SableCompanion.INSTANCE.projectOutOfSubLevel(level, Vec3.atCenterOf(pos));
     }
 

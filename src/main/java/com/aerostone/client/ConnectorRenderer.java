@@ -84,7 +84,7 @@ public class ConnectorRenderer implements BlockEntityRenderer<ConnectorBlockEnti
             float x = 0.5f + dx * t + (float) down.x * sag, y = 0.5f + dy * t + (float) down.y * sag,
                     z = 0.5f + dz * t + (float) down.z * sag;
             // a multi wire cycles through every colour along its length
-            int color = channel < 0 ? 0xFFFF3030 // preview of a wire that cannot be placed
+            int color = channel == ReaderHud.HIGHLIGHT ? 0xFFFFFFFF : channel < 0 ? 0xFFFF3030 // preview of a wire that cannot be placed
                     : FastColor.ARGB32.opaque(DyeColor.byId(channel >= SignalNetwork.MULTI ? i % 16 : channel).getTextureDiffuseColor());
             vc.addVertex(m, x + ox, y + oy, z + oz).setColor(color).setLight(light);
             vc.addVertex(m, x - ox, y - oy, z - oz).setColor(color).setLight(light);

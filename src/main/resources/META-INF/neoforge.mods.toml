@@ -35,3 +35,10 @@ description='''Aerostone mod.'''
     versionRange="[2.0.6,)"
     ordering="NONE"
     side="BOTH"
+
+[[dependencies.aerostone]]
+    modId="simulated"
+    type="optional"
+    versionRange="[1.3.2,)"
+    ordering="NONE"
+    side="BOTH"

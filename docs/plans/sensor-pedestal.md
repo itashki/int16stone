@@ -18,7 +18,7 @@ Files: build.gradle, src/main/resources/META-INF/neoforge.mods.toml
 Do: Add the two Maven artifacts per Decisions; extend the ryanhcode `exclusiveContent` filter with groups `dev.simulated_team.simulated` and `dev.eriksonn.aeronautics`. Add `simulated` as an optional dependency (`[1.3.2,)`, side BOTH) in mods.toml. The game must still start with Sable 2.0.6 and Create 6.0.10 (Simulated was built against Sable 2.0.4); if a missing runtime mod stops the load, add only that one as `runtimeOnly`.
 Run `scripts/inworld-signal.sh` as the load check: it boots the game with every mod loaded.
 Done when: `nix develop -c ./gradlew test` and `sh scripts/inworld-signal.sh`
-Status: todo
+Status: done
 
 ## Step 2: Full-range scale functions and the pedestal class
 Files: src/main/java/com/aerostone/aeronautics/SensorScale.java, src/test/java/com/aerostone/aeronautics/SensorScaleTest.java, src/main/java/com/aerostone/aeronautics/SensorPedestalBlock.java

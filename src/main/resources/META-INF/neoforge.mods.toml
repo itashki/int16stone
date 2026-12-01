@@ -31,7 +31,7 @@ description='''int16stone mod.'''
 
 [[dependencies.int16stone]]
     modId="sable"
-    type="required"
+    type="optional"
     versionRange="[2.0.6,)"
     ordering="NONE"
     side="BOTH"

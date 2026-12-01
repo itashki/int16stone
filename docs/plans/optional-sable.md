@@ -14,7 +14,7 @@ Decisions:
 Files: build.gradle, src/main/resources/META-INF/neoforge.mods.toml
 Do: Nest `dev.ryanhcode.sable-companion:sable-companion-common-1.21.1` 1.6.0 in the built jar through ModDevGradle's `jarJar` configuration. Use a range that overlaps `[1.6.0,)`, and keep the existing `compileOnly` line. Set the `sable` dependency to `type="optional"`. Add the `noSable` Gradle property switch from Decisions: when set, leave out the `runtimeOnly` Sable, Simulated and Aeronautics lines and add Companion as `runtimeOnly`. When unset, the dev runtime is exactly as today. It must work with the configuration cache on (`gradle.properties`). Fix the build.gradle comments that call Sable required or say Companion is not bundled.
 Done when: `nix develop -c ./gradlew test jar` and `nix develop -c jar tf build/libs/int16stone-1.0.0.jar | grep -q 'META-INF/jarjar/sable-companion-common'` and `grep -A1 'modId="sable"' src/main/resources/META-INF/neoforge.mods.toml | grep -q optional`
-Status: todo
+Status: done
 
 ## Step 2: Correct wire distance without Sable, checked in game both ways
 Files: src/main/java/com/int16stone/ConnectorBlockEntity.java, src/main/java/com/int16stone/WireCoilItem.java, scripts/inworld-signal.sh

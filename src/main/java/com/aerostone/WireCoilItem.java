@@ -42,7 +42,7 @@ public class WireCoilItem extends Item {
 
     /** How far below its straight line a wire of length {@code len} hangs at {@code t} (0-1); the renderer and the wire pick share it. */
     public static double sag(double t, double len) {
-        return 4 * t * (1 - t) * 0.03 * len;
+        return 4 * t * (1 - t) * Math.min(0.03 * len, 1); // capped so a long big-coil wire does not droop absurdly
     }
 
     public static DyeColor color(ItemStack stack) {

@@ -20,6 +20,7 @@
 - `help` lists an `interact` group (`use attack mine place`) and `select`/`equip` under inventory, so a script can hold an item and use it. Only the names were checked, not the exact `use` arguments: run `help use` before relying on it (docs/plans/redpower-wires.md steps 8 and 10).
 - Flat test world: solid up to the grass at y=-61, so open air starts at y=-60 (setting a block at y=-62 or lower replaces dirt).
 - Blockpilot `leave` saves and quits singleplayer to the title screen (a full integrated server stop); `join world <folder>` opens a world again. `save`/`restore` copy a world folder by name (strings in `Help.class` of blockpilot-neoforge-1.4.2.jar in ~/.gradle; arguments not run).
+- Blockpilot `use <target> sneak` right-clicks while sneaking (`InteractCommands` strings in blockpilot-neoforge-1.4.2.jar; example `use ~1,0,0 sneak`); `sneak on`/`sneak off` holds it (`MovementCommands`). Not run.
 - Blockpilot held items: `server give @p <item>[components]`, `select <item>`, then `use <x,y,z> at u,v,w` right-clicks a block with it. `place` refuses an occupied position, so use `use` to add a face to an existing wire cell. An action that errs stops the script unless it starts with `?`.
 
 ## Menu sync (1.21.1)
@@ -30,6 +31,10 @@
 - `Minecraft.pickBlock()` returns before firing `ClientHooks.onClickInput` (`InputEvent.InteractionKeyMappingTriggered`) when `hitResult` is MISS, so a middle-click at something in open air never reaches that event (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`).
 - `Minecraft.tick` fires `ClientTickEvent.Pre` (`ClientHooks.fireClientTickPre`) before `handleKeybinds`, which drains `options.keyPickItem.consumeClick()` into `pickBlock()`; while the player is using an item it drains and drops pick clicks instead (same jar).
 - Vanilla pick tail: creative does `inventory.setPickedItem(stack)` then `gameMode.handleCreativeModeItemAdd(mainHandStack, 36 + inventory.selected)`; survival does `inventory.findSlotMatchingItem(stack)` (same item and components), selects it if a hotbar slot, else `gameMode.handlePickItem(slot)` (same jar).
+
+## Block use (1.21.1, NeoForge 21.1.268)
+- `ServerPlayerGameMode.useItemOn`: `Item.onItemUseFirst` runs first; then a sneaking player with anything in either hand skips `BlockState.useItemOn`/`useWithoutItem` (unless both hands' `doesSneakBypassUse` are true) and goes straight to `Item.useOn` (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`).
+- `ItemUtils.createFilledResult(stack, player, filled)` (3-arg, `limitCreativeStackSize` true): for a player with infinite materials it returns the held stack unchanged and only adds `filled` to the inventory if absent; the 4-arg overload with `false` always consumes one and returns `filled` when the stack empties. `ArmorDyeRecipe` dyes any item in `#minecraft:dyeable` and keeps its other components (`DyedItemColor.applyDyes` uses `copyWithCount(1)`) (same jar).
 
 ## Registries (NeoForge 21.1.268)
 - `DeferredRegister.addAlias(from, to)` must be called before `RegisterEvent`; lookups of `from` resolve to `to` when `from` is not registered, so a renamed item keeps old saved stacks (same jar, `DeferredRegister.java`).
@@ -43,6 +48,9 @@
 - Create textures in the jar (16x16 checked, `assets/create/textures/block/`): `gearbox` (andesite frame, dark centre), `brass_gearbox` (brass frame), `brass_casing`, `andesite_casing`, `axis_top`, `sequenced_gearshift`; `axis` also exists (size not checked).
 - `KineticBlockEntity.getSpeed()` returns 0 while overstressed or while `/tick freeze` is on; `getTheoreticalSpeed()` returns the raw `speed` field, which is what `propagateNewSource` reads.
 - `CKinetics.maxRotationSpeed` defaults to 256; `CreativeMotorBlockEntity.DEFAULT_SPEED` is 16.
+
+- Schematicannon NBT: `BlockHelper.prepareBlockEntityData` writes a block entity's data only when its type has a `SafeNbtWriterRegistry` entry, its block is in the block tag `create:safe_nbt` (full `saveWithFullMetadata`), or the entity implements `PartialSafeNBT`; the result then goes through catnip `NBTProcessors.process`. Otherwise the cannon places the block with no data.
+- Schematic rotation: `SchematicInstances.loadWorld` calls `StructureTransform.apply(BlockEntity)` on every block entity of the placed schematic; that runs the `MovedBlockTransformerRegistries.BLOCK_ENTITY_TRANSFORMERS` entry for the entity's type, else `TransformableBlockEntity.transform` if implemented. Vanilla template rotation touches block states only, never block entity data. `StructureTransform` has `rotateFacing(Direction)` and `mirrorFacing(Direction)`.
 
 ## Flywheel 1.0.6
 - `flywheel-neoforge-1.21.1-1.0.6.jar` holds both the API and lib classes (`dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer.builder(type).factory(...).apply()`), so it alone suffices as a `compileOnly` dependency.

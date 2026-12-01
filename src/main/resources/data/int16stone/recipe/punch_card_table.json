@@ -4,7 +4,7 @@
   "pattern": ["R#R", " T "],
   "key": {
     "R": {"item": "minecraft:redstone"},
-    "#": {"item": "int16stone:punch_card"},
+    "#": {"tag": "int16stone:punch_cards"},
     "T": {"item": "minecraft:crafting_table"}
   },
   "result": {"id": "int16stone:punch_card_table", "count": 1}

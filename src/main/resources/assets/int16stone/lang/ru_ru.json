@@ -8,6 +8,7 @@
   "item.int16stone.wire_cutter": "Кусачки для проводов",
   "item.int16stone.wrench": "Гаечный ключ",
   "item.int16stone.punch_card": "Перфокарта",
+  "item.int16stone.punch_card.colored": "%s перфокарта",
   "block.int16stone.punch_card_table": "Стол для перфокарт",
   "gui.int16stone.punch_table.import": "Импорт",
   "gui.int16stone.punch_table.export": "Экспорт",

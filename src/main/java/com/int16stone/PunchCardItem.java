@@ -3,6 +3,7 @@ package com.int16stone;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
@@ -10,8 +11,21 @@ import net.minecraft.world.item.context.UseOnContext;
 
 /** Copies a Signal Circuit's design (not its sides): an empty card saves, a filled card loads while sneaking. */
 public class PunchCardItem extends Item {
-    public PunchCardItem(Properties properties) {
+    private final DyeColor color; // null for the undyed card
+
+    public PunchCardItem(DyeColor color, Properties properties) {
         super(properties);
+        this.color = color;
+    }
+
+    public DyeColor color() {
+        return color;
+    }
+
+    @Override
+    public Component getName(ItemStack stack) {
+        if (color == null) return super.getName(stack);
+        return Component.translatable("item.int16stone.punch_card.colored", Component.translatable("color.minecraft." + color.getName()));
     }
 
     @Override

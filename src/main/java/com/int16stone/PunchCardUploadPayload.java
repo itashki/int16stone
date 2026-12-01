@@ -30,7 +30,7 @@ public record PunchCardUploadPayload(CompoundTag design) implements CustomPacket
         context.enqueueWork(() -> {
             var player = context.player();
             var stack = player.getMainHandItem();
-            if (player.containerMenu instanceof PunchCardTableMenu menu && menu.stillValid(player) && stack.is(Int16stone.PUNCH_CARD.get()))
+            if (player.containerMenu instanceof PunchCardTableMenu menu && menu.stillValid(player) && stack.getItem() instanceof PunchCardItem)
                 PunchCardItem.write(stack, InteractionHand.MAIN_HAND, player, SignalCircuitBlockEntity.card(SignalCircuitBlockEntity.read(design)));
         });
     }

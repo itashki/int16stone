@@ -1,0 +1,16 @@
+{
+  "type": "int16stone:keep_card",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "tag": "int16stone:punch_cards"
+    },
+    {
+      "item": "minecraft:red_dye"
+    }
+  ],
+  "result": {
+    "id": "int16stone:red_punch_card",
+    "count": 1
+  }
+}

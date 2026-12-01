@@ -8,6 +8,7 @@
   "item.int16stone.wire_cutter": "Wire Cutter",
   "item.int16stone.wrench": "Wrench",
   "item.int16stone.punch_card": "Punch Card",
+  "item.int16stone.punch_card.colored": "%s Punch Card",
   "block.int16stone.punch_card_table": "Punch Card Table",
   "gui.int16stone.punch_table.import": "Import",
   "gui.int16stone.punch_table.export": "Export",

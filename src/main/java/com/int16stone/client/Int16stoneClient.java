@@ -46,11 +46,12 @@ public class Int16stoneClient {
                 Int16stone.WIRE_COILS.stream().map(h -> h.get()).toArray(net.minecraft.world.item.Item[]::new));
     }
 
-    // Like leather armour: tint only the grayscale body (layer 0); an undyed card keeps its texture.
+    // Tint only the grayscale body (layer 0) with the card's dye colour; the undyed card keeps its texture.
     @SubscribeEvent
     public static void registerCardColors(RegisterColorHandlersEvent.Item event) {
-        event.register((stack, layer) -> layer == 0 ? net.minecraft.world.item.component.DyedItemColor.getOrDefault(stack, -1) : -1,
-                Int16stone.PUNCH_CARD.get());
+        event.register((stack, layer) -> layer == 0 && stack.getItem() instanceof com.int16stone.PunchCardItem card
+                ? FastColor.ARGB32.opaque(card.color().getTextureDiffuseColor()) : -1,
+                Int16stone.DYED_PUNCH_CARDS.stream().map(h -> h.get()).toArray(net.minecraft.world.item.Item[]::new));
     }
 
     // Vanilla's pickBlock never fires for a wire in open air, so take the middle-click before it does.

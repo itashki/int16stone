@@ -79,7 +79,16 @@ public final class Int16stone {
     public static final DeferredHolder<Item, Item> WRENCH = ITEMS.register("wrench",
             () -> new WrenchItem(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, Item> PUNCH_CARD = ITEMS.register("punch_card",
-            () -> new PunchCardItem(new Item.Properties()));
+            () -> new PunchCardItem(null, new Item.Properties()));
+    // 16 dyed cards, indexed by DyeColor.getId(); the dye recipes (KeepCardRecipe) keep a saved design
+    public static final List<DeferredHolder<Item, Item>> DYED_PUNCH_CARDS = Arrays.stream(DyeColor.values())
+            .map(c -> ITEMS.<Item>register(c.getName() + "_punch_card", () -> new PunchCardItem(c, new Item.Properties())))
+            .toList();
+    private static final DeferredRegister<net.minecraft.world.item.crafting.RecipeSerializer<?>> RECIPE_SERIALIZERS =
+            DeferredRegister.create(Registries.RECIPE_SERIALIZER, MODID);
+    static {
+        RECIPE_SERIALIZERS.register("keep_card", () -> KeepCardRecipe.SERIALIZER);
+    }
     public static final DeferredHolder<Item, Item> PORTABLE_READER = ITEMS.register("portable_signal_reader",
             () -> new PortableReaderItem(new Item.Properties().stacksTo(1)));
 
@@ -203,6 +212,7 @@ public final class Int16stone {
         TABS.register(bus);
         BLOCK_ENTITIES.register(bus);
         COMPONENTS.register(bus);
+        RECIPE_SERIALIZERS.register(bus);
         ATTACHMENTS.register(bus);
         MENUS.register(bus);
         bus.addListener(CircuitEditPayload::register);
@@ -223,6 +233,7 @@ public final class Int16stone {
                 event.accept(WIRE_CUTTER.get());
                 event.accept(WRENCH.get());
                 event.accept(PUNCH_CARD.get());
+                for (var card : DYED_PUNCH_CARDS) event.accept(card.get());
                 event.accept(PUNCH_CARD_TABLE_ITEM.get());
                 event.accept(SIGNAL_EMITTER_ITEM.get());
                 event.accept(READER_ITEM.get());

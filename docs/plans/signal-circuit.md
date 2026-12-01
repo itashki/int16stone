@@ -41,7 +41,7 @@ Status: done
 Files: src/main/java/com/aerostone/SignalCircuitMenu.java, src/main/java/com/aerostone/CircuitEditPayload.java, src/main/java/com/aerostone/SignalCircuitBlock.java, src/main/java/com/aerostone/SignalCircuitBlockEntity.java, src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/client/SignalCircuitScreen.java, src/main/java/com/aerostone/client/AerostoneClient.java
 Do: A wrench right-click opens `SignalCircuitMenu` (slotless, holds the pos, `stillValid` by `ContainerLevelAccess`), as on gates. Register `SIGNAL_CIRCUIT_MENU` with `IMenuTypeExtension.create` reading the pos. Register `CircuitEditPayload` (`RegisterPayloadHandlersEvent`, `playToServer`; the API is in notes). Its server handler runs every check in Decisions (open menu and pos, `stillValid`, validator, item ownership for added kinds, all-or-nothing), then applies the design with the runtime carry-over rule, syncs, propagates from faces whose sign moved, and re-evaluates. It touches the level only on the server thread (use `context.enqueueWork` unless the handler already runs there). Add a `SignalCircuitScreen` shell: a large dark panel, two tab buttons (Sides, Circuit), the local design copy loaded from the client block entity, and a `send()` that posts the payload. The tab bodies come in Steps 5 and 6.
 Done when: `nix develop -c ./gradlew test`; `grep -q playToServer -r src/main/java/com/aerostone`
-Status: todo
+Status: done
 
 ## Step 5: Sides tab (3D neighbourhood view)
 Files: src/main/java/com/aerostone/client/CircuitFacePick.java, src/main/java/com/aerostone/client/SignalCircuitScreen.java, src/test/java/com/aerostone/CircuitFacePickTest.java

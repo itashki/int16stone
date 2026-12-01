@@ -1,6 +1,16 @@
 package com.aerostone;
 
 import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Stream;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -17,7 +27,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** A Signal Circuit's design and runtime state (the pure {@link Circuit}) and its glue to the connectors on its faces. */
-public class SignalCircuitBlockEntity extends BlockEntity {
+public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvider {
     private static final int NONE = SignalNetwork.NONE, CH = SignalNetwork.CHANNELS;
     private Circuit circuit = new Circuit();
 
@@ -80,6 +90,12 @@ public class SignalCircuitBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        tag.merge(write(circuit));
+    }
+
+    /** The NBT keys of docs/plans/signal-circuit.md; also the edit payload's design. */
+    public static CompoundTag write(Circuit circuit) {
+        CompoundTag tag = new CompoundTag();
         tag.putIntArray("signs", circuit.signs);
         ListTag nodes = new ListTag();
         for (Circuit.Node n : circuit.nodes) {
@@ -108,11 +124,16 @@ public class SignalCircuitBlockEntity extends BlockEntity {
         }
         tag.put("wires", wires);
         tag.putIntArray("outputs", Arrays.stream(circuit.out).flatMapToInt(Arrays::stream).toArray());
+        return tag;
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        circuit = read(tag);
+    }
+
+    public static Circuit read(CompoundTag tag) {
         // NBT can come from /data or an old world, so everything goes through the validator.
         Circuit c = new Circuit();
         int[] signs = tag.getIntArray("signs");
@@ -141,6 +162,54 @@ public class SignalCircuitBlockEntity extends BlockEntity {
             int v = out[i];
             c.out[i / CH][i % CH] = v == NONE ? NONE : Mth.clamp(v, SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
         }
+        return c;
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return getBlockState().getBlock().getName();
+    }
+
+    @Override
+    public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
+        return new SignalCircuitMenu(id, ContainerLevelAccess.create(level, worldPosition), worldPosition);
+    }
+
+    /** The design as the client sees it, for the editor's local copy. */
+    public Circuit design() {
+        return read(write(circuit));
+    }
+
+    /**
+     * Applies an edited design from a client that has the menu open. Runtime state carries over only when the node
+     * kinds are unchanged; an added kind needs the item in the inventory (creative is exempt). Returns false if refused.
+     */
+    public boolean applyDesign(CompoundTag design, Player player) {
+        Circuit c = read(design);
+        c.reset(); // the payload's runtime fields are not trusted
+        if (!player.getAbilities().instabuild) {
+            for (Item item : Stream.concat(Stream.of(Aerostone.SIGNAL_EMITTER_ITEM.get()), Aerostone.GATE_ITEMS.stream().map(h -> h.get())).toList())
+                if (count(c, item) > count(circuit, item) && !player.getInventory().contains(new ItemStack(item))) return false;
+        }
+        List<String> kinds = c.nodes.stream().map(Circuit.Node::kind).toList();
+        if (kinds.equals(circuit.nodes.stream().map(Circuit.Node::kind).toList())) {
+            for (int i = 0; i < c.nodes.size(); i++) {
+                Circuit.Node o = circuit.nodes.get(i), n = c.nodes.get(i);
+                n.output = o.output;
+                n.last = o.last;
+                n.st = o.st;
+            }
+            for (int s = 0; s < c.out.length; s++) c.out[s] = circuit.out[s].clone();
+        }
         circuit = c;
+        sync();
+        // a reset or a sign move changes what faces emit without an output diff, so every face tells its network
+        for (Direction d : Direction.values()) ConnectorBlockEntity.propagate(level, worldPosition.relative(d));
+        evaluate();
+        return true;
+    }
+
+    private static int count(Circuit c, Item item) {
+        return (int) c.nodes.stream().filter(n -> (n.emitter ? Aerostone.SIGNAL_EMITTER_ITEM.get() : Aerostone.GATE_ITEMS.get(n.op.ordinal()).get()) == item).count();
     }
 }

@@ -99,6 +99,8 @@
   "block.aerostone.signal_timer.desc": "Pulses 1 for Length (left) every Period (right) ticks, output at the front",
   "block.aerostone.signal_gate": "Empty Gate",
   "block.aerostone.signal_circuit": "Signal Circuit",
+  "gui.aerostone.circuit.tab.sides": "Sides",
+  "gui.aerostone.circuit.tab.circuit": "Circuit",
   "gui.aerostone.circuit.sign.spiral": "Spiral",
   "gui.aerostone.circuit.sign.eye": "Eye",
   "gui.aerostone.circuit.sign.crown": "Crown",

@@ -78,6 +78,7 @@ public class ConnectorBlockEntity extends BlockEntity {
             return port >= 0 && port < g.op.inputs();
         }
         return !b.is(Aerostone.SIGNAL_EMITTER.get()) && !b.is(Aerostone.SIGNAL_GATE.get())
+                && !b.is(Aerostone.REDSTONE_ENCODER.get()) && !b.is(Aerostone.BLOCK_ENCODER.get())
                 && Aerostone.MODID.equals(BuiltInRegistries.BLOCK.getKey(b.getBlock()).getNamespace());
     }
 
@@ -288,7 +289,9 @@ public class ConnectorBlockEntity extends BlockEntity {
         BlockPos base = be.base();
         if (!level.isLoaded(base)) return SignalNetwork.NONE;
         if (level.getBlockEntity(base) instanceof SignalEmitterBlockEntity e) return e.signal();
+        if (level.getBlockEntity(base) instanceof BlockEncoderBlockEntity e) return e.signal();
         BlockState b = level.getBlockState(base);
+        if (b.is(Aerostone.REDSTONE_ENCODER.get())) return b.getValue(RedstoneEncoderBlock.POWER);
         if (b.getBlock() instanceof SensorPedestalBlock)
             return SensorReadings.read(level, base, be.getBlockState().getValue(ConnectorBlock.FACING));
         if (level.getBlockEntity(base) instanceof SignalCircuitBlockEntity c) return c.outputOn(be.getBlockState().getValue(ConnectorBlock.FACING), channel);

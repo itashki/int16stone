@@ -114,6 +114,19 @@ public final class Aerostone {
     public static final DeferredHolder<Item, Item> SIGNAL_DECODER_ITEM = ITEMS.register("signal_decoder",
             () -> new BlockItem(SIGNAL_DECODER.get(), new Item.Properties()));
 
+    public static final DeferredHolder<Block, RedstoneEncoderBlock> REDSTONE_ENCODER = BLOCKS.register("redstone_encoder",
+            () -> new RedstoneEncoderBlock(BlockBehaviour.Properties.of().strength(1.5f)));
+    public static final DeferredHolder<Item, Item> REDSTONE_ENCODER_ITEM = ITEMS.register("redstone_encoder",
+            () -> new BlockItem(REDSTONE_ENCODER.get(), new Item.Properties()));
+
+    public static final DeferredHolder<Block, BlockEncoderBlock> BLOCK_ENCODER = BLOCKS.register("block_encoder",
+            () -> new BlockEncoderBlock(BlockBehaviour.Properties.of().strength(1.5f)));
+    public static final DeferredHolder<Item, Item> BLOCK_ENCODER_ITEM = ITEMS.register("block_encoder",
+            () -> new BlockItem(BLOCK_ENCODER.get(), new Item.Properties()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEncoderBlockEntity>> BLOCK_ENCODER_BE =
+            BLOCK_ENTITIES.register("block_encoder", () -> BlockEntityType.Builder
+                    .of(BlockEncoderBlockEntity::new, BLOCK_ENCODER.get()).build(null));
+
     public static final DeferredHolder<Block, Block> SIGNAL_GATE = BLOCKS.register("signal_gate",
             () -> new Block(BlockBehaviour.Properties.of().strength(1.5f)));
     public static final DeferredHolder<Item, Item> SIGNAL_GATE_ITEM = ITEMS.register("signal_gate",
@@ -179,6 +192,8 @@ public final class Aerostone {
                 event.accept(READER_ITEM.get());
                 event.accept(PORTABLE_READER.get());
                 event.accept(SIGNAL_DECODER_ITEM.get());
+                event.accept(REDSTONE_ENCODER_ITEM.get());
+                event.accept(BLOCK_ENCODER_ITEM.get());
                 event.accept(SIGNAL_GATE_ITEM.get());
                 for (var gate : GATE_ITEMS) event.accept(gate.get());
                 event.accept(SIGNAL_CIRCUIT_ITEM.get());

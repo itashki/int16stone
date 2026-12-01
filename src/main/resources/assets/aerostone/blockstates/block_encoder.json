@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "aerostone:block/block_encoder"
+    },
+    "facing=east": {
+      "model": "aerostone:block/block_encoder",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "aerostone:block/block_encoder",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "aerostone:block/block_encoder",
+      "y": 270
+    }
+  }
+}

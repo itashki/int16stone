@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "aerostone:block/redstone_encoder"
+    }
+  }
+}

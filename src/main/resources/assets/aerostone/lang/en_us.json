@@ -18,6 +18,8 @@
   "block.aerostone.signal_emitter": "Signal Emitter",
   "block.aerostone.reader": "Reader",
   "block.aerostone.signal_decoder": "Signal Decoder",
+  "block.aerostone.redstone_encoder": "Redstone Encoder",
+  "block.aerostone.block_encoder": "Block Encoder",
   "block.aerostone.signal_gearbox": "Signal Gearbox",
   "block.aerostone.sensor_pedestal": "Sensor Pedestal",
   "block.aerostone.sensor_pedestal.table.head": "Gimbal angle | Signal (full scale 180°)",

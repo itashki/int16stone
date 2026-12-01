@@ -71,4 +71,4 @@ Status: done
 Files: docs/architecture.md
 Do: Add the Signal Circuit to "Where things live" (`Circuit`, block, block entity, menu, payload, screen, renderer, `CircuitFacePick`) and "Current features" (plan link, in-world script). Add the connector's fifth role: a circuit face is both receiver and source, excluding itself. Add the known gaps: the circuit is lost on break, and the glitch from gate inputs changing in the same tick also applies between a circuit's input faces.
 Done when: `grep -q signal-circuit.md docs/architecture.md`
-Status: todo
+Status: done

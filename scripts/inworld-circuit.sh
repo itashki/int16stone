@@ -50,7 +50,7 @@ printf '%s\n' 'server setblock 10 -60 130 int16stone:signal_circuit' 'server set
   'server setblock 9 -60 130 int16stone:connector[facing=west]' 'server setblock 11 -60 130 int16stone:connector[facing=east]' \
   'server setblock 6 -60 130 int16stone:reader' 'server setblock 6 -59 130 int16stone:connector[facing=up]' 'server setblock 14 -60 130 int16stone:reader' 'server setblock 14 -59 130 int16stone:connector[facing=up]'
 em 10 125 7; em 10 135 4
-# Circuit T (z=110): a running TIMER, opened with a wrench for the live editor smoke.
+# Circuit T (z=110): a running TIMER, opened with an empty hand for the live editor smoke.
 printf '%s\n' 'server setblock 10 -60 110 int16stone:signal_circuit'
 printf '%s\n' 'server tick freeze'
 conn 10 -60 9 1 "$(lk 2)"; conn 10 -59 5 2 "$(lk 1)"; conn 10 -60 11 3 "$(lk 4)"; conn 10 -59 15 4 "$(lk 3)"
@@ -106,8 +106,8 @@ printf '%s\n' 'leave' 'join world int16stone-circuit' 'wait 100t'
 sig 12 -60 70 3 1
 printf '%s\n' 'server execute store result score a n run data get block 10 -60 70 nodes[0].q' 'server execute if score a n matches 1'
 sig 10 -58 10 3 12
-# live editor smoke: open the timer circuit with a wrench and look at it
-printf '%s\n' 'wait 20t' 'server tp @p 10 -59 107' 'server give @p int16stone:wrench' 'select int16stone:wrench' 'use 10,-60,110' 'wait 20t' screenshot screen
+# live editor smoke: open the timer circuit with an empty hand and look at it
+printf '%s\n' 'wait 20t' 'server tp @p 10 -59 107' 'server item replace entity @p weapon.mainhand with minecraft:air' 'use 10,-60,110' 'wait 20t' screenshot screen
 )
 $B --timeout 400 "$(printf '%s' "$SCRIPT" | tr '\n' ';')" > build/inworld.out 2>&1
 R=$?

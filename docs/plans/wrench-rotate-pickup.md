@@ -26,7 +26,7 @@ Status: done
 Files: src/main/java/com/int16stone/SignalEmitterBlock.java, src/main/java/com/int16stone/SignalGateBlock.java, src/main/java/com/int16stone/SignalCircuitBlock.java, scripts/inworld-circuit.sh, scripts/inworld-perf.sh
 Do: The three blocks open their menus (with the same `openMenu` calls as now) only when the main hand is empty; any held item passes on to its own use (Decisions). The two scripts that open a GUI by `use` with a wrench (`inworld-circuit.sh` near line 110, `inworld-perf.sh` near line 65) must use an empty main hand instead, for example by clearing the selected slot with a `server item replace ... with minecraft:air` command, because the wrench rotates the timer gate from Step 4 on.
 Done when: `nix develop -c ./gradlew test` and `! grep -q WRENCH src/main/java/com/int16stone/SignalEmitterBlock.java src/main/java/com/int16stone/SignalGateBlock.java src/main/java/com/int16stone/SignalCircuitBlock.java` and `! grep -q 'select int16stone:wrench' scripts/inworld-circuit.sh scripts/inworld-perf.sh`
-Status: todo
+Status: done
 
 ## Step 4: The wrench rotates blocks
 Files: src/main/java/com/int16stone/WrenchItem.java, src/main/java/com/int16stone/Int16stone.java, src/main/java/com/int16stone/SignalGateBlock.java, src/main/java/com/int16stone/SignalGateBlockEntity.java, src/main/java/com/int16stone/BlockEncoderBlock.java, src/main/java/com/int16stone/create/SignalGearboxBlock.java

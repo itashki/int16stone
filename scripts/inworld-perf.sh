@@ -62,7 +62,7 @@ if [ $R -eq 0 ]; then
   ! grep -q "change int16stone:connector" build/perf-timer.out || { echo "a running timer synced its receiver"; R=1; }
 fi
 if [ $R -eq 0 ]; then
-  $B --timeout 60 "server tp @p 38 -59 50;server give @p int16stone:wrench;select int16stone:wrench;use 40,-60,50;wait 20t" >> build/inworld-perf.out 2>&1
+  $B --timeout 60 "server tp @p 38 -59 50;server item replace entity @p weapon.mainhand with minecraft:air;use 40,-60,50;wait 20t" >> build/inworld-perf.out 2>&1
   $B --timeout 60 "perf 3s gui" > build/perf-gui.out 2>&1
   cat build/perf-gui.out
   ! grep -q container_button_click build/perf-gui.out || { echo "an open timer screen sent button clicks"; R=1; }

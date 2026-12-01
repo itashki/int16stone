@@ -31,6 +31,14 @@ public class ConnectorBlock extends Block implements EntityBlock {
     private static final VoxelShape WEST = Block.box(8, 6, 6, 16, 10, 10);
     private static final VoxelShape EAST = Block.box(0, 6, 6, 8, 10, 10);
 
+    // the reel stand of a big connector, rotated like blockstates/big_wire_connector.json
+    private static final VoxelShape BIG_UP = Block.box(2, 0, 5, 14, 11, 11);
+    private static final VoxelShape BIG_DOWN = Block.box(2, 5, 5, 14, 16, 11);
+    private static final VoxelShape BIG_NORTH = Block.box(2, 5, 5, 14, 11, 16);
+    private static final VoxelShape BIG_SOUTH = Block.box(2, 5, 0, 14, 11, 11);
+    private static final VoxelShape BIG_WEST = Block.box(5, 5, 2, 16, 11, 14);
+    private static final VoxelShape BIG_EAST = Block.box(0, 5, 2, 11, 11, 14);
+
     /** A big connector joins only big wires (and plain ones); it never reads or emits a signal, it just relays. */
     public final boolean big;
 
@@ -70,12 +78,12 @@ public class ConnectorBlock extends Block implements EntityBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return switch (state.getValue(FACING)) {
-            case UP -> UP;
-            case DOWN -> DOWN;
-            case NORTH -> NORTH;
-            case SOUTH -> SOUTH;
-            case WEST -> WEST;
-            case EAST -> EAST;
+            case UP -> big ? BIG_UP : UP;
+            case DOWN -> big ? BIG_DOWN : DOWN;
+            case NORTH -> big ? BIG_NORTH : NORTH;
+            case SOUTH -> big ? BIG_SOUTH : SOUTH;
+            case WEST -> big ? BIG_WEST : WEST;
+            case EAST -> big ? BIG_EAST : EAST;
         };
     }
 

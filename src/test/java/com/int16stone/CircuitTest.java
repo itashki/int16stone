@@ -350,4 +350,38 @@ class CircuitTest {
         c.remapFaces(f -> mirror[f]);
         assertArrayEquals(new int[] {0, 1, 4, 5, 2, 3}, c.signs);
     }
+
+    @Test
+    void sanitizeCutsHugeInputFirst() {
+        Circuit c = new Circuit();
+        for (int i = 0; i < 100_000; i++) {
+            c.nodes.add(Circuit.Node.of("BOGUS"));
+            c.wires.add(new Circuit.Wire(i, i + 1, 0, -1));
+        }
+        org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(2), c::sanitize);
+        assertTrue(c.nodes.size() <= Circuit.MAX_NODES && c.wires.size() <= Circuit.MAX_WIRES);
+    }
+
+    @Test
+    void sanitizeKeepsFirstNodesAndTheirWires() {
+        Circuit c = new Circuit();
+        for (int i = 0; i < 70; i++) c.nodes.add(Circuit.Node.of("NOT"));
+        c.wires.add(new Circuit.Wire(0, 1, 0, -1));
+        c.wires.add(new Circuit.Wire(62, 63, 0, -1));
+        for (int i = 60; i < 69; i++) c.wires.add(new Circuit.Wire(i, i + 1, 0, -1));
+        c.sanitize();
+        assertEquals(64, c.nodes.size());
+        assertEquals(java.util.List.of(new Circuit.Wire(0, 1, 0, -1), new Circuit.Wire(62, 63, 0, -1), new Circuit.Wire(60, 61, 0, -1), new Circuit.Wire(61, 62, 0, -1)), c.wires);
+    }
+
+    @Test
+    void futureTimestampsDoNotFreezeNodes() {
+        Circuit c = new Circuit();
+        int e = c.addNode(null, 0, 0), n = c.addNode(GateOp.NOT, 0, 0);
+        c.connect(e, n, 0, -1);
+        c.nodes.get(e).last = c.nodes.get(n).last = 1_000_000;
+        c.tick(noInputs(), 10, SAT);
+        assertEquals(0, c.nodes.get(e).output);
+        assertNotEquals(NONE, c.nodes.get(n).output);
+    }
 }

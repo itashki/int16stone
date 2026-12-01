@@ -101,7 +101,7 @@ public final class Circuit {
                     if (n.op.explodes(in)) return true;
                     out = n.op.eval(in, n.st, time, mode);
                 }
-                if (out == n.output || time - n.last < 2) continue;
+                if (out == n.output || (n.last <= time && time - n.last < 2)) continue; // a future stamp (copied from a world with a later clock) counts as long ago
                 n.output = out;
                 n.last = time;
                 changed = true;
@@ -220,9 +220,12 @@ public final class Circuit {
     /** Brings anything loaded from NBT or the network into range. Idempotent. */
     public void sanitize() {
         for (int i = 0; i < SIGNS; i++) if (signs[i] < 0 || signs[i] >= SIGNS) signs[i] = i;
+        // cut first: removeNode per bad node is quadratic on a crafted payload
+        if (nodes.size() > MAX_NODES) nodes.subList(MAX_NODES, nodes.size()).clear();
+        if (wires.size() > MAX_WIRES) wires = new ArrayList<>(wires.subList(0, MAX_WIRES));
         for (int i = nodes.size() - 1; i >= 0; i--) {
             Node n = nodes.get(i);
-            if (i >= MAX_NODES || (!n.emitter && n.op == null)) removeNode(i);
+            if (!n.emitter && n.op == null) removeNode(i);
         }
         // ids: keep valid unique ones, give the rest fresh ones above everything seen (a huge id counts as invalid)
         Set<Integer> ids = new HashSet<>();

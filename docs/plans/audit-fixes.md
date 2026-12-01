@@ -23,7 +23,7 @@ Do:
 - `Circuit.tick`: a node whose `last` is later than `time` counts as never changed, so it may change in this tick. This unfreezes a circuit copied into a world with an earlier game time (a Create schematic carries the full NBT).
 - Tests: `sanitize` on 100,000 unknown-kind nodes and 100,000 wires ends inside `assertTimeoutPreemptively` of 2 s and leaves at most the limits. A design of 70 valid nodes with wires touching nodes 60 to 69 keeps nodes 0 to 63 and only the wires among them. An emitter feeding a NOT, both with `last` far in the future, gives the NOT's output on the first `tick`.
 Done when: `nix develop -c ./gradlew test --tests com.int16stone.CircuitTest`
-Status: todo
+Status: done
 
 ## Step 2: One network search per tick
 Files: src/main/java/com/int16stone/SignalNetwork.java, src/test/java/com/int16stone/SignalNetworkTest.java, src/main/java/com/int16stone/ConnectorBlockEntity.java, src/main/java/com/int16stone/SignalEmitterBlockEntity.java, src/main/java/com/int16stone/BlockEncoderBlockEntity.java, src/main/java/com/int16stone/client/ReaderHud.java, scripts/inworld-perf.sh

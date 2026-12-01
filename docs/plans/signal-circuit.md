@@ -47,7 +47,7 @@ Status: done
 Files: src/main/java/com/aerostone/client/CircuitFacePick.java, src/main/java/com/aerostone/client/SignalCircuitScreen.java, src/test/java/com/aerostone/CircuitFacePickTest.java
 Do: Draw the centre block (casing plus its signs on top, using Step 3's helper) and its six neighbours from the client level, rotatable by left-drag. Highlight the face under the mouse and show its direction and sign name as text. A click without a drag calls `setSign(face, next sign)` on the local copy, then `send()`. `CircuitFacePick` is pure (doubles in, face ordinal or -1 out, no Minecraft types). Its test covers a front-on view, a rotated view and a miss.
 Done when: `nix develop -c ./gradlew test --tests 'com.aerostone.CircuitFacePickTest'`
-Status: todo
+Status: done
 
 ## Step 6: Circuit tab (field, terminals, palette, wiring)
 Files: src/main/java/com/aerostone/client/SignalCircuitScreen.java, src/main/resources/assets/aerostone/lang/en_us.json

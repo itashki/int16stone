@@ -31,4 +31,4 @@ Status: done
 Files: docs/architecture.md
 Do: In "Stack", Sable becomes optional (bundled Companion; without Sable nothing is on a sub-level). Mention `-PnoSable` and `scripts/inworld-signal.sh -PnoSable` as the no-Sable check. In the `WireCoilItem.java` line, the distance now comes from `ConnectorBlockEntity.world` projections, not Companion's distance call (the reason is in `docs/notes.md`).
 Done when: `nix develop -c ./gradlew build` and `! grep -q 'Required mod dependency: Sable' docs/architecture.md`
-Status: todo
+Status: done

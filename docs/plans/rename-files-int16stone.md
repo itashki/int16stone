@@ -17,7 +17,7 @@ Status: done
 Files: scripts/inworld-*.sh
 Do: In every script, rename the test world `aerostone-<x>` to `int16stone-<x>` everywhere it appears (the `rm -rf run/config/jei/world/local/...` path, `delete world`, `create world`, `join world`). Change the log pattern `com\.aerostone` to `com\.int16stone`; a stale pattern would make the log check pass silently. Keep the `(aerostone|int16stone):` pattern and the `aerostone:reader` / `aerostone:punch_card` / `aerostone:circuit` alias checks in `inworld-wires.sh`, since they prove that old saves still load. Update the "naming an aerostone resource" comments to say int16stone, or leave them; nothing reads them.
 Done when: nix develop -c ./gradlew test && ! grep -q -F -e 'aerostone-' -e 'com\.aerostone' scripts/*.sh && grep -q 'aerostone:reader' scripts/inworld-wires.sh && scripts/inworld-wires.sh (Bash tool 10-minute timeout, no dev client already running)
-Status: todo
+Status: done
 
 ## Step 3: Update the architecture map
 Files: docs/architecture.md

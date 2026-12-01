@@ -4,10 +4,10 @@ B=run/blockpilot/blockpilot
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p build
 touch build/smoke-start
-rm -rf run/config/jei/world/local/aerostone-circuit # stale JEI history of a deleted world names removed items
+rm -rf run/config/jei/world/local/int16stone-circuit # stale JEI history of a deleted world names removed items
 nix develop -c timeout 540 ./gradlew runClient > build/runclient.out 2>&1 &
 G=$!
-$B --wait-ready 300 "delete world aerostone-circuit" > /dev/null 2>&1
+$B --wait-ready 300 "delete world int16stone-circuit" > /dev/null 2>&1
 
 # Helpers. The backslash in "I\;" keeps the final tr from splitting the NBT int array.
 u() { printf '[I\;%s,0,0,%s]' "$1" "$1"; }
@@ -27,7 +27,7 @@ NONE=-2147483648
 # Circuit B (z=30): west terminal to east terminal on "all"; up terminal back out of the up face on "all", with an emitter and a reader on that network.
 # Circuit D (z=50): DIVIDE 5 / 0 must remove the block.
 SCRIPT=$(
-printf '%s\n' 'create world aerostone-circuit flat' 'server tp @p 20 -59 40' 'server scoreboard objectives add n dummy'
+printf '%s\n' 'create world int16stone-circuit flat' 'server tp @p 20 -59 40' 'server scoreboard objectives add n dummy'
 printf '%s\n' 'server setblock 10 -60 10 int16stone:signal_circuit' 'server setblock 10 -60 9 int16stone:connector[facing=north]' 'server setblock 10 -60 11 int16stone:connector[facing=south]' \
   'server setblock 11 -60 10 int16stone:connector[facing=east]' 'server setblock 13 -60 10 int16stone:reader' 'server setblock 12 -60 10 int16stone:connector[facing=west]' \
   'server setblock 10 -59 10 int16stone:connector[facing=up]' 'server setblock 10 -57 10 int16stone:reader' 'server setblock 10 -58 10 int16stone:connector[facing=down]'
@@ -102,7 +102,7 @@ sig 12 -60 70 3 1
 printf '%s\n' 'server data merge block 10 -60 65 {signal:0}' 'wait 20t'
 sig 12 -60 70 3 1
 # restart: a disk round trip keeps the latch, its q and the ADD sum (the swapped signs put the sum on the up face)
-printf '%s\n' 'leave' 'join world aerostone-circuit' 'wait 100t'
+printf '%s\n' 'leave' 'join world int16stone-circuit' 'wait 100t'
 sig 12 -60 70 3 1
 printf '%s\n' 'server execute store result score a n run data get block 10 -60 70 nodes[0].q' 'server execute if score a n matches 1'
 sig 10 -58 10 3 12
@@ -114,5 +114,5 @@ R=$?
 $B --timeout 60 quit > /dev/null 2>&1
 wait $G
 cat build/inworld.out
-# a WARN or ERROR naming an aerostone resource means a dangling model, texture or blockstate reference
-test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }
+# a WARN or ERROR naming an int16stone resource means a dangling model, texture or blockstate reference
+test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.int16stone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }

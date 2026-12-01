@@ -4,16 +4,16 @@ B=run/blockpilot/blockpilot
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p build
 touch build/smoke-start
-rm -rf run/config/jei/world/local/aerostone-signal # stale JEI history of a deleted world names removed items
+rm -rf run/config/jei/world/local/int16stone-signal # stale JEI history of a deleted world names removed items
 nix develop -c timeout 540 ./gradlew runClient > build/runclient.out 2>&1 &
 G=$!
-$B --wait-ready 300 "delete world aerostone-signal" > /dev/null 2>&1
+$B --wait-ready 300 "delete world int16stone-signal" > /dev/null 2>&1
 
 # Path: emitter -1234 + connector 1, red (14) wire to connector 2 on stone (relay), big (17) wire of ~396 blocks to connector 3 on stone,
 # red wire to connector 4 on a Reader. Connector 5 on another Reader side gets 500 on red from emitter 2 via connector 6.
 # Links are written by data merge under a freeze; facing points away from the base block.
 SCRIPT=$(cat <<'S'
-create world aerostone-signal flat
+create world int16stone-signal flat
 server tp @p 50 -60 5
 server scoreboard objectives add n dummy
 server setblock -4 -64 0 int16stone:signal_emitter
@@ -62,5 +62,5 @@ R=$?
 $B --timeout 60 quit > /dev/null 2>&1
 wait $G
 cat build/inworld.out
-# a WARN or ERROR naming an aerostone resource means a dangling model, texture or blockstate reference
-test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }
+# a WARN or ERROR naming an int16stone resource means a dangling model, texture or blockstate reference
+test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.int16stone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }

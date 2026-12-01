@@ -4,17 +4,17 @@ B=run/blockpilot/blockpilot
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p build
 touch build/smoke-start
-rm -rf run/config/jei/world/local/aerostone-punchcard # stale JEI history of a deleted world names removed items
+rm -rf run/config/jei/world/local/int16stone-punchcard # stale JEI history of a deleted world names removed items
 nix develop -c timeout 540 ./gradlew runClient > build/runclient-punchcard.out 2>&1 &
 G=$!
-$B --wait-ready 300 "delete world aerostone-punchcard" > /dev/null 2>&1
+$B --wait-ready 300 "delete world int16stone-punchcard" > /dev/null 2>&1
 
 C='SelectedItem.components."int16stone:circuit"'
 # near X Z: stand 3 blocks north of the circuit at X,-60,Z
 near() { printf 'server tp @p %s -59 %s\nwait 5t\n' "$1" "$(($2 - 3))"; }
 # Circuits at z=10 (A, design and signs 5,4,3,2,1,0), z=30 (B, other signs, empty), z=50 (C, empty), z=70 (D, empty, for the dyed card).
 SCRIPT=$(
-printf '%s\n' 'create world aerostone-punchcard flat'
+printf '%s\n' 'create world int16stone-punchcard flat'
 for z in 10 30 50 70; do printf 'server setblock 10 -60 %s int16stone:signal_circuit\n' "$z"; done
 printf '%s\n' 'server data merge block 10 -60 10 {signs:[I\;5,4,3,2,1,0],nodes:[{kind:ADD,x:0,y:0,value:0}],wires:[{from:-3,to:0,port:0,channel:-1},{from:0,to:-6,port:0,channel:3}]}' \
   'server data merge block 10 -60 30 {signs:[I\;2,3,4,5,0,1]}' 'wait 10t'
@@ -40,5 +40,5 @@ R=$?
 $B --timeout 60 quit > /dev/null 2>&1
 wait $G
 cat build/inworld-punchcard.out
-# a WARN or ERROR naming an aerostone resource means a dangling model, texture or blockstate reference
-test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }
+# a WARN or ERROR naming an int16stone resource means a dangling model, texture or blockstate reference
+test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.int16stone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }

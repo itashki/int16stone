@@ -6,12 +6,12 @@ mkdir -p build
 touch build/smoke-start
 nix develop -c timeout 540 ./gradlew runClient > build/runclient.out 2>&1 &
 G=$!
-$B --wait-ready 300 "delete world aerostone-pedestal" > /dev/null 2>&1
+$B --wait-ready 300 "delete world int16stone-pedestal" > /dev/null 2>&1
 
 # Each row: pedestal x=0, sensor above it, a pedestal connector, a wire to a reader connector at x=6 (channel 0). Links by data merge under a freeze.
 # z=0 optical sensor facing east at a stone 3 blocks away; z=10 resting gimbal, east face; z=20 nothing above the pedestal.
 SCRIPT=$(cat <<'S'
-create world aerostone-pedestal flat
+create world int16stone-pedestal flat
 server tp @p 3 -59 5
 server scoreboard objectives add n dummy
 server setblock 0 -60 0 int16stone:sensor_pedestal
@@ -51,5 +51,5 @@ R=$?
 $B --timeout 60 quit > /dev/null 2>&1
 wait $G
 cat build/inworld.out
-# a WARN or ERROR naming an aerostone resource means a dangling model, texture or blockstate reference
-test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }
+# a WARN or ERROR naming an int16stone resource means a dangling model, texture or blockstate reference
+test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.int16stone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }

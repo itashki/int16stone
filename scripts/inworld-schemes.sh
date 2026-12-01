@@ -5,10 +5,10 @@ B=run/blockpilot/blockpilot
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p build
 touch build/smoke-start
-rm -rf run/config/jei/world/local/aerostone-schemes # stale JEI history of a deleted world names removed items
+rm -rf run/config/jei/world/local/int16stone-schemes # stale JEI history of a deleted world names removed items
 nix develop -c timeout 540 ./gradlew runClient > build/runclient-schemes.out 2>&1 &
 G=$!
-$B --wait-ready 300 "delete world aerostone-schemes" > /dev/null 2>&1
+$B --wait-ready 300 "delete world int16stone-schemes" > /dev/null 2>&1
 
 # Helpers. The backslash in "I\;" keeps the final tr from splitting the NBT int array.
 u() { printf '[I\;%s,0,0,%s]' "$1" "$1"; }
@@ -21,7 +21,7 @@ pc() { printf 'server setblock %s %s %s int16stone:connector[facing=%s]\n' "$1" 
 is() { printf 'server execute store result score a n run data get block %s -60 %s output\nserver execute if score a n matches %s\n' "$1" "$2" "$3"; }
 
 SCRIPT=$(
-printf '%s\n' 'create world aerostone-schemes flat' 'server tp @p 25 -58 10' 'server scoreboard objectives add n dummy' 'server tick freeze'
+printf '%s\n' 'create world int16stone-schemes flat' 'server tp @p 25 -58 10' 'server scoreboard objectives add n dummy' 'server tick freeze'
 
 # Full adder. Emitters: A at 20,-60,-4; B at 20,-60,14; carry-in at 30,-60,14. Each emitter has a connector on top.
 printf '%s\n' 'server setblock 20 -60 -4 int16stone:signal_emitter' 'server setblock 20 -60 14 int16stone:signal_emitter' 'server setblock 30 -60 14 int16stone:signal_emitter'
@@ -89,5 +89,5 @@ R=$?
 $B --timeout 60 quit > /dev/null 2>&1
 wait $G
 cat build/schemes.out
-# a WARN or ERROR naming an aerostone resource means a dangling model, texture or blockstate reference
-test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }
+# a WARN or ERROR naming an int16stone resource means a dangling model, texture or blockstate reference
+test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.int16stone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }

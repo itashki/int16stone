@@ -4,10 +4,10 @@ B=run/blockpilot/blockpilot
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p build
 touch build/smoke-start
-rm -rf run/config/jei/world/local/aerostone-gates # stale JEI history of a deleted world names removed items
+rm -rf run/config/jei/world/local/int16stone-gates # stale JEI history of a deleted world names removed items
 nix develop -c timeout 540 ./gradlew runClient > build/runclient.out 2>&1 &
 G=$!
-$B --wait-ready 300 "delete world aerostone-gates" > /dev/null 2>&1
+$B --wait-ready 300 "delete world int16stone-gates" > /dev/null 2>&1
 
 # Script helpers. The backslash in "I\;" keeps the final tr from splitting the NBT int array.
 u() { printf '[I\;%s,0,0,%s]' "$1" "$1"; }
@@ -56,7 +56,7 @@ tsample() {
 # 5 NOT wired output to input plus an emitter; 6 ADD with wires on channels 3 and 5; 7 TIMER; 8 SR latch. Gallery of every gate at x=30.
 GATES="add subtract multiply divide modulo and or xor not nor nand equal implies greater greater_equal less less_equal not_equal bit_and bit_or bit_xor bit_not shift_left shift_right sr_latch d_flip_flop t_flip_flop timer"
 SCRIPT=$(
-printf '%s\n' 'create world aerostone-gates flat' 'server tp @p 20 -59 40' 'server scoreboard objectives add n dummy'
+printf '%s\n' 'create world int16stone-gates flat' 'server tp @p 20 -59 40' 'server scoreboard objectives add n dummy'
 gate 0 add 0 0
 printf '%s\n' 'server setblock 11 -60 0 int16stone:connector[facing=east]' 'server setblock 14 -60 0 int16stone:signal_multiply[facing=east]' \
   'server setblock 14 -60 -1 int16stone:connector[facing=north]' 'server setblock 14 -60 1 int16stone:connector[facing=south]' \
@@ -128,5 +128,5 @@ R=$?
 $B --timeout 60 quit > /dev/null 2>&1
 wait $G
 cat build/inworld.out
-# a WARN or ERROR naming an aerostone resource means a dangling model, texture or blockstate reference
-test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }
+# a WARN or ERROR naming an int16stone resource means a dangling model, texture or blockstate reference
+test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.int16stone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }

@@ -4,16 +4,16 @@ B=run/blockpilot/blockpilot
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p build
 touch build/smoke-start
-rm -rf run/config/jei/world/local/aerostone-gearbox # stale JEI history of a deleted world names removed items
+rm -rf run/config/jei/world/local/int16stone-gearbox # stale JEI history of a deleted world names removed items
 nix develop -c timeout 540 ./gradlew runClient > build/runclient.out 2>&1 &
 G=$!
-$B --wait-ready 300 "delete world aerostone-gearbox" > /dev/null 2>&1
+$B --wait-ready 300 "delete world int16stone-gearbox" > /dev/null 2>&1
 
 # Row z=0: motor (16 RPM) -> shaft -> gearbox facing=east at x=2 -> output shaft x=3. Receiver connector on its north side face,
 # red (14) wire to connector + emitter. Row z=10: facing=west gearbox x=8 at signal 100. Row z=20: motor feeds the output face of the gearbox x=22.
 # Links are written by data merge under a freeze; facing points away from the base block.
 SCRIPT=$(cat <<'S'
-create world aerostone-gearbox flat
+create world int16stone-gearbox flat
 server tp @p 5 -59 5
 server scoreboard objectives add n dummy
 server setblock 0 -60 0 create:creative_motor[facing=east]
@@ -89,5 +89,5 @@ R=$?
 $B --timeout 60 quit > /dev/null 2>&1
 wait $G
 cat build/inworld.out
-# a WARN or ERROR naming an aerostone resource means a dangling model, texture or blockstate reference
-test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }
+# a WARN or ERROR naming an int16stone resource means a dangling model, texture or blockstate reference
+test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.int16stone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }

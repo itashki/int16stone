@@ -4,15 +4,15 @@ B=run/blockpilot/blockpilot
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p build
 touch build/smoke-start
-rm -rf run/config/jei/world/local/aerostone-wires # stale JEI history of a deleted world names removed items
+rm -rf run/config/jei/world/local/int16stone-wires # stale JEI history of a deleted world names removed items
 nix develop -c timeout 540 ./gradlew runClient > build/runclient-wires.out 2>&1 &
 G=$!
-$B --wait-ready 300 "delete world aerostone-wires" > /dev/null 2>&1
+$B --wait-ready 300 "delete world int16stone-wires" > /dev/null 2>&1
 
 # Connectors A (10,-60,10) and B (13,-60,10) hold reciprocal open wires: placing both links them.
 # C (10,-60,30) holds an open wire to an empty spot: it must stay open.
 SCRIPT=$(
-printf '%s\n' 'create world aerostone-wires flat'
+printf '%s\n' 'create world int16stone-wires flat'
 printf '%s\n' 'server setblock 10 -60 10 int16stone:connector' 'server setblock 13 -60 10 int16stone:connector' 'server setblock 10 -60 30 int16stone:connector'
 printf '%s\n' 'server tp @p 10 -59 7' 'wait 10t'
 printf '%s\n' 'server data merge block 10 -60 10 {pending:[{x:3,y:0,z:0,channel:0}]}' 'server data merge block 13 -60 10 {pending:[{x:-3,y:0,z:0,channel:0}]}'
@@ -29,4 +29,4 @@ R=$?
 $B --timeout 60 quit > /dev/null 2>&1
 wait $G
 cat build/inworld-wires.out
-test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }
+test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.int16stone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }

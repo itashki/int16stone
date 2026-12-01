@@ -38,7 +38,7 @@ Status: done
 Files: src/main/java/com/int16stone/WrenchItem.java, src/main/java/com/int16stone/Int16stone.java, src/main/java/com/int16stone/SignalCircuitBlock.java
 Do: In `WrenchItem.useOn`, a sneaking player using the wrench from the main hand on an `int16stone` block breaks it on the server through `ServerPlayerGameMode.destroyBlock`. Every `ItemEntity` that joins that level during the call is cancelled and its stack collected (Decisions: one scoped capture, cleared in a `finally`, listener registered on `NeoForge.EVENT_BUS` the way `Int16stone` registers its others). The collected stacks go to the inventory only after the capture is cleared. The client returns sidedSuccess without breaking anything. Creative players also get the block's `Block.getDrops` (tool = wrench), collected before the break. Do not touch `ConnectorBlockEntity.cut`/`dropCoil`; the one-coil rule must still hold. `SignalCircuitBlock.getDrops(state, LootParams.Builder)`: when `LootContextParams.TOOL` is a wrench and the block entity is a circuit, call `saveToItem` on the dropped circuit stack. Placing that stack restores the design, sides and memory, and the client shows the signs at once (check that the client copy gets the data).
 Done when: `nix develop -c ./gradlew test` and `grep -q EntityJoinLevelEvent src/main/java/com/int16stone/WrenchItem.java` and `grep -q saveToItem src/main/java/com/int16stone/SignalCircuitBlock.java`
-Status: todo
+Status: done
 
 ## Step 6: Better wrench texture
 Files: art/WrenchTexture.java, src/main/resources/assets/int16stone/textures/item/wrench.png

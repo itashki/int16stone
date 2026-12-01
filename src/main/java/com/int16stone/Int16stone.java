@@ -187,6 +187,7 @@ public final class Int16stone {
     public Int16stone(IEventBus bus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, Int16stoneConfig.SPEC);
         NeoForge.EVENT_BUS.addListener(ConnectorBlockEntity::useOnWire);
+        NeoForge.EVENT_BUS.addListener(WrenchItem::onItemJoin);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
             if (!e.getLevel().isClientSide) ConnectorBlockEntity.tickShadows(e.getLevel());
         });

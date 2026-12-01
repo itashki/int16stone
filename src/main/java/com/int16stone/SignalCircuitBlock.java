@@ -1,6 +1,10 @@
 package com.int16stone;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -35,6 +39,16 @@ public class SignalCircuitBlock extends Block implements EntityBlock {
         if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof SignalCircuitBlockEntity be) player.openMenu(be, pos);
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** A wrench pickup keeps the design: the dropped circuit carries the block entity data. */
+    @Override
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        List<ItemStack> drops = super.getDrops(state, params);
+        if (params.getOptionalParameter(LootContextParams.TOOL) instanceof ItemStack tool && tool.is(Int16stone.WRENCH.get())
+                && params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof SignalCircuitBlockEntity be)
+            drops.stream().filter(d -> d.is(asItem())).forEach(d -> be.saveToItem(d, params.getLevel().registryAccess()));
+        return drops;
     }
 
     @Override

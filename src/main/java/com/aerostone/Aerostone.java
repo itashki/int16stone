@@ -162,6 +162,13 @@ public final class Aerostone {
     public static final DeferredHolder<MenuType<?>, MenuType<SignalCircuitMenu>> SIGNAL_CIRCUIT_MENU = MENUS.register("signal_circuit",
             () -> IMenuTypeExtension.create((id, inv, buf) -> new SignalCircuitMenu(id, ContainerLevelAccess.NULL, buf.readBlockPos(), inv.player)));
 
+    public static final DeferredHolder<Block, PunchCardTableBlock> PUNCH_CARD_TABLE = BLOCKS.register("punch_card_table",
+            () -> new PunchCardTableBlock(BlockBehaviour.Properties.of().strength(2.5f)));
+    public static final DeferredHolder<Item, Item> PUNCH_CARD_TABLE_ITEM = ITEMS.register("punch_card_table",
+            () -> new BlockItem(PUNCH_CARD_TABLE.get(), new Item.Properties()));
+    public static final DeferredHolder<MenuType<?>, MenuType<PunchCardTableMenu>> PUNCH_CARD_TABLE_MENU = MENUS.register("punch_card_table",
+            () -> IMenuTypeExtension.create((id, inv, buf) -> new PunchCardTableMenu(id, ContainerLevelAccess.NULL, buf.readBlockPos())));
+
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
     // items are added by BuildCreativeModeTabContentsEvent listeners, so CreateIntegration can add the gearbox
@@ -181,6 +188,7 @@ public final class Aerostone {
         MENUS.register(bus);
         bus.addListener(CircuitEditPayload::register);
         bus.addListener(CircuitLivePayload::register);
+        bus.addListener(PunchCardUploadPayload::register);
         // the signal gearbox needs Create; without it the block, item and entity type do not exist
         if (ModList.get().isLoaded("create")) com.aerostone.create.CreateIntegration.register(bus);
         // the sensor pedestal needs Simulated (Create Aeronautics)
@@ -195,6 +203,7 @@ public final class Aerostone {
                 event.accept(WIRE_CUTTER.get());
                 event.accept(WRENCH.get());
                 event.accept(PUNCH_CARD.get());
+                event.accept(PUNCH_CARD_TABLE_ITEM.get());
                 event.accept(SIGNAL_EMITTER_ITEM.get());
                 event.accept(READER_ITEM.get());
                 event.accept(PORTABLE_READER.get());

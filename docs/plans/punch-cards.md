@@ -79,7 +79,7 @@ Do:
 - `PunchCardUploadPayload(CompoundTag design)` is a playToServer payload registered like `CircuitEditPayload`. Its handler is enqueued and requires that the open menu is a valid `PunchCardTableMenu` and that the main hand holds a `punch_card`. It then writes `card(read(design))` onto that card with the card-writing rule; an import overwrites a filled card and keeps its dye.
 - Add lang entries for the block and the screen strings step 6 uses.
 Done when: `nix develop -c ./gradlew test`; `grep -q PunchCardUploadPayload::register src/main/java/com/aerostone/Aerostone.java`
-Status: todo
+Status: done
 
 ## Step 6: Punch Card Table screen with file export and import
 Files: src/main/java/com/aerostone/client/PunchCardTableScreen.java, src/main/java/com/aerostone/client/AerostoneClient.java

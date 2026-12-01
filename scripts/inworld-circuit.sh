@@ -1,0 +1,76 @@
+#!/bin/sh
+# In-world check for the Signal Circuit (docs/plans/signal-circuit.md). Needs no dev client running; exits non-zero on any failed check.
+B=run/blockpilot/blockpilot
+cd "$(dirname "$0")/.." || exit 1
+mkdir -p build
+touch build/smoke-start
+rm -rf run/config/jei/world/local/aerostone-circuit # stale JEI history of a deleted world names removed items
+nix develop -c timeout 540 ./gradlew runClient > build/runclient.out 2>&1 &
+G=$!
+$B --wait-ready 300 "delete world aerostone-circuit" > /dev/null 2>&1
+
+# Helpers. The backslash in "I\;" keeps the final tr from splitting the NBT int array.
+u() { printf '[I\;%s,0,0,%s]' "$1" "$1"; }
+lk() { printf '{uuid:%s,channel:%s}' "$(u "$1")" "${2:-14}"; }
+conn() { printf 'server data merge block %s %s %s {uuid:%s,links:[%s]}\n' "$1" "$2" "$3" "$(u "$4")" "$5"; }
+# em X Z V ID: an emitter of value V at X,z with a connector (uuid ID) on top
+em() {
+  printf 'server setblock %s -60 %s aerostone:signal_emitter\n' "$1" "$2"
+  test "$3" -eq 0 || printf 'server data merge block %s -60 %s {signal:%s}\n' "$1" "$2" "$3" # a merge that changes nothing is an error
+  printf 'server setblock %s -59 %s aerostone:connector[facing=up]\n' "$1" "$2"
+}
+# sig X Y Z CH V: the connector at X Y Z reads V on channel CH
+sig() { printf 'server execute store result score a n run data get block %s %s %s signals[%s]\nserver execute if score a n matches %s\n' "$1" "$2" "$3" "$4" "$5"; }
+NONE=-2147483648
+# Circuit A (z=10): default signs, face order down up north south west east = SPIRAL EYE CROWN KEY FLAME WAVE. North (CROWN) 7 and south (KEY) 5
+# feed an ADD whose output goes to the WAVE terminal on channel 3 only, seen by a reader on the east face (and on the up face after a swap).
+# Circuit B (z=30): west terminal to east terminal on "all"; up terminal back out of the up face on "all", with an emitter and a reader on that network.
+# Circuit D (z=50): DIVIDE 5 / 0 must remove the block.
+SCRIPT=$(
+printf '%s\n' 'create world aerostone-circuit flat' 'server tp @p 20 -59 40' 'server scoreboard objectives add n dummy'
+printf '%s\n' 'server setblock 10 -60 10 aerostone:signal_circuit' 'server setblock 10 -60 9 aerostone:connector[facing=north]' 'server setblock 10 -60 11 aerostone:connector[facing=south]' \
+  'server setblock 11 -60 10 aerostone:connector[facing=east]' 'server setblock 13 -60 10 aerostone:reader' 'server setblock 12 -60 10 aerostone:connector[facing=west]' \
+  'server setblock 10 -59 10 aerostone:connector[facing=up]' 'server setblock 10 -57 10 aerostone:reader' 'server setblock 10 -58 10 aerostone:connector[facing=down]'
+em 10 5 7; em 10 15 5
+printf '%s\n' 'server setblock 10 -60 30 aerostone:signal_circuit' 'server setblock 9 -60 30 aerostone:connector[facing=west]' \
+  'server setblock 11 -60 30 aerostone:connector[facing=east]' 'server setblock 13 -60 30 aerostone:reader' 'server setblock 12 -60 30 aerostone:connector[facing=west]' \
+  'server setblock 10 -59 30 aerostone:connector[facing=up]' 'server setblock 10 -60 36 aerostone:reader' 'server setblock 10 -59 36 aerostone:connector[facing=up]'
+em 6 30 9; em 10 33 5
+printf '%s\n' 'server setblock 10 -60 50 aerostone:signal_circuit' 'server setblock 10 -60 49 aerostone:connector[facing=north]' 'server setblock 10 -60 51 aerostone:connector[facing=south]'
+em 10 45 5; em 10 55 0
+printf '%s\n' 'server tick freeze'
+conn 10 -60 9 1 "$(lk 2)"; conn 10 -59 5 2 "$(lk 1)"; conn 10 -60 11 3 "$(lk 4)"; conn 10 -59 15 4 "$(lk 3)"
+conn 11 -60 10 5 "$(lk 6 16)"; conn 12 -60 10 6 "$(lk 5 16)"; conn 10 -59 10 7 "$(lk 8 16)"; conn 10 -58 10 8 "$(lk 7 16)"
+conn 9 -60 30 21 "$(lk 22)"; conn 6 -59 30 22 "$(lk 21)"; conn 11 -60 30 23 "$(lk 24)"; conn 12 -60 30 24 "$(lk 23)"
+conn 10 -59 30 25 "$(lk 26),$(lk 27)"; conn 10 -59 33 26 "$(lk 25)"; conn 10 -59 36 27 "$(lk 25)"
+conn 10 -60 49 31 "$(lk 32)"; conn 10 -59 45 32 "$(lk 31)"; conn 10 -60 51 33 "$(lk 34)"; conn 10 -59 55 34 "$(lk 33)"
+# inputs: terminal -3 = CROWN (north), -4 = KEY (south), -5 = FLAME (west), -6 = WAVE (east), -2 = EYE (up)
+printf '%s\n' 'server data merge block 10 -60 10 {nodes:[{kind:ADD,x:0,y:0,value:0}],wires:[{from:-3,to:0,port:0,channel:-1},{from:-4,to:0,port:1,channel:-1},{from:0,to:-6,port:0,channel:3}]}'
+printf '%s\n' 'server data merge block 10 -60 30 {wires:[{from:-5,to:-6,port:0,channel:-1},{from:-2,to:-2,port:0,channel:-1}]}'
+printf '%s\n' 'server tick unfreeze' 'wait 40t'
+# the sum 12 is on channel 3 of the WAVE face only
+sig 12 -60 10 3 12
+sig 12 -60 10 5 $NONE
+sig 10 -58 10 3 $NONE
+# swap the signs of the up and east faces: WAVE moves to the up face
+printf '%s\n' 'server data merge block 10 -60 10 {signs:[I\;0,5,2,3,4,1]}' 'wait 20t'
+sig 10 -58 10 3 12
+sig 12 -60 10 3 $NONE
+# terminal to terminal on all passes 9 through
+sig 12 -60 30 14 9
+# self-exclusion: the up face passes 5 back out; the outside emitter drops to 3 and the reader on that network follows
+sig 10 -59 36 14 5
+printf '%s\n' 'server data merge block 10 -60 33 {signal:3}' 'wait 20t'
+sig 10 -59 36 14 3
+# 5 / 0 removes the block
+printf '%s\n' 'server execute if block 10 -60 50 aerostone:signal_circuit' 'server tick freeze' \
+  'server data merge block 10 -60 50 {nodes:[{kind:DIVIDE,x:0,y:0,value:0}],wires:[{from:-3,to:0,port:0,channel:-1},{from:-4,to:0,port:1,channel:-1},{from:0,to:-6,port:0,channel:-1}]}' \
+  'server tick unfreeze' 'wait 20t' 'server execute if block 10 -60 50 air'
+)
+$B --timeout 400 "$(printf '%s' "$SCRIPT" | tr '\n' ';')" > build/inworld.out 2>&1
+R=$?
+$B --timeout 60 quit > /dev/null 2>&1
+wait $G
+cat build/inworld.out
+# a WARN or ERROR naming an aerostone resource means a dangling model, texture or blockstate reference
+test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "aerostone:|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }

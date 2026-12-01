@@ -65,7 +65,7 @@ Status: done
 Files: scripts/inworld-circuit.sh
 Do: Write a blockpilot script in the style of `scripts/inworld-gates.sh` (fresh world, freeze while writing links, non-zero exit on failure). It places a circuit and writes its design with `data merge` using the NBT keys from Decisions. Cases: two emitters on two faces feed an ADD whose output goes to a third face on a chosen channel, and a reader there shows the sum on that channel only. Re-merging `signs` to swap two faces moves the output to the other face. A terminal-to-terminal wire on "all" passes a value through. A face whose input passes back out of the same face on "all": the outside emitter drops from 5 to 3 and a reader on that network follows to 3, which exercises the self-exclusion in the connector refresh. A DIVIDE with an emitter of 0 on B removes the block (check it is air).
 Done when: `sh scripts/inworld-circuit.sh`
-Status: todo
+Status: done
 
 ## Step 9: Architecture map
 Files: docs/architecture.md

@@ -351,7 +351,8 @@ public class ConnectorBlockEntity extends BlockEntity {
         int[] s = networkSignals();
         if (Arrays.equals(s, signals)) return;
         signals = s;
-        changed();
+        // only ReaderRenderer reads receiver signals on the client
+        if (level.getBlockState(base()).getBlock() instanceof ReaderBlock) changed(); else setChanged();
         if (notify) level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
     }
 

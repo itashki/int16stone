@@ -75,7 +75,7 @@ Do:
   - A timer gate opened with the wrench and left open for 3 s: `perf 3s` reports no `container_button_click` line, and the gate still has `length:10` and `period:20`.
   - A timer with `{length:2,period:4}` wired to a receiver on a Signal Decoder: over 20 samples the receiver's server-side `signals[0]` is seen as both 0 and 1 (sampled as `scripts/inworld-gates.sh` samples its timer), and `perf 3s` reports no `change int16stone:connector` line.
 Done when: `nix develop -c ./gradlew test` and `sh scripts/inworld-perf.sh`
-Status: todo
+Status: done
 
 ## Step 6: Small circuit packets when only runtime state changed
 Files: src/main/java/com/int16stone/Circuit.java, src/test/java/com/int16stone/CircuitTest.java, src/main/java/com/int16stone/SignalCircuitBlockEntity.java, src/main/java/com/int16stone/create/CreateIntegration.java

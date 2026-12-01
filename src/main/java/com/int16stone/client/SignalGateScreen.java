@@ -14,6 +14,7 @@ import net.minecraft.world.item.DyeColor;
 public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
     private final Button[] buttons = new Button[3];
     private final EditBox[] boxes = new EditBox[2];
+    private boolean loading; // setValue always fires the responder; a fill must not send
 
     public SignalGateScreen(SignalGateMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
@@ -45,7 +46,7 @@ public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
             EditBox box = new EditBox(font, leftPos + 80, topPos + 28 + ports * 22 + f * 22, 60, 16, title);
             box.setFilter(s -> s.matches("\\d{0,5}"));
             box.setResponder(s -> {
-                if (s.isEmpty()) return;
+                if (loading || s.isEmpty()) return;
                 click(SignalGateMenu.TIMER_BASE + field * SignalGateMenu.TIMER_RANGE + Math.min(Integer.parseInt(s), Short.MAX_VALUE));
             });
             boxes[f] = addRenderableWidget(box);
@@ -56,7 +57,11 @@ public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
     protected void containerTick() {
         // data slots arrive after init, so the boxes follow them whenever they are not being typed in
         if (menu.op == GateOp.TIMER)
-            for (int f = 0; f < 2; f++) if (!boxes[f].isFocused()) boxes[f].setValue(Integer.toString(menu.slot(3 + f)));
+            for (int f = 0; f < 2; f++) if (!boxes[f].isFocused()) {
+                loading = true;
+                boxes[f].setValue(Integer.toString(menu.slot(3 + f)));
+                loading = false;
+            }
         for (int p = 0; p <= menu.op.inputs(); p++) {
             int ch = menu.slot(p);
             Component value = ch < 0 ? Component.translatable("gui.int16stone.gate.all")

@@ -38,6 +38,36 @@ if [ $R -eq 0 ]; then
   $B --timeout 60 "server data merge block 16 -60 16 {signal:9};wait 10t;server execute store result score b n run data get block 16 -59 31 signals[0];server execute if score b n matches 9" >> build/inworld-perf.out 2>&1
   R=$?
 fi
+if [ $R -eq 0 ]; then
+  # An open timer gate screen must not send clicks; a running timer on a decoder must not sync its receiver. Timer A (x=40,z=50) stays at length 10, period 20; timer B (z=40) runs 2 on, 2 off.
+  U1='[I\;2,0,0,1]'; U2='[I\;2,0,0,2]'
+  GUI=$(printf '%s\n' 'server setblock 40 -60 50 int16stone:signal_timer[facing=east]' 'server setblock 40 -60 40 int16stone:signal_timer[facing=east]' \
+    'server data merge block 40 -60 40 {length:2,period:4}' 'server setblock 45 -60 40 int16stone:signal_decoder' \
+    "server setblock 41 -60 40 int16stone:connector[facing=east]{uuid:$U1,links:[{uuid:$U2,channel:16}]}" \
+    "server setblock 44 -60 40 int16stone:connector[facing=west]{uuid:$U2,links:[{uuid:$U1,channel:16}]}" \
+    'server scoreboard players set hi n 0' 'server scoreboard players set lo n 1')
+  i=0
+  while [ $i -lt 20 ]; do
+    GUI=$(printf '%s\n%s\n%s\n%s' "$GUI" 'server execute store result score t n run data get block 44 -60 40 signals[0]' \
+      'server scoreboard players operation hi n > t n;server scoreboard players operation lo n < t n' 'wait 3t')
+    i=$((i + 1))
+  done
+  GUI=$(printf '%s\n%s' "$GUI" 'server execute if score hi n matches 1;server execute if score lo n matches 0')
+  $B --timeout 120 "$(printf '%s' "$GUI" | tr '\n' ';')" >> build/inworld-perf.out 2>&1
+  R=$?
+fi
+if [ $R -eq 0 ]; then
+  $B --timeout 60 "perf 3s timer" > build/perf-timer.out 2>&1
+  cat build/perf-timer.out
+  ! grep -q "change int16stone:connector" build/perf-timer.out || { echo "a running timer synced its receiver"; R=1; }
+fi
+if [ $R -eq 0 ]; then
+  $B --timeout 60 "server tp @p 38 -59 50;server give @p int16stone:wrench;select int16stone:wrench;use 40,-60,50;wait 20t" >> build/inworld-perf.out 2>&1
+  $B --timeout 60 "perf 3s gui" > build/perf-gui.out 2>&1
+  cat build/perf-gui.out
+  ! grep -q container_button_click build/perf-gui.out || { echo "an open timer screen sent button clicks"; R=1; }
+  $B --timeout 60 "server execute if block 40 -60 50 int16stone:signal_timer{length:10,period:20}" >> build/inworld-perf.out 2>&1 || R=1
+fi
 $B --timeout 60 quit > /dev/null 2>&1
 wait $G
 cat build/inworld-perf.out

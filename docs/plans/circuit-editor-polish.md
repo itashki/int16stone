@@ -47,7 +47,7 @@ Status: done
 Files: src/main/java/com/aerostone/client/SignalCircuitScreen.java
 Do: Remove the `selected` field, its palette highlight and the click-to-place branch. A left press on a palette icon sets `paletteDrag` to that kind (the `item(k)` index, as `selected` held, not the position in `palette()`, which shifts with the inventory; -1 = none). While it is set, draw the icon under the cursor above everything else. On a left release inside `inField`, `design.addNode` centres the node on the cursor, then `send()`. Release elsewhere just clears the drag. A full design (`addNode` returns -1) adds nothing. A left click on empty field space still deselects the node, as now. Make sure `mouseDragged` and `mouseReleased` route the palette drag before the node drag and the Sides rotation.
 Done when: `nix develop -c ./gradlew test` and `grep -q paletteDrag src/main/java/com/aerostone/client/SignalCircuitScreen.java` and `! grep -q 'selected == PAL' src/main/java/com/aerostone/client/SignalCircuitScreen.java`
-Status: todo
+Status: done
 
 ## Step 7: Architecture map
 Files: docs/architecture.md

@@ -46,7 +46,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     // Circuit tab state (all client-only)
     private static final int NW = 36, PAL = 28; // node width; palette index of the emitter
     private record Pin(boolean source, int id, int port, int x, int y) {}
-    private int panX, panY, channel = -1, selected = -1;
+    private int panX, panY, channel = -1, paletteDrag = -1; // paletteDrag: item(k) index being dragged from the palette
     private Pin wireStart; // pin a wire drag began on; null when not wiring
     private static final int RAINBOW = 0; // wireColor sentinel: real colours always have alpha FF
     private int sel = -1; // selected node (settings panel)
@@ -136,6 +136,11 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
+        if (paletteDrag >= 0) {
+            g.pose().translate(0, 0, 400);
+            icon(g, item(paletteDrag), mouseX - 8, mouseY - 8);
+            g.pose().translate(0, 0, -400);
+        }
         if (!sidesTab && tip(mouseX, mouseY) instanceof Component c) g.renderTooltip(font, c, mouseX, mouseY);
     }
 
@@ -324,7 +329,6 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         List<Integer> pal = palette();
         for (int i = 0; i < pal.size(); i++) {
             int x = leftPos + 8 + i % 16 * 18, y = topPos + 166 + i / 16 * 18;
-            if (pal.get(i) == selected) g.fill(x - 1, y - 1, x + 17, y + 17, 0xFFFFFF55);
             icon(g, item(pal.get(i)), x, y);
         }
     }
@@ -369,7 +373,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         } else if (button == 0 && p == null) {
             List<Integer> pal = palette();
             int col = (int) (mx - leftPos - 8) / 18, i = col + (int) (my - topPos - 166) / 18 * 16;
-            if (mx >= leftPos + 8 && my >= topPos + 166 && col < 16 && i >= 0 && i < pal.size()) selected = pal.get(i) == selected ? -1 : pal.get(i);
+            if (mx >= leftPos + 8 && my >= topPos + 166 && col < 16 && i >= 0 && i < pal.size()) paletteDrag = pal.get(i);
             else if (nodeAt(mx, my) >= 0) {
                 sel = dragNode = nodeAt(mx, my);
                 dragX = design.nodes.get(sel).x;
@@ -377,9 +381,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
                 dragDx = dragDy = 0;
                 dragMoved = false;
                 updateBoxes();
-            } else if (selected >= 0 && inField(mx, my)
-                    && design.addNode(selected == PAL ? null : GateOp.values()[selected], (int) mx - ox() - NW / 2, (int) my - oy() - 8) >= 0) send();
-            else if (inField(mx, my)) {
+            } else if (inField(mx, my)) {
                 sel = -1;
                 updateBoxes();
             }
@@ -490,6 +492,11 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
 
     @Override
     public boolean mouseReleased(double x, double y, int button) {
+        if (paletteDrag >= 0 && button == 0) {
+            if (inField(x, y) && design.addNode(paletteDrag == PAL ? null : GateOp.values()[paletteDrag], (int) x - ox() - NW / 2, (int) y - oy() - 8) >= 0) send();
+            paletteDrag = -1;
+            return true;
+        }
         if (wireStart != null && button == 0) {
             Pin to = pinAt(x, y), a = wireStart;
             wireStart = null;

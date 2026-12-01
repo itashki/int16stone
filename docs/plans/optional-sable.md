@@ -25,7 +25,7 @@ Do:
 - Run the script twice: once as is (Sable present), once with `-PnoSable`. Both must pass, including the clean-log check. Right after the no-Sable run, its `run/logs/latest.log` must list `(sablecompanion)` and not `(sable)`, which proves Sable really was absent.
 - The two runs overwrite `latest.log`, so do the no-Sable run last.
 Done when: `nix develop -c ./gradlew test` and `sh scripts/inworld-signal.sh` and `sh scripts/inworld-signal.sh -PnoSable && grep -qF '(sablecompanion)' run/logs/latest.log && ! grep -qF '(sable)' run/logs/latest.log`
-Status: todo
+Status: done
 
 ## Step 3: Docs and final build
 Files: docs/architecture.md

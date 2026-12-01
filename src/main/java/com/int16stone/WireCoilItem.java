@@ -124,8 +124,8 @@ public class WireCoilItem extends Item {
     }
 
     public boolean tooFar(Level level, BlockPos a, BlockPos b) {
-        // Either end may sit on a Sable sub-level, whose blocks live far away in its plot; Companion measures in world space.
-        return SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(a), Vec3.atCenterOf(b)) >= (big ? BIG_MAX_LENGTH * BIG_MAX_LENGTH : MAX_LENGTH * MAX_LENGTH);
+        // Either end may sit on a Sable sub-level, whose blocks live far away in its plot; measure in world space (Companion's own distance call ignores dy and dz without Sable).
+        return ConnectorBlockEntity.world(level, a).distanceToSqr(ConnectorBlockEntity.world(level, b)) >= (big ? BIG_MAX_LENGTH * BIG_MAX_LENGTH : MAX_LENGTH * MAX_LENGTH);
     }
 
     // Checks only the world (when an end is not on a sub-level) and the sub-levels of the two ends; other sub-levels are ignored. The sag is ignored.

@@ -314,8 +314,7 @@ public class ConnectorBlockEntity extends BlockEntity {
             // old saves and printed wires have no reel owner: the lower UUID takes it
             if (links.get(other) == SignalNetwork.BIG && !reels.contains(other) && !o.reels.contains(uuid)
                     && uuid.compareTo(other) < 0) holdReel(other);
-            double d2 = SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(worldPosition),
-                    Vec3.atCenterOf(o.getBlockPos()));
+            double d2 = world(level, worldPosition).distanceToSqr(world(level, o.getBlockPos()));
             if (d2 > snapLength(links.get(other)) * snapLength(links.get(other))) {
                 cut(other);
             } else if (reels.contains(other)) {
@@ -482,8 +481,7 @@ public class ConnectorBlockEntity extends BlockEntity {
             pending.remove(offset);
             far.pending.remove(back);
             int channel = open.getValue();
-            double d2 = SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(worldPosition),
-                    Vec3.atCenterOf(far.worldPosition));
+            double d2 = world(level, worldPosition).distanceToSqr(world(level, far.worldPosition));
             int snap = snapLength(channel);
             // a hand-made wire could not exist: not yet linked, a big wire needs big ends, and within the snap length
             if (links.containsKey(far.uuid) || far.links.containsKey(uuid)

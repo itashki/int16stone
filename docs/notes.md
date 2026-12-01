@@ -2,6 +2,7 @@
 
 ## Minecraft client rendering (1.21.1, NeoForge 21.1.268)
 - NeoForge adds `BlockRenderDispatcher.renderSingleBlock(state, pose, buffers, light, overlay, ModelData, RenderType)`: a non-null `RenderType` replaces every chunk layer's entity type, so a block can be forced into e.g. `RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS)`. Vertex alpha is always 1 (`ModelBlockRenderer.renderQuadList` passes 1.0F to `putBulkData`), so fade it through the shader colour: `rendertype_entity_translucent.fsh` multiplies by `ColorModulator` (client-extra resources jar). `GuiGraphics.setColor(r, g, b, a)` calls `RenderSystem.setShaderColor` but flushes first only inside `drawManaged`, so call `g.flush()` yourself before setting it and before resetting it (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`).
+- Extra (non-blockstate) models: `ModelEvent.RegisterAdditional.register(ModelResourceLocation.standalone(id))` (mod bus, client); `register` rejects any variant but `standalone`. `ModelBakery` loads it with `getModel(rl.id())`, so `id` `ns:block/x` reads `models/block/x.json` (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`, `ModelEvent.java` and `ModelBakery.java`).
 - `BlockEntityRenderer.getViewDistance()` defaults to 64, and `shouldRender(be, cameraPos)` culls a block entity whose centre is farther than that from the camera; `BlockEntityRenderDispatcher.render` calls it every frame (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`).
 
 ## Server ticking (1.21.1)

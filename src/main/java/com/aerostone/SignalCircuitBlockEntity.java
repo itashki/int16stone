@@ -221,6 +221,21 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         return true;
     }
 
+    /** The design only: no sides and no live outputs. */
+    public static CompoundTag card(Circuit c) {
+        CompoundTag tag = write(c);
+        tag.remove("signs");
+        tag.remove("outputs");
+        return tag;
+    }
+
+    /** Loads a card's design, keeping this circuit's own signs. Returns false if a gate kind is missing. */
+    public boolean applyCard(CompoundTag card, Player player) {
+        CompoundTag tag = card.copy();
+        tag.putIntArray("signs", circuit.signs);
+        return applyDesign(tag, player);
+    }
+
     private static int count(Circuit c, Item item) {
         return (int) c.nodes.stream().filter(n -> (n.emitter ? Aerostone.SIGNAL_EMITTER_ITEM.get() : Aerostone.GATE_ITEMS.get(n.op.ordinal()).get()) == item).count();
     }

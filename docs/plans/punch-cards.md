@@ -46,7 +46,7 @@ Do:
 - `PunchCardItem` implements the click matrix and the card-writing rule in Decisions, with `isFoil` when the component is present.
 - Add lang entries for the item and the three action-bar messages.
 Done when: `nix develop -c ./gradlew test`; `grep -q punch_card src/main/resources/assets/aerostone/lang/en_us.json`
-Status: todo
+Status: done
 
 ## Step 3: Punch Card assets, dyeing and recipes
 Files: art/PunchCardTextures.java, src/main/resources/assets/aerostone/textures/item/punch_card.png, src/main/resources/assets/aerostone/textures/item/punch_card_overlay.png, src/main/resources/assets/aerostone/models/item/punch_card.json, src/main/resources/data/minecraft/tags/item/dyeable.json, src/main/resources/data/aerostone/recipe/punch_card.json, src/main/resources/data/aerostone/recipe/punch_card_clear.json, src/main/java/com/aerostone/client/AerostoneClient.java

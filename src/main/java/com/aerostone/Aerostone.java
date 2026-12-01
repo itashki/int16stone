@@ -58,6 +58,10 @@ public final class Aerostone {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> LINK_START = COMPONENTS.register("link_start",
             () -> DataComponentType.<GlobalPos>builder().persistent(GlobalPos.CODEC)
                     .networkSynchronized(GlobalPos.STREAM_CODEC).build());
+    /** A punch card's saved circuit design (see SignalCircuitBlockEntity.card); absent on an empty card. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.nbt.CompoundTag>> CIRCUIT_DESIGN = COMPONENTS.register("circuit",
+            () -> DataComponentType.<net.minecraft.nbt.CompoundTag>builder().persistent(net.minecraft.nbt.CompoundTag.CODEC)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.COMPOUND_TAG).build());
     // 16 coloured coils, indexed by DyeColor.getId(); the old single wire_coil loads as black
     public static final List<DeferredHolder<Item, Item>> WIRE_COILS = Arrays.stream(DyeColor.values())
             .map(c -> ITEMS.<Item>register(c.getName() + "_wire_coil", () -> new WireCoilItem(c, false, new Item.Properties())))
@@ -74,6 +78,8 @@ public final class Aerostone {
             () -> new WireCutterItem(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, Item> WRENCH = ITEMS.register("wrench",
             () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<Item, Item> PUNCH_CARD = ITEMS.register("punch_card",
+            () -> new PunchCardItem(new Item.Properties()));
     public static final DeferredHolder<Item, Item> PORTABLE_READER = ITEMS.register("portable_signal_reader",
             () -> new PortableReaderItem(new Item.Properties().stacksTo(1)));
 
@@ -188,6 +194,7 @@ public final class Aerostone {
                 event.accept(BIG_WIRE_COIL.get());
                 event.accept(WIRE_CUTTER.get());
                 event.accept(WRENCH.get());
+                event.accept(PUNCH_CARD.get());
                 event.accept(SIGNAL_EMITTER_ITEM.get());
                 event.accept(READER_ITEM.get());
                 event.accept(PORTABLE_READER.get());

@@ -56,7 +56,7 @@ Do: Write an in-world script in the style of `scripts/inworld-gates.sh`: it laun
 - a sneak-wrench on a circuit with a non-default design, then placing it again, which brings the same design back (`data get block`).
 Check `help use` and the Blockpilot notes in `docs/notes.md` for the exact arguments.
 Done when: `sh scripts/inworld-wrench.sh`
-Status: todo
+Status: done
 
 ## Step 8: Docs
 Files: docs/architecture.md

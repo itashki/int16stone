@@ -28,17 +28,25 @@ public class WrenchItem extends Item {
         super(properties);
     }
 
+    /** The pickup runs here, not in useOn: NeoForge defers block updates (a connector breaking) until a server useOn ends, which is after the capture. */
+    @Override
+    public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext ctx) {
+        Level level = ctx.getLevel();
+        BlockPos pos = ctx.getClickedPos();
+        BlockState state = level.getBlockState(pos);
+        if (ctx.getPlayer() == null || !ctx.getPlayer().isShiftKeyDown() || ctx.getHand() != InteractionHand.MAIN_HAND
+                || !Int16stone.MODID.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace())) return InteractionResult.PASS;
+        if (ctx.getPlayer() instanceof ServerPlayer sp) pickUp(sp, (ServerLevel) level, pos, state);
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext ctx) {
         Level level = ctx.getLevel();
         BlockPos pos = ctx.getClickedPos();
         BlockState state = level.getBlockState(pos);
-        if (ctx.getPlayer() == null || !Int16stone.MODID.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace())) return InteractionResult.PASS;
-        if (ctx.getPlayer().isShiftKeyDown()) {
-            if (ctx.getHand() != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-            if (ctx.getPlayer() instanceof ServerPlayer sp) pickUp(sp, (ServerLevel) level, pos, state);
-            return InteractionResult.sidedSuccess(level.isClientSide);
-        }
+        if (ctx.getPlayer() == null || ctx.getPlayer().isShiftKeyDown()
+                || !Int16stone.MODID.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace())) return InteractionResult.PASS;
         if (!state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) return InteractionResult.PASS;
         if (!level.isClientSide) {
             Direction old = state.getValue(BlockStateProperties.HORIZONTAL_FACING);

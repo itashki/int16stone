@@ -18,7 +18,7 @@ Decisions:
 Files: src/main/java/com/int16stone/WireCoilItem.java, src/main/java/com/int16stone/client/ConnectorRenderer.java, src/main/java/com/int16stone/ConnectorBlockEntity.java
 Do: Change `WireCoilItem.sag` to `sag(double t, double len, int channel)`, returning 0 when `channel == SignalNetwork.BIG` and the current curve otherwise. Pass the channel from `ConnectorRenderer.ribbon` (it already has it; the red preview's -1 keeps the curve, and the preview passes a zero `down` anyway) and from `ConnectorBlockEntity.pick` (the link's channel). This makes `ReaderHud`'s highlight of a big wire straight with no edit there. No other callers exist.
 Done when: `nix develop -c ./gradlew test` and `grep -q 'sag(double t, double len, int channel)' src/main/java/com/int16stone/WireCoilItem.java`
-Status: todo
+Status: done
 
 ## Step 2: Reel ownership per link
 Files: src/main/java/com/int16stone/ConnectorBlockEntity.java, src/main/java/com/int16stone/WireCoilItem.java

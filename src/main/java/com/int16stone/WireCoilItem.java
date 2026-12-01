@@ -44,7 +44,8 @@ public class WireCoilItem extends Item {
     }
 
     /** How far below its straight line a wire of length {@code len} hangs at {@code t} (0-1); the renderer and the wire pick share it. */
-    public static double sag(double t, double len) {
+    public static double sag(double t, double len, int channel) {
+        if (channel == SignalNetwork.BIG) return 0; // big wires run straight
         return 4 * t * (1 - t) * Math.min(0.03 * len, 1); // capped so a long big-coil wire does not droop absurdly
     }
 

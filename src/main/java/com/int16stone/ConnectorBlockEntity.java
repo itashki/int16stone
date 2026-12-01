@@ -162,7 +162,7 @@ public class ConnectorBlockEntity extends BlockEntity {
                 Vec3 prev = p;
                 for (int i = 1; i <= PICK_SEGMENTS; i++) {
                     double t = (double) i / PICK_SEGMENTS;
-                    Vec3 next = p.lerp(q, t).subtract(0, WireCoilItem.sag(t, len), 0);
+                    Vec3 next = p.lerp(q, t).subtract(0, WireCoilItem.sag(t, len, be.links.get(id)), 0);
                     double d = Intersectiond.findClosestPointsLineSegments(eye.x, eye.y, eye.z, rayEnd.x, rayEnd.y, rayEnd.z,
                             prev.x, prev.y, prev.z, next.x, next.y, next.z, onRay, onWire);
                     double along = onRay.distance(eye.x, eye.y, eye.z);

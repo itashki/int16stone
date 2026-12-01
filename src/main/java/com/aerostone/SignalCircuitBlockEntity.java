@@ -56,6 +56,15 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         return lastInputs;
     }
 
+    /** Game time before which {@link #evaluate} does nothing. shortcut: only covers the load burst; partial networks while walking can still explode a DIVIDE/MODULO fed by a comparator or clock a flip-flop. */
+    private long graceEnd;
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide) graceEnd = level.getGameTime() + 20; // far hops of the networks may not be loaded yet
+    }
+
     private void sync() {
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -63,7 +72,7 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
 
     /** Reads each face's receiver, settles the circuit, and propagates from every face whose output changed. */
     public void evaluate() {
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide || level.getGameTime() < graceEnd) return;
         int[][] in = new int[Direction.values().length][];
         for (Direction d : Direction.values()) {
             int[] s = ConnectorBlockEntity.refreshFace(level, worldPosition, d);

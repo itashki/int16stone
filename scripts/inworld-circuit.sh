@@ -38,15 +38,28 @@ printf '%s\n' 'server setblock 10 -60 30 aerostone:signal_circuit' 'server setbl
 em 6 30 9; em 10 33 5
 printf '%s\n' 'server setblock 10 -60 50 aerostone:signal_circuit' 'server setblock 10 -60 49 aerostone:connector[facing=north]' 'server setblock 10 -60 51 aerostone:connector[facing=south]'
 em 10 45 5; em 10 55 0
+# Circuit M (z=90): MODULO 5 % 0 must remove the block.
+printf '%s\n' 'server setblock 10 -60 90 aerostone:signal_circuit' 'server setblock 10 -60 89 aerostone:connector[facing=north]' 'server setblock 10 -60 91 aerostone:connector[facing=south]'
+em 10 85 5; em 10 95 0
+# Circuit L (z=70): an SR latch, S from the north emitter, output on the WAVE face (channel 3) to a reader.
+printf '%s\n' 'server setblock 10 -60 70 aerostone:signal_circuit' 'server setblock 10 -60 69 aerostone:connector[facing=north]' 'server setblock 11 -60 70 aerostone:connector[facing=east]' \
+  'server setblock 12 -60 70 aerostone:connector[facing=west]' 'server setblock 13 -60 70 aerostone:reader'
+em 10 65 1
+# Circuit T (z=110): a running TIMER, opened with a wrench for the live editor smoke.
+printf '%s\n' 'server setblock 10 -60 110 aerostone:signal_circuit'
 printf '%s\n' 'server tick freeze'
 conn 10 -60 9 1 "$(lk 2)"; conn 10 -59 5 2 "$(lk 1)"; conn 10 -60 11 3 "$(lk 4)"; conn 10 -59 15 4 "$(lk 3)"
 conn 11 -60 10 5 "$(lk 6 16)"; conn 12 -60 10 6 "$(lk 5 16)"; conn 10 -59 10 7 "$(lk 8 16)"; conn 10 -58 10 8 "$(lk 7 16)"
 conn 9 -60 30 21 "$(lk 22)"; conn 6 -59 30 22 "$(lk 21)"; conn 11 -60 30 23 "$(lk 24)"; conn 12 -60 30 24 "$(lk 23)"
 conn 10 -59 30 25 "$(lk 26),$(lk 27)"; conn 10 -59 33 26 "$(lk 25)"; conn 10 -59 36 27 "$(lk 25)"
 conn 10 -60 49 31 "$(lk 32)"; conn 10 -59 45 32 "$(lk 31)"; conn 10 -60 51 33 "$(lk 34)"; conn 10 -59 55 34 "$(lk 33)"
+conn 10 -60 89 41 "$(lk 42)"; conn 10 -59 85 42 "$(lk 41)"; conn 10 -60 91 43 "$(lk 44)"; conn 10 -59 95 44 "$(lk 43)"
+conn 10 -60 69 51 "$(lk 52)"; conn 10 -59 65 52 "$(lk 51)"; conn 11 -60 70 53 "$(lk 54 16)"; conn 12 -60 70 54 "$(lk 53 16)"
 # inputs: terminal -3 = CROWN (north), -4 = KEY (south), -5 = FLAME (west), -6 = WAVE (east), -2 = EYE (up)
 printf '%s\n' 'server data merge block 10 -60 10 {nodes:[{kind:ADD,x:0,y:0,value:0}],wires:[{from:-3,to:0,port:0,channel:-1},{from:-4,to:0,port:1,channel:-1},{from:0,to:-6,port:0,channel:3}]}'
 printf '%s\n' 'server data merge block 10 -60 30 {wires:[{from:-5,to:-6,port:0,channel:-1},{from:-2,to:-2,port:0,channel:-1}]}'
+printf '%s\n' 'server data merge block 10 -60 70 {nodes:[{kind:SR_LATCH,x:0,y:0,value:0}],wires:[{from:-3,to:0,port:0,channel:-1},{from:0,to:-6,port:0,channel:3}]}' \
+  'server data merge block 10 -60 110 {nodes:[{kind:TIMER,x:0,y:0,value:0,length:10,period:20}],wires:[{from:0,to:-6,port:0,channel:3}]}'
 printf '%s\n' 'server tick unfreeze' 'wait 40t'
 # the sum 12 is on channel 3 of the WAVE face only
 sig 12 -60 10 3 12
@@ -66,6 +79,21 @@ sig 10 -59 36 14 3
 printf '%s\n' 'server execute if block 10 -60 50 aerostone:signal_circuit' 'server tick freeze' \
   'server data merge block 10 -60 50 {nodes:[{kind:DIVIDE,x:0,y:0,value:0}],wires:[{from:-3,to:0,port:0,channel:-1},{from:-4,to:0,port:1,channel:-1},{from:0,to:-6,port:0,channel:-1}]}' \
   'server tick unfreeze' 'wait 20t' 'server execute if block 10 -60 50 air'
+# 5 % 0 removes the block
+printf '%s\n' 'server execute if block 10 -60 90 aerostone:signal_circuit' 'server tick freeze' \
+  'server data merge block 10 -60 90 {nodes:[{kind:MODULO,x:0,y:0,value:0}],wires:[{from:-3,to:0,port:0,channel:-1},{from:-4,to:0,port:1,channel:-1},{from:0,to:-6,port:0,channel:-1}]}' \
+  'server tick unfreeze' 'wait 20t' 'server execute if block 10 -60 90 air'
+# the latch is set by S = 1 and keeps 1 after the emitter drops to 0
+sig 12 -60 70 3 1
+printf '%s\n' 'server data merge block 10 -60 65 {signal:0}' 'wait 20t'
+sig 12 -60 70 3 1
+# restart: a disk round trip keeps the latch, its q and the ADD sum (the swapped signs put the sum on the up face)
+printf '%s\n' 'leave' 'join world aerostone-circuit' 'wait 100t'
+sig 12 -60 70 3 1
+printf '%s\n' 'server execute store result score a n run data get block 10 -60 70 nodes[0].q' 'server execute if score a n matches 1'
+sig 10 -58 10 3 12
+# live editor smoke: open the timer circuit with a wrench and look at it
+printf '%s\n' 'server tp @p 10 -59 107' 'server give @p aerostone:wrench' 'select aerostone:wrench' 'use 10,-60,110' 'wait 20t' screenshot
 )
 $B --timeout 400 "$(printf '%s' "$SCRIPT" | tr '\n' ';')" > build/inworld.out 2>&1
 R=$?

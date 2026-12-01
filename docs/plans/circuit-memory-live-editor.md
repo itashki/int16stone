@@ -64,7 +64,7 @@ Do: Add the 20-tick load grace from Decisions: record the game time in `onLoad` 
 - Restart: make sure ticks are unfrozen, then blockpilot `leave` and `join world aerostone-circuit` (notes). Wait past the grace. Check that the reader still shows 1, the node's `q` is still 1 (`data get`), and the earlier ADD circuit's reader still shows its sum.
 - Live editor smoke: put a circuit with a running TIMER node (a `data merge` is fine), hold a wrench (`server give`, `select`, `use` on the block, see notes), wait a second, and take a `screenshot`. The script's existing log grep then catches payload or codec errors; the builder looks at the screenshot once to confirm the values and the bar.
 Done when: `sh scripts/inworld-circuit.sh` and `grep -q "join world" scripts/inworld-circuit.sh` and `grep -q onLoad src/main/java/com/aerostone/SignalCircuitBlockEntity.java`
-Status: todo
+Status: done
 
 ## Step 6: Architecture map
 Files: docs/architecture.md

@@ -31,3 +31,5 @@ runclient.log
 
 # local planning docs
 docs/plans/
+
+.env

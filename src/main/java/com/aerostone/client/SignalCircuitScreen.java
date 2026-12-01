@@ -11,6 +11,7 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.LevelRenderer;
 import java.util.ArrayList;
@@ -43,6 +44,9 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     private int panX, panY, channel = -1, selected = -1, wireFrom;
     private boolean wiring;
     private Button channelButton;
+    private int sel = -1; // selected node (settings panel)
+    private final EditBox[] boxes = new EditBox[2];
+    private boolean loading;
 
     public SignalCircuitScreen(SignalCircuitMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
@@ -68,12 +72,47 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
             channel = channel == 15 ? -1 : channel + 1;
             setTab(false);
         }).bounds(leftPos + 140, topPos + 18, 172, 16).build());
+        for (int f = 0; f < 2; f++) {
+            int field = f;
+            EditBox box = new EditBox(font, leftPos + 50 + f * 130, topPos + 203, 50, 14, title);
+            box.setResponder(s -> edit(field, s));
+            boxes[f] = addRenderableWidget(box);
+        }
         setTab(sidesTab);
+    }
+
+    /** Applies a typed number of box {@code f} to the selected emitter or timer node, then sends. */
+    private void edit(int f, String s) {
+        if (loading || sel < 0 || sel >= design.nodes.size()) return;
+        Circuit.Node n = design.nodes.get(sel);
+        int v;
+        try {
+            v = Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            return; // empty or a lone minus: wait for more
+        }
+        if (n.emitter) design.setEmitter(sel, v);
+        else design.setTimer(sel, f == 0 ? v : n.length, f == 1 ? v : n.period);
+        send();
+    }
+
+    /** Shows the boxes that fit the selected node and fills them from the design. */
+    private void updateBoxes() {
+        Circuit.Node n = !sidesTab && sel >= 0 && sel < design.nodes.size() ? design.nodes.get(sel) : null;
+        loading = true;
+        for (int f = 0; f < 2; f++) {
+            boxes[f].visible = boxes[f].active = n != null && (n.emitter ? f == 0 : n.op == GateOp.TIMER);
+            if (!boxes[f].visible) continue;
+            boxes[f].setFilter(n.emitter ? s -> s.matches("-?\\d{0,5}") : s -> s.matches("\\d{0,5}"));
+            boxes[f].setValue(Integer.toString(n.emitter ? n.value : f == 0 ? n.length : n.period));
+        }
+        loading = false;
     }
 
     private void setTab(boolean sides) {
         sidesTab = sides;
         channelButton.visible = !sides;
+        updateBoxes();
         channelButton.setMessage(Component.translatable("gui.aerostone.circuit.wire_channel", chanName(channel)));
     }
 
@@ -82,6 +121,12 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF222222);
         if (sidesTab) renderSides(g, mouseX, mouseY);
         else renderCircuit(g, mouseX, mouseY);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (key == 256) return super.keyPressed(key, scan, mods);
+        return getFocused() instanceof EditBox b && (b.keyPressed(key, scan, mods) || b.canConsumeInput()) || super.keyPressed(key, scan, mods);
     }
 
     @Override
@@ -186,13 +231,18 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         g.enableScissor(leftPos + 40, topPos + 40, leftPos + 280, topPos + 160);
         for (Circuit.Node n : design.nodes) {
             int x = ox() + n.x, y = oy() + n.y;
-            g.fill(x, y, x + NW, y + nodeH(n), 0xFF888888);
+            g.fill(x, y, x + NW, y + nodeH(n), design.nodes.indexOf(n) == sel ? 0xFFFFFF55 : 0xFF888888);
             g.fill(x + 1, y + 1, x + NW - 1, y + nodeH(n) - 1, 0xFF333333);
             g.renderItem(new ItemStack(itemOf(n)), x + 10, y + (nodeH(n) - 16) / 2);
         }
         g.disableScissor();
         Pin hot = pinAt(mouseX, mouseY);
         for (Pin p : pins) g.fill(p.x - 2, p.y - 2, p.x + 3, p.y + 3, p.equals(hot) ? 0xFFFFFF55 : 0xFFFFFFFF);
+        if (boxes[0].visible) {
+            Circuit.Node n = design.nodes.get(sel);
+            g.drawString(font, Component.translatable(n.emitter ? "gui.aerostone.circuit.value" : "gui.aerostone.gate.port.length"), leftPos + 8, topPos + 206, 0xFFFFFF, false);
+            if (boxes[1].visible) g.drawString(font, Component.translatable("gui.aerostone.gate.port.period"), leftPos + 138, topPos + 206, 0xFFFFFF, false);
+        }
         List<Integer> pal = palette();
         for (int i = 0; i < pal.size(); i++) {
             int x = leftPos + 8 + i % 16 * 18, y = topPos + 166 + i / 16 * 18;
@@ -230,13 +280,22 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
             if (p != null) design.clearPin(p.source, p.id, p.port);
             else if (n >= 0) design.removeNode(n);
             else return false;
+            sel = -1;
+            updateBoxes();
             send();
         } else if (button == 0 && p == null) {
             List<Integer> pal = palette();
             int col = (int) (mx - leftPos - 8) / 18, i = col + (int) (my - topPos - 166) / 18 * 16;
             if (mx >= leftPos + 8 && my >= topPos + 166 && col < 16 && i >= 0 && i < pal.size()) selected = pal.get(i) == selected ? -1 : pal.get(i);
-            else if (selected >= 0 && inField(mx, my) && nodeAt(mx, my) < 0
+            else if (nodeAt(mx, my) >= 0) {
+                sel = nodeAt(mx, my);
+                updateBoxes();
+            } else if (selected >= 0 && inField(mx, my)
                     && design.addNode(selected == PAL ? null : GateOp.values()[selected], (int) mx - ox() - NW / 2, (int) my - oy() - 8) >= 0) send();
+            else if (inField(mx, my)) {
+                sel = -1;
+                updateBoxes();
+            }
         } else return button == 2;
         return true;
     }

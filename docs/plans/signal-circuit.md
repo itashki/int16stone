@@ -59,7 +59,7 @@ Status: done
 Files: src/main/java/com/aerostone/client/SignalCircuitScreen.java, src/main/resources/assets/aerostone/lang/en_us.json
 Do: Left-clicking an emitter or timer node selects it and shows a settings panel: one number box for an emitter (int16, a leading minus allowed) or two for a timer (length and period, 0..32767, labelled as on the gate screen). Each valid edit calls `setEmitter`/`setTimer`, then `send()`. Typing in a box must not close the screen (copy `SignalGateScreen.keyPressed`). Clicking empty field deselects.
 Done when: `nix develop -c ./gradlew test`; `grep -q EditBox src/main/java/com/aerostone/client/SignalCircuitScreen.java`
-Status: todo
+Status: done
 
 ## Step 8: In-world check
 Files: scripts/inworld-circuit.sh

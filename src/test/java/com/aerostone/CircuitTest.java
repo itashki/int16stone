@@ -147,14 +147,46 @@ class CircuitTest {
     }
 
     @Test
-    void signSwap() {
+    void signsAreFreePerFace() {
         Circuit c = new Circuit();
         c.setSign(0, 1);
-        assertArrayEquals(new int[] {1, 0, 2, 3, 4, 5}, c.signs);
+        assertArrayEquals(new int[] {1, 1, 2, 3, 4, 5}, c.signs);
         c.setSign(5, 5); // already there
-        assertArrayEquals(new int[] {1, 0, 2, 3, 4, 5}, c.signs);
-        c.setSign(2, 1);
-        assertArrayEquals(new int[] {2, 0, 1, 3, 4, 5}, c.signs);
+        c.setSign(9, 0); // bad face
+        c.setSign(2, 6); // bad sign
+        assertArrayEquals(new int[] {1, 1, 2, 3, 4, 5}, c.signs);
+    }
+
+    @Test
+    void signInputsMaxesSharedSigns() {
+        Circuit c = new Circuit();
+        c.setSign(1, 0); // faces 0 and 1 carry sign 0
+        int[][] face = noInputs();
+        face[0][2] = 3;
+        face[1][2] = 8;
+        face[1][4] = 1;
+        face[2] = null;
+        int[][] in = c.signInputs(face);
+        assertEquals(8, in[0][2]);
+        assertEquals(1, in[0][4]);
+        assertEquals(NONE, in[0][0]);
+        assertEquals(NONE, in[1][2]); // unused sign
+        assertEquals(NONE, in[2][0]); // null row
+        in[0][2] = 99;
+        assertEquals(3, face[0][2]); // not aliased
+        assertNotSame(in[3], face[3]);
+    }
+
+    @Test
+    void reconnectingAPairReplacesItsWire() {
+        Circuit c = new Circuit();
+        c.connect(t(0), t(1), 0, 3);
+        c.connect(t(0), t(1), 0, 9);
+        assertEquals(java.util.List.of(new Circuit.Wire(-1, -2, 0, 9)), c.wires);
+        int n = c.addNode(GateOp.ADD, 0, 0), e = c.addNode(null, 0, 0);
+        c.connect(e, n, 0, -1);
+        c.connect(e, n, 1, -1); // one output into both ports of a gate: two wires
+        assertEquals(3, c.wires.size());
     }
 
     @Test
@@ -200,7 +232,8 @@ class CircuitTest {
     @Test
     void sanitizeRules() {
         Circuit c = new Circuit();
-        c.signs[0] = 3; // duplicate of signs[3]
+        c.signs[0] = 3; // shared signs stay
+        c.signs[1] = 9; // out of range
         c.nodes.add(Circuit.Node.of("BOGUS"));
         Circuit.Node e = Circuit.Node.of("EMITTER");
         e.x = 99999;
@@ -222,7 +255,7 @@ class CircuitTest {
         c.wires.add(new Circuit.Wire(0, 2, 1, -1)); // from the dropped node
         c.wires.add(new Circuit.Wire(2, -2, 5, 4)); // good, terminal sink port normalised
         c.sanitize();
-        assertArrayEquals(new int[] {0, 1, 2, 3, 4, 5}, c.signs);
+        assertArrayEquals(new int[] {3, 1, 2, 3, 4, 5}, c.signs);
         assertEquals(2, c.nodes.size());
         assertEquals(Circuit.LIMIT, c.nodes.get(0).x);
         assertEquals(Short.MAX_VALUE, c.nodes.get(0).value);

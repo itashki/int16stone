@@ -17,7 +17,7 @@ Decisions:
 Files: src/main/java/com/aerostone/Circuit.java, src/main/java/com/aerostone/SignalCircuitBlockEntity.java, src/test/java/com/aerostone/CircuitTest.java
 Do: `setSign` sets only that face (range-checked as now). Add `public int[][] signInputs(int[][] byFace)`: from face-indexed `[6][16]` rows (a null row counts as all NONE), it returns new sign-indexed `[6][16]` rows holding the per-channel max of every face with that sign, and all NONE for an unused sign. `SignalCircuitBlockEntity.evaluate` builds face rows from `refreshFace` and passes them through `signInputs`; `lastInputs` stays sign-indexed. `sanitize` resets only out-of-range sign entries, each to its face ordinal. `connect` also removes any wire with the same `(from, to, port)` after normalising. `sanitize` drops a later wire with the same `(from, to, port)`. The Sides tab click keeps calling `setSign`, so it now cycles one face only. Update `signSwap` (rename it; assert that setting a face leaves the others alone and that duplicates are allowed) and `sanitizeRules` (a duplicate sign now stays; an out-of-range one, e.g. 9 on face 1, becomes 1). Add tests for `signInputs` (two faces on one sign give the max; an unused sign gives NONE; the input arrays are not aliased), for reconnecting a pair with another channel replacing the wire, and for one node output feeding both ports of a gate still giving two wires.
 Done when: `nix develop -c ./gradlew test --tests com.aerostone.CircuitTest` and `grep -q signInputs src/main/java/com/aerostone/SignalCircuitBlockEntity.java`
-Status: todo
+Status: done
 
 ## Step 2: In-world shared-sign case
 Files: scripts/inworld-circuit.sh

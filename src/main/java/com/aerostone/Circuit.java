@@ -46,7 +46,7 @@ public final class Circuit {
 
     public record Wire(int from, int to, int port, int channel) {}
 
-    /** Face ({@code Direction} ordinal) to sign ordinal; always a permutation. */
+    /** Face ({@code Direction} ordinal) to sign ordinal; several faces may share a sign. */
     public final int[] signs = {0, 1, 2, 3, 4, 5};
     public final List<Node> nodes = new ArrayList<>();
     /** The next node id; never goes back, so a deleted node's id is not reused. */
@@ -171,8 +171,8 @@ public final class Circuit {
     /** Wires a source to a sink, replacing the wire already in a node input port. Returns false if it is not allowed. */
     public boolean connect(int from, int to, int port, int channel) {
         Wire w = normalize(new Wire(from, to, port, channel));
-        if (!valid(w) || (!wires.contains(w) && wires.size() >= MAX_WIRES)) return false;
-        wires.removeIf(o -> o.equals(w) || (w.to >= 0 && o.to == w.to && o.port == w.port));
+        if (!valid(w) || (wires.stream().noneMatch(o -> samePair(o, w)) && wires.size() >= MAX_WIRES)) return false;
+        wires.removeIf(o -> samePair(o, w) || (w.to >= 0 && o.to == w.to && o.port == w.port));
         wires.add(w);
         return true;
     }
@@ -192,24 +192,28 @@ public final class Circuit {
         nodes.get(i).period = Math.max(0, Math.min(MAX_TIMER, period));
     }
 
-    /** Gives {@code face} this sign; the face that held it takes the sign {@code face} had. */
+    /** Gives only {@code face} this sign; other faces may already carry it. */
     public void setSign(int face, int sign) {
         if (face < 0 || face >= SIGNS || sign < 0 || sign >= SIGNS) return;
-        for (int f = 0; f < SIGNS; f++) if (signs[f] == sign) signs[f] = signs[face];
         signs[face] = sign;
+    }
+
+    /** Sign-indexed input rows from face-indexed ones (null = all NONE): per channel the max over every face with that sign, fresh arrays. */
+    public int[][] signInputs(int[][] byFace) {
+        int[][] in = new int[SIGNS][CH];
+        for (int[] r : in) Arrays.fill(r, NONE);
+        for (int f = 0; f < SIGNS; f++) {
+            if (byFace[f] == null) continue;
+            for (int c = 0; c < CH; c++) in[signs[f]][c] = Math.max(in[signs[f]][c], byFace[f][c]);
+        }
+        return in;
     }
 
     // ---- validation ----
 
     /** Brings anything loaded from NBT or the network into range. Idempotent. */
     public void sanitize() {
-        boolean perm = true;
-        boolean[] seen = new boolean[SIGNS];
-        for (int s : signs) {
-            if (s < 0 || s >= SIGNS || seen[s]) perm = false;
-            else seen[s] = true;
-        }
-        if (!perm) for (int i = 0; i < SIGNS; i++) signs[i] = i;
+        for (int i = 0; i < SIGNS; i++) if (signs[i] < 0 || signs[i] >= SIGNS) signs[i] = i;
         for (int i = nodes.size() - 1; i >= 0; i--) {
             Node n = nodes.get(i);
             if (i >= MAX_NODES || (!n.emitter && n.op == null)) removeNode(i);
@@ -232,12 +236,11 @@ public final class Circuit {
             n.output = n.output == NONE ? NONE : int16(n.output);
             n.st.q = int16(n.st.q);
         }
-        Set<Wire> seenWires = new HashSet<>();
         Set<Long> ports = new HashSet<>();
         List<Wire> kept = new ArrayList<>();
         for (Wire raw : wires) {
             Wire w = normalize(raw);
-            if (kept.size() >= MAX_WIRES || !valid(w) || !seenWires.add(w)) continue;
+            if (kept.size() >= MAX_WIRES || !valid(w) || kept.stream().anyMatch(o -> samePair(o, w))) continue;
             if (w.to >= 0 && !ports.add(w.to * 16L + w.port)) continue;
             kept.add(w);
         }
@@ -251,6 +254,10 @@ public final class Circuit {
     /** The channel only matters at a terminal end, and a terminal sink has no port. */
     private static Wire normalize(Wire w) {
         return new Wire(w.from, w.to, w.to < 0 ? 0 : w.port, w.from < 0 || w.to < 0 ? w.channel : -1);
+    }
+
+    private static boolean samePair(Wire a, Wire b) {
+        return a.from == b.from && a.to == b.to && a.port == b.port;
     }
 
     private boolean valid(Wire w) {

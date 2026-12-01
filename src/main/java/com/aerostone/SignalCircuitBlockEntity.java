@@ -76,12 +76,9 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         int[][] in = new int[Direction.values().length][];
         for (Direction d : Direction.values()) {
             int[] s = ConnectorBlockEntity.refreshFace(level, worldPosition, d);
-            if (s == null) {
-                s = new int[CH];
-                Arrays.fill(s, NONE);
-            }
-            in[sign(d)] = s;
+            in[d.ordinal()] = s;
         }
+        in = circuit.signInputs(in);
         lastInputs = in;
         int[][] before = circuit.outputs();
         if (circuit.tick(in, level.getGameTime(), AerostoneConfig.OVERFLOW.get())) {

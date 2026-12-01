@@ -47,7 +47,18 @@ public class GateTextures {
         G.put(">=", new String[]{"#...", ".#..", "..#.", "...#", "..#.", ".#..", "#...", "####"});
         G.put("<3", new String[]{"..#", ".#.", "#..", ".#.", "..#"});
         G.put(">3", new String[]{"#..", ".#.", "..#", ".#.", "#.."});
+        G.put("spiral", new String[]{"#######", "......#", "#####.#", "#...#.#", "#.###.#", "#.....#", "#######"});
+        G.put("eye", new String[]{"..###..", ".#...#.", "#..#..#", ".#...#.", "..###.."});
+        G.put("crown", new String[]{"#..#..#", "##.#.##", "#######", "#.....#", "#######"});
+        G.put("key", new String[]{".##.....", "#..#####", "#..#.#.#", ".##....."});
+        G.put("flame", new String[]{"..#..", ".##..", ".###.", "#####", "#####", "#####", ".###."});
+        G.put("wave", new String[]{".#.....#.", "#.#...#.#", "...#.#...", "....#...."});
     }
+
+    // sign name -> glyph colour, in CircuitSign order
+    static final Object[][] SIGNS = {
+        {"spiral", 0x3cc8e0}, {"eye", 0xf0e040}, {"crown", 0xe8962a}, {"key", 0x58d058}, {"flame", 0xe84a3a}, {"wave", 0xb070e8},
+    };
 
     // name -> {family colour, glyph keys}
     static final Object[][] TOPS = {
@@ -128,6 +139,12 @@ public class GateTextures {
         for (Object[] t : TOPS) {
             String[] keys = Arrays.stream(t, 2, t.length).map(Object::toString).toArray(String[]::new);
             all.put((String) t[0], top((Integer) t[1], keys));
+        }
+        for (Object[] g : SIGNS) {
+            BufferedImage im = casing(true);
+            fill(im, 2, 2, 12, 12, PANEL);
+            glyphs(im, 2, 2, 12, 12, (Integer) g[1], (String) g[0]);
+            all.put("circuit_sign_" + g[0], im);
         }
         all.put("signal_gate_top", casing(false));
         all.put("signal_gate_side", casing(false));

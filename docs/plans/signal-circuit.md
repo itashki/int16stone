@@ -35,7 +35,7 @@ Status: done
 Files: art/GateTextures.java, src/main/java/com/aerostone/client/CircuitRenderer.java, src/main/java/com/aerostone/client/AerostoneClient.java, src/main/resources/assets/aerostone/{blockstates,models/block,models/item}/signal_circuit.json, src/main/resources/assets/aerostone/lang/en_us.json, src/main/resources/data/aerostone/{loot_table/blocks,recipe}/signal_circuit.json
 Do: Teach `GateTextures` to draw the six `circuit_sign_<name>.png` (distinct glyphs, readable at 16x16), and commit the PNGs. Add the blockstate, the block/item model, the loot table (drops itself), the recipe, and lang entries for the block and the six sign names (`gui.aerostone.circuit.sign.<name>`). `CircuitRenderer` draws the configured sign texture on each face just outside the block (no z-fighting) with the light of the neighbour on that face. Expose a static helper that draws one sign quad, so the Sides view (Step 5) reuses it. Register the renderer.
 Done when: `nix develop -c ./gradlew test`; `test -f src/main/resources/assets/aerostone/textures/block/circuit_sign_wave.png`
-Status: todo
+Status: done
 
 ## Step 4: Menu, edit payload and wrench opening
 Files: src/main/java/com/aerostone/SignalCircuitMenu.java, src/main/java/com/aerostone/CircuitEditPayload.java, src/main/java/com/aerostone/SignalCircuitBlock.java, src/main/java/com/aerostone/SignalCircuitBlockEntity.java, src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/client/SignalCircuitScreen.java, src/main/java/com/aerostone/client/AerostoneClient.java

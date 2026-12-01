@@ -97,5 +97,12 @@
   "block.aerostone.signal_t_flip_flop.desc": "Toggles on the rising edge of the back input (T), output at the front",
   "block.aerostone.signal_timer": "Signal Timer",
   "block.aerostone.signal_timer.desc": "Pulses 1 for Length (left) every Period (right) ticks, output at the front",
-  "block.aerostone.signal_gate": "Empty Gate"
+  "block.aerostone.signal_gate": "Empty Gate",
+  "block.aerostone.signal_circuit": "Signal Circuit",
+  "gui.aerostone.circuit.sign.spiral": "Spiral",
+  "gui.aerostone.circuit.sign.eye": "Eye",
+  "gui.aerostone.circuit.sign.crown": "Crown",
+  "gui.aerostone.circuit.sign.key": "Key",
+  "gui.aerostone.circuit.sign.flame": "Flame",
+  "gui.aerostone.circuit.sign.wave": "Wave"
 }

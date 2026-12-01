@@ -125,7 +125,7 @@ public class WireCoilItem extends Item {
         Vec3 from = sub == null ? wa : sub.logicalPose().transformPositionInverse(wa);
         Vec3 to = sub == null ? wb : sub.logicalPose().transformPositionInverse(wb);
         return BlockGetter.traverseBlocks(from, to, null,
-                (c, p) -> !p.equals(a) && !p.equals(b) && !level.getBlockState(p).getCollisionShape(level, p).isEmpty(), c -> false);
+                (c, p) -> !p.equals(a) && !p.equals(b) && !level.getBlockState(p).getCollisionShape(level, p).isEmpty() ? Boolean.TRUE : null, c -> false);
     }
 
     private static void say(Player player, String key) {

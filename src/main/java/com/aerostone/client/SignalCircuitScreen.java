@@ -1,7 +1,9 @@
 package com.aerostone.client;
 
+import com.aerostone.Aerostone;
 import com.aerostone.Circuit;
 import com.aerostone.CircuitEditPayload;
+import com.aerostone.GateOp;
 import com.aerostone.SignalCircuitBlockEntity;
 import com.aerostone.SignalCircuitMenu;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -11,6 +13,12 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.LevelRenderer;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -29,6 +37,12 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     private double yaw = 30, pitch = 25, dragged;
     private boolean pressed;
     private int hovered = -1;
+    // Circuit tab state (all client-only)
+    private static final int NW = 36, PAL = 28; // node width; palette index of the emitter
+    private record Pin(boolean source, int id, int port, int x, int y) {}
+    private int panX, panY, channel = -1, selected = -1, wireFrom;
+    private boolean wiring;
+    private Button channelButton;
 
     public SignalCircuitScreen(SignalCircuitMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
@@ -46,16 +60,185 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     @Override
     protected void init() {
         super.init();
-        addRenderableWidget(Button.builder(Component.translatable("gui.aerostone.circuit.tab.sides"), b -> sidesTab = true)
+        addRenderableWidget(Button.builder(Component.translatable("gui.aerostone.circuit.tab.sides"), b -> setTab(true))
                 .bounds(leftPos + 8, topPos + 18, 60, 16).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.aerostone.circuit.tab.circuit"), b -> sidesTab = false)
+        addRenderableWidget(Button.builder(Component.translatable("gui.aerostone.circuit.tab.circuit"), b -> setTab(false))
                 .bounds(leftPos + 72, topPos + 18, 60, 16).build());
+        channelButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
+            channel = channel == 15 ? -1 : channel + 1;
+            setTab(false);
+        }).bounds(leftPos + 140, topPos + 18, 172, 16).build());
+        setTab(sidesTab);
+    }
+
+    private void setTab(boolean sides) {
+        sidesTab = sides;
+        channelButton.visible = !sides;
+        channelButton.setMessage(Component.translatable("gui.aerostone.circuit.wire_channel", chanName(channel)));
     }
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF222222);
         if (sidesTab) renderSides(g, mouseX, mouseY);
+        else renderCircuit(g, mouseX, mouseY);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.render(g, mouseX, mouseY, partialTick);
+        if (!sidesTab && tip(mouseX, mouseY) instanceof Component c) g.renderTooltip(font, c, mouseX, mouseY);
+    }
+
+    // ---- Circuit tab ----
+
+    private static Component chanName(int ch) {
+        return ch < 0 ? Component.translatable("gui.aerostone.gate.all")
+                : Component.translatable("color.minecraft." + DyeColor.byId(ch).getName()).withColor(DyeColor.byId(ch).getTextColor());
+    }
+
+    /** Palette index to item: 0..27 gate ops, {@link #PAL} the emitter. */
+    private static Item item(int k) {
+        return k == PAL ? Aerostone.SIGNAL_EMITTER_ITEM.get() : Aerostone.GATE_ITEMS.get(k).get();
+    }
+
+    private static Item itemOf(Circuit.Node n) {
+        return item(n.emitter ? PAL : n.op.ordinal());
+    }
+
+    /** The placeable kinds the player owns (all of them in creative); the Empty Gate is not among them. */
+    private List<Integer> palette() {
+        List<Integer> l = new ArrayList<>();
+        for (int k = 0; k <= PAL; k++)
+            if (minecraft.player.getAbilities().instabuild || minecraft.player.getInventory().contains(new ItemStack(item(k)))) l.add(k);
+        return l;
+    }
+
+    private int ox() { return leftPos + 160 + panX; }
+
+    private int oy() { return topPos + 100 + panY; }
+
+    private boolean inField(double mx, double my) {
+        return mx >= leftPos + 40 && mx < leftPos + 280 && my >= topPos + 40 && my < topPos + 160;
+    }
+
+    private static int nodeH(Circuit.Node n) {
+        return 12 * Math.max(1, n.emitter ? 0 : n.op.inputs()) + 4;
+    }
+
+    private List<Pin> pins() {
+        List<Pin> l = new ArrayList<>();
+        for (int s = 0; s < 6; s++) {
+            l.add(new Pin(true, -s - 1, 0, leftPos + 28, topPos + 48 + s * 20));
+            l.add(new Pin(false, -s - 1, 0, leftPos + 292, topPos + 48 + s * 20));
+        }
+        for (int i = 0; i < design.nodes.size(); i++) {
+            Circuit.Node n = design.nodes.get(i);
+            int x = ox() + n.x, y = oy() + n.y;
+            l.add(new Pin(true, i, 0, x + NW, y + nodeH(n) / 2));
+            for (int p = 0; !n.emitter && p < n.op.inputs(); p++) l.add(new Pin(false, i, p, x, y + 8 + 12 * p));
+        }
+        return l;
+    }
+
+    private Pin pinAt(double mx, double my) {
+        for (Pin p : pins())
+            if (Math.abs(mx - p.x) <= 4 && Math.abs(my - p.y) <= 4 && (p.id < 0 || inField(mx, my))) return p;
+        return null;
+    }
+
+    private int nodeAt(double mx, double my) {
+        if (!inField(mx, my)) return -1;
+        for (int i = design.nodes.size() - 1; i >= 0; i--) {
+            Circuit.Node n = design.nodes.get(i);
+            if (mx >= ox() + n.x && mx < ox() + n.x + NW && my >= oy() + n.y && my < oy() + n.y + nodeH(n)) return i;
+        }
+        return -1;
+    }
+
+    private static void line(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
+        int xm = (x1 + x2) / 2;
+        g.fill(Math.min(x1, xm), y1, Math.max(x1, xm) + 1, y1 + 1, color);
+        g.fill(xm, Math.min(y1, y2), xm + 1, Math.max(y1, y2) + 1, color);
+        g.fill(Math.min(xm, x2), y2, Math.max(xm, x2) + 1, y2 + 1, color);
+    }
+
+    private void renderCircuit(GuiGraphics g, int mouseX, int mouseY) {
+        List<Pin> pins = pins();
+        for (int s = 0; s < 6; s++) {
+            ResourceLocation tex = ResourceLocation.fromNamespaceAndPath("aerostone", "textures/block/circuit_sign_" + Circuit.CircuitSign.values()[s].name().toLowerCase() + ".png");
+            g.blit(tex, leftPos + 8, topPos + 40 + s * 20, 0, 0, 16, 16, 16, 16);
+            g.blit(tex, leftPos + 296, topPos + 40 + s * 20, 0, 0, 16, 16, 16, 16);
+        }
+        g.fill(leftPos + 40, topPos + 40, leftPos + 280, topPos + 160, 0xFF111111);
+        g.enableScissor(leftPos + 8, topPos + 40, leftPos + 312, topPos + 160);
+        for (Circuit.Wire w : design.wires) {
+            Pin a = pins.stream().filter(p -> p.source && p.id == w.from()).findFirst().orElse(null);
+            Pin b = pins.stream().filter(p -> !p.source && p.id == w.to() && p.port == w.port()).findFirst().orElse(null);
+            if (a != null && b != null)
+                line(g, a.x, a.y, b.x, b.y, w.channel() >= 0 && (w.from() < 0 || w.to() < 0) ? 0xFF000000 | DyeColor.byId(w.channel()).getTextColor() : 0xFFCCCCCC);
+        }
+        if (wiring) {
+            Pin a = pins.stream().filter(p -> p.source && p.id == wireFrom).findFirst().orElse(null);
+            if (a != null) line(g, a.x, a.y, mouseX, mouseY, 0xFFFFFF55);
+        }
+        g.disableScissor();
+        g.enableScissor(leftPos + 40, topPos + 40, leftPos + 280, topPos + 160);
+        for (Circuit.Node n : design.nodes) {
+            int x = ox() + n.x, y = oy() + n.y;
+            g.fill(x, y, x + NW, y + nodeH(n), 0xFF888888);
+            g.fill(x + 1, y + 1, x + NW - 1, y + nodeH(n) - 1, 0xFF333333);
+            g.renderItem(new ItemStack(itemOf(n)), x + 10, y + (nodeH(n) - 16) / 2);
+        }
+        g.disableScissor();
+        Pin hot = pinAt(mouseX, mouseY);
+        for (Pin p : pins) g.fill(p.x - 2, p.y - 2, p.x + 3, p.y + 3, p.equals(hot) ? 0xFFFFFF55 : 0xFFFFFFFF);
+        List<Integer> pal = palette();
+        for (int i = 0; i < pal.size(); i++) {
+            int x = leftPos + 8 + i % 16 * 18, y = topPos + 166 + i / 16 * 18;
+            if (pal.get(i) == selected) g.fill(x - 1, y - 1, x + 17, y + 17, 0xFFFFFF55);
+            g.renderItem(new ItemStack(item(pal.get(i))), x, y);
+        }
+    }
+
+    /** Hover text for a pin, a node or a palette item. */
+    private Component tip(int mx, int my) {
+        Pin p = pinAt(mx, my);
+        if (p != null) {
+            Component name = p.id < 0 ? Component.translatable("gui.aerostone.circuit.sign." + Circuit.CircuitSign.values()[-p.id - 1].name().toLowerCase())
+                    : Component.translatable("gui.aerostone.gate.port." + (p.source ? "out" : design.nodes.get(p.id).op.port(p.port).toLowerCase()));
+            if (p.id < 0)
+                for (Circuit.Wire w : design.wires)
+                    if (p.source ? w.from() == p.id : w.to() == p.id) return Component.empty().append(name).append(": ").append(chanName(w.channel()));
+            return name;
+        }
+        int n = nodeAt(mx, my);
+        if (n >= 0) return itemOf(design.nodes.get(n)).getDescription();
+        List<Integer> pal = palette();
+        int i = (mx - leftPos - 8) / 18 + (my - topPos - 166) / 18 * 16;
+        if (mx >= leftPos + 8 && my >= topPos + 166 && (mx - leftPos - 8) / 18 < 16 && i >= 0 && i < pal.size()) return item(pal.get(i)).getDescription();
+        return null;
+    }
+
+    private boolean clickCircuit(double mx, double my, int button) {
+        Pin p = pinAt(mx, my);
+        if (button == 0 && p != null && p.source) {
+            wiring = true;
+            wireFrom = p.id;
+        } else if (button == 1) {
+            int n = nodeAt(mx, my);
+            if (p != null) design.clearPin(p.source, p.id, p.port);
+            else if (n >= 0) design.removeNode(n);
+            else return false;
+            send();
+        } else if (button == 0 && p == null) {
+            List<Integer> pal = palette();
+            int col = (int) (mx - leftPos - 8) / 18, i = col + (int) (my - topPos - 166) / 18 * 16;
+            if (mx >= leftPos + 8 && my >= topPos + 166 && col < 16 && i >= 0 && i < pal.size()) selected = pal.get(i) == selected ? -1 : pal.get(i);
+            else if (selected >= 0 && inField(mx, my) && nodeAt(mx, my) < 0
+                    && design.addNode(selected == PAL ? null : GateOp.values()[selected], (int) mx - ox() - NW / 2, (int) my - oy() - 8) >= 0) send();
+        } else return button == 2;
+        return true;
     }
 
     private int viewX() {
@@ -110,13 +293,19 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     @Override
     public boolean mouseClicked(double x, double y, int button) {
         if (super.mouseClicked(x, y, button)) return true;
-        pressed = sidesTab && button == 0;
+        if (!sidesTab) return clickCircuit(x, y, button);
+        pressed = button == 0;
         dragged = 0;
         return pressed;
     }
 
     @Override
     public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        if (!sidesTab && button == 2) {
+            panX += dx;
+            panY += dy;
+            return true;
+        }
         if (!pressed) return super.mouseDragged(x, y, button, dx, dy);
         dragged += Math.abs(dx) + Math.abs(dy);
         yaw += dx * 0.8;
@@ -126,6 +315,12 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
 
     @Override
     public boolean mouseReleased(double x, double y, int button) {
+        if (wiring && button == 0) {
+            wiring = false;
+            Pin to = pinAt(x, y);
+            if (to != null && !to.source && design.connect(wireFrom, to.id, to.port, channel)) send();
+            return true;
+        }
         if (pressed && button == 0) {
             pressed = false;
             if (dragged < 3 && hovered >= 0) {

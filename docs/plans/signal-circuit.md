@@ -53,7 +53,7 @@ Status: done
 Files: src/main/java/com/aerostone/client/SignalCircuitScreen.java, src/main/resources/assets/aerostone/lang/en_us.json
 Do: Implement the Circuit tab from Decisions. Fixed terminal columns: inputs left and outputs right, each pin showing its sign texture. A middle-drag-panned field between them, and a palette strip of the owned gate and emitter items. Place, wire with the channel button, delete a node, clear a pin. Every edit goes through the `Circuit` edit methods on the local copy, then `send()`. Hovering a node or pin shows its name (node: the item name; pin: the port or sign name, plus the wire channel). The channel button's label uses a new lang key `gui.aerostone.circuit.wire_channel`.
 Done when: `nix develop -c ./gradlew test`; `grep -q gui.aerostone.circuit.wire_channel src/main/resources/assets/aerostone/lang/en_us.json`
-Status: todo
+Status: done
 
 ## Step 7: Emitter and timer node settings
 Files: src/main/java/com/aerostone/client/SignalCircuitScreen.java, src/main/resources/assets/aerostone/lang/en_us.json

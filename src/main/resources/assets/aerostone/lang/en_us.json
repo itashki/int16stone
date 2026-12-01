@@ -106,5 +106,6 @@
   "gui.aerostone.circuit.sign.crown": "Crown",
   "gui.aerostone.circuit.sign.key": "Key",
   "gui.aerostone.circuit.sign.flame": "Flame",
-  "gui.aerostone.circuit.sign.wave": "Wave"
+  "gui.aerostone.circuit.sign.wave": "Wave",
+  "gui.aerostone.circuit.wire_channel": "Wire channel: %s"
 }

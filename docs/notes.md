@@ -89,3 +89,10 @@
 - `PayloadRegistrar.playToClient(Type<T>, StreamCodec<? super RegistryFriendlyByteBuf, T>, IPayloadHandler<T>)` exists alongside `playToServer` (same jar).
 - `ServerPlayer.tick` calls `containerMenu.broadcastChanges()` every tick, so an open menu can push per-tick data from `broadcastChanges` (same jar).
 - The 32767-byte serverbound limit sits only in `DiscardedPayload.codec` (unregistered payloads). A registered payload is read by its own codec (`CustomPacketPayload.codec` asks `NetworkRegistry.getCodec`), so a `ByteBufCodecs.COMPOUND_TAG` field is bounded only by its 2 MB `NbtAccounter` quota, where an empty compound in a list costs 52 bytes (same jar).
+
+## Sable Companion 1.6.0 (javap on sable-companion-common-1.21.1-1.6.0.jar and sable-neoforge-1.21.1-2.0.6.jar in ~/.gradle)
+- Companion is its own MIT mod (`sablecompanion`, needs only neoforge and minecraft). `SableCompanion.INSTANCE` is the highest `LoadPriority` provider from `ServiceLoader`; the jar itself lists `impl.DefaultSableCompanion`, Sable lists `dev.ryanhcode.sable.ActiveSableCompanion`.
+- Sable 2.0.6 nests Companion 1.6.0 as jar-in-jar with range `[1.6.0,)`.
+- `DefaultSableCompanion` (no Sable): `getContaining` returns null, `isInPlotGrid` false, `projectOutOfSubLevel(Level, Vec3)` returns its input, `getClientLevel` is `Minecraft.getInstance().level`.
+- Bug in `DefaultSableCompanion.distanceSquaredWithSubLevels(Level, Position, Position)`: it computes dy and dz as `b - b`, so only the x difference counts. The 6-double overload is correct. Sable's own version projects both points out of sub-levels and takes their plain squared distance.
+- A dev run's `run/logs/latest.log` lists loaded mods as lines like `Sable 2.0.6 (sable)` and `Sable Companion 1.6.0 (sablecompanion)`.

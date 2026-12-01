@@ -61,4 +61,4 @@ Do: Write `scripts/inworld-reel.sh`, modelled on `scripts/inworld-wires.sh` (it 
 
 In `docs/architecture.md`, update the Big Wire Connector entries (the feature line and the `ConnectorBlockEntity`/`ConnectorRenderer` mentions) to cover: the reel owner set, straight big wires, the standalone reel model, the server-side reeling sound, and this plan. Spin and sound on a moving Sable sub-level remain a manual check, so say that in the script's header comment.
 Done when: `sh scripts/inworld-reel.sh`
-Status: todo
+Status: done

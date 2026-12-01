@@ -70,4 +70,4 @@ Status: done
 Files: docs/architecture.md
 Do: In the Circuit entry, mention the node ids (`id`, `nextId`: memory kept by id and kind), `CircuitLivePayload` (the menu pushes live values to its viewer), and `GateOp.explodes`. Under Known gaps, add the 20-tick load grace and the hazard it leaves open (Decisions: walking near a circuit whose network spans 2+ chunks can still explode a DIVIDE/MODULO fed by a comparator, or clock a flip-flop). Also note there that the circuit is still lost on break, but `write`/`read` are the serialization a later save feature should use. Point the Signal Circuit feature line at this plan as well.
 Done when: `grep -q CircuitLivePayload docs/architecture.md` and `grep -q circuit-memory-live-editor docs/architecture.md`
-Status: todo
+Status: done

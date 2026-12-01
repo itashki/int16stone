@@ -99,7 +99,7 @@ Do:
 - Loot: the block drops itself.
 - Recipe: shaped, a punch card over a crafting table, between two redstone.
 Done when: `nix develop -c ./gradlew test`; `test -f src/main/resources/assets/aerostone/blockstates/punch_card_table.json`; `test -f src/main/resources/data/aerostone/loot_table/blocks/punch_card_table.json`
-Status: todo
+Status: done
 
 ## Step 8: Docs
 Files: docs/architecture.md

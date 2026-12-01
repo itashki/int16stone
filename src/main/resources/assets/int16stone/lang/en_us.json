@@ -18,6 +18,7 @@
   "gui.int16stone.punch_table.error": "File error: %s",
   "message.int16stone.punch_card.saved": "Circuit saved to card",
   "message.int16stone.punch_card.loaded": "Circuit loaded from card",
+  "message.int16stone.punch_card.sneak": "Sneak to load the card",
   "message.int16stone.wire.start": "Wire start set",
   "message.int16stone.wire.connected": "Wire connected",
   "message.int16stone.wire.cancelled": "Wire cancelled",

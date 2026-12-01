@@ -140,7 +140,7 @@ public class PunchCardTableScreen extends AbstractContainerScreen<PunchCardTable
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF222222);
         g.fill(leftPos + 8, topPos + 20, leftPos + 168, topPos + 20 + ROWS * ROW_H, 0xFF000000);
-        if (files.isEmpty()) g.drawString(font, Component.translatable("gui.int16stone.punch_table.empty"), leftPos + 12, topPos + 24, 0x888888, false);
+        if (files.isEmpty()) g.drawWordWrap(font, Component.translatable("gui.int16stone.punch_table.empty"), leftPos + 12, topPos + 24, 152, 0x888888);
         for (int r = 0; r < ROWS && scroll + r < files.size(); r++) {
             int y = topPos + 20 + r * ROW_H;
             if (scroll + r == selected) g.fill(leftPos + 8, y, leftPos + 168, y + ROW_H, 0xFF555555);

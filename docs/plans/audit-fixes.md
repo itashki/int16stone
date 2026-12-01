@@ -106,7 +106,7 @@ Do:
 - `PunchCardItem`: a filled card used on a circuit without sneaking shows the action-bar message `message.int16stone.punch_card.sneak` ("Sneak to load the card") on the server and still returns PASS.
 - Pickaxe tag: every int16stone block, with `signal_gearbox` and `sensor_pedestal` as `{"id": ..., "required": false}` because they exist only with Create or Simulated. Drops by hand stay as they are.
 Done when: `nix develop -c ./gradlew test` and `python3 -I -c 'import json,sys; [json.load(open(f)) for f in sys.argv[1:]]' src/main/resources/data/minecraft/tags/block/mineable/pickaxe.json src/main/resources/assets/int16stone/lang/en_us.json` and `grep -q punch_card.sneak src/main/resources/assets/int16stone/lang/en_us.json` and `grep -q renderLabels src/main/java/com/int16stone/client/SignalCircuitScreen.java`
-Status: todo
+Status: done
 
 ## Step 9: Repair two stale checks and update the map
 Files: scripts/inworld-gates.sh, scripts/inworld-schemes.sh, docs/architecture.md

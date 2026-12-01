@@ -25,7 +25,11 @@ public class PunchCardItem extends Item {
         ItemStack stack = ctx.getItemInHand();
         Player player = ctx.getPlayer();
         boolean filled = stack.has(Int16stone.CIRCUIT_DESIGN.get());
-        if (player == null || filled && !player.isShiftKeyDown()) return InteractionResult.PASS;
+        if (player == null) return InteractionResult.PASS;
+        if (filled && !player.isShiftKeyDown()) {
+            if (!ctx.getLevel().isClientSide) say(player, "sneak");
+            return InteractionResult.PASS;
+        }
         if (ctx.getLevel().isClientSide) return InteractionResult.SUCCESS;
         if (filled) {
             be.applyCard(stack.get(Int16stone.CIRCUIT_DESIGN.get()), player);

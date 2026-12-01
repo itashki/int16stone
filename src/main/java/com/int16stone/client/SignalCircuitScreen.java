@@ -144,6 +144,11 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     }
 
     @Override
+    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+        g.drawString(font, title, titleLabelX, titleLabelY, 0xFFFFFF, false);
+    }
+
+    @Override
     public boolean keyPressed(int key, int scan, int mods) {
         if (key == 256) return super.keyPressed(key, scan, mods);
         return getFocused() instanceof EditBox b && (b.keyPressed(key, scan, mods) || b.canConsumeInput()) || super.keyPressed(key, scan, mods);

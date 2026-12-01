@@ -105,7 +105,7 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
             if (in[0] == NONE) in[0] = length;
             if (in[1] == NONE) in[1] = period;
         }
-        if (op == GateOp.DIVIDE && in[1] == 0) { // a real zero signal only; NONE reads as 0 but is safe
+        if (op.explodes(in)) { // a real zero signal only; NONE reads as 0 but is safe
             level.removeBlock(worldPosition, false);
             level.explode(null, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, 2f, Level.ExplosionInteraction.BLOCK);
             return;

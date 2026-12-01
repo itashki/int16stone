@@ -22,7 +22,7 @@ Decisions:
 Files: src/main/java/com/aerostone/GateOp.java, src/main/java/com/aerostone/SignalGateBlockEntity.java, src/main/java/com/aerostone/Circuit.java, src/main/resources/assets/aerostone/lang/en_us.json, src/test/java/com/aerostone/GateOpTest.java, src/test/java/com/aerostone/CircuitTest.java
 Do: Add `GateOp.explodes(int[] in)` from Decisions. Use it in place of both DIVIDE checks, keeping the gate's existing explosion call and the circuit's explode return. Update the divide and modulo `.desc` lines. Tests: `explodes` is true for DIVIDE and MODULO with B = 0, and false for NONE on B and for other ops with B = 0. Flip `CircuitTest.modulo0StaysNone` so that a MODULO fed a real 0 makes `tick` return true.
 Done when: `nix develop -c ./gradlew test --tests com.aerostone.GateOpTest --tests com.aerostone.CircuitTest` and `grep -q "explodes(" src/main/java/com/aerostone/SignalGateBlockEntity.java`
-Status: todo
+Status: done
 
 ## Step 2: Stable node ids, memory kept across edits, moveNode
 Files: src/main/java/com/aerostone/Circuit.java, src/main/java/com/aerostone/SignalCircuitBlockEntity.java, src/test/java/com/aerostone/CircuitTest.java

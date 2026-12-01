@@ -33,6 +33,11 @@ public enum GateOp {
         return mode == Overflow.WRAP ? (short) v : Math.max(SignalNetwork.MIN_SIGNAL, Math.min(SignalNetwork.MAX_SIGNAL, v));
     }
 
+    /** True when this gate explodes: DIVIDE or MODULO with a real 0 (not NONE) on port B. */
+    public boolean explodes(int[] in) {
+        return (this == DIVIDE || this == MODULO) && in[1] == 0;
+    }
+
     /**
      * Evaluates one gate. {@code in} holds one value per input (NONE allowed; for TIMER the caller has already
      * replaced NONE). Returns the output, NONE for no signal. {@code st} is only touched by flip-flops.

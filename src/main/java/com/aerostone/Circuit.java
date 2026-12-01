@@ -71,7 +71,7 @@ public final class Circuit {
 
     /**
      * Settles the circuit for this game time. {@code inputs[sign][channel]} is what each input terminal reads.
-     * Returns true if a DIVIDE has a real 0 on its divisor (the block must explode).
+     * Returns true if a DIVIDE or MODULO has a real 0 on its divisor (the block must explode).
      */
     public boolean tick(int[][] inputs, long time, GateOp.Overflow mode) {
         boolean changed = true;
@@ -90,7 +90,7 @@ public final class Circuit {
                         if (in[0] == NONE) in[0] = n.length;
                         if (in[1] == NONE) in[1] = n.period;
                     }
-                    if (n.op == GateOp.DIVIDE && in[1] == 0) return true;
+                    if (n.op.explodes(in)) return true;
                     out = n.op.eval(in, n.st, time, mode);
                 }
                 if (out == n.output || time - n.last < 2) continue;

@@ -19,6 +19,14 @@ class GateOpTest {
         assertEquals("Clock", D_FLIP_FLOP.port(1));
     }
 
+    @Test void explodesOnRealZeroOnly() {
+        assertTrue(DIVIDE.explodes(new int[] {5, 0}));
+        assertTrue(MODULO.explodes(new int[] {5, 0}));
+        assertFalse(DIVIDE.explodes(new int[] {5, NONE}));
+        assertFalse(MODULO.explodes(new int[] {5, 1}));
+        assertFalse(ADD.explodes(new int[] {5, 0}));
+    }
+
     @Test void noneHandling() {
         assertEquals(NONE, e(ADD, NONE, NONE));
         assertEquals(5, e(ADD, 5, NONE));

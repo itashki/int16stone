@@ -137,14 +137,13 @@ class CircuitTest {
     }
 
     @Test
-    void modulo0StaysNone() {
+    void modulo0Explodes() {
         Circuit c = new Circuit();
         int m = c.addNode(GateOp.MODULO, 0, 0), e = c.addNode(null, 0, 0);
         c.setEmitter(e, 0);
         c.connect(e, m, 0, -1);
         c.connect(e, m, 1, -1);
-        assertFalse(c.tick(noInputs(), 0, SAT));
-        assertEquals(NONE, c.nodes.get(m).output);
+        assertTrue(c.tick(noInputs(), 0, SAT));
     }
 
     @Test

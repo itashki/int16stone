@@ -4,6 +4,9 @@ import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.DyeColor;
@@ -78,6 +81,7 @@ public class WireCoilItem extends Item {
         } else if (start == null) {
             stack.set(Aerostone.LINK_START.get(), GlobalPos.of(level.dimension(), pos));
             say(player, "start");
+            reel(level, pos);
         } else if (!start.dimension().equals(level.dimension())) {
             say(player, "invalid");
         } else if (start.pos().equals(pos)) {
@@ -97,8 +101,20 @@ public class WireCoilItem extends Item {
             b.link(a.uuid(), channel);
             stack.consume(1, player);
             say(player, "connected");
+            reel(level, pos);
         }
         return InteractionResult.CONSUME;
+    }
+
+    private static void reel(Level level, BlockPos pos) {
+        level.playSound(null, pos, SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.BLOCKS, 1, 1);
+    }
+
+    // switching away from the coil cancels a pending wire
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        if (!level.isClientSide && !selected && stack.has(Aerostone.LINK_START.get())
+                && !(entity instanceof Player p && p.getOffhandItem() == stack)) stack.remove(Aerostone.LINK_START.get());
     }
 
     public int channel() {

@@ -4,9 +4,6 @@ import com.aerostone.Aerostone;
 import com.aerostone.ConnectorBlock;
 import com.aerostone.WireCoilItem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.world.InteractionHand;
@@ -39,24 +36,7 @@ final class WirePreview {
             } else {
                 to = mc.player.getEyePosition().add(mc.player.getViewVector(1).scale(3));
             }
-            Vec3 d = to.subtract(from);
-            float len = (float) d.length();
-            float h = (float) Math.sqrt(d.x * d.x + d.z * d.z);
-            float px = h < 1e-4f ? 1 : (float) (-d.z / h), pz = h < 1e-4f ? 0 : (float) (d.x / h);
-            int channel = ok ? coil.channel() : -1;
-            Vec3 cam = event.getCamera().getPosition();
-            var pose = event.getPoseStack();
-            pose.pushPose();
-            // the ribbon is drawn relative to a block corner (it adds 0.5)
-            pose.translate(start.pos().getX() - cam.x, start.pos().getY() - cam.y, start.pos().getZ() - cam.z);
-            MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-            float half = 0.03f;
-            var vc = buffers.getBuffer(RenderType.leash());
-            var m = pose.last().pose();
-            ConnectorRenderer.ribbon(vc, m, (float) d.x, (float) d.y, (float) d.z, len, 0, half, 0, new Vec3(0, -1, 0), LightTexture.FULL_BRIGHT, channel);
-            ConnectorRenderer.ribbon(vc, m, (float) d.x, (float) d.y, (float) d.z, len, px * half, 0, pz * half, new Vec3(0, -1, 0), LightTexture.FULL_BRIGHT, channel);
-            buffers.endBatch(RenderType.leash());
-            pose.popPose();
+            ConnectorRenderer.glow(event, from, to.subtract(from), Vec3.ZERO, ok ? coil.channel() : -1);
             return;
         }
     }

@@ -7,7 +7,10 @@ import dev.ryanhcode.sable.companion.ClientSubLevelAccess;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -76,6 +79,28 @@ public class ConnectorRenderer implements BlockEntityRenderer<ConnectorBlockEnti
         }
     }
 
+    /** A thick two-ribbon highlight from {@code from} (a block centre) along {@code d}, in the wire's colour; a zero {@code down} draws it straight. */
+    static void glow(RenderLevelStageEvent event, Vec3 from, Vec3 d, Vec3 down, int channel) {
+        Minecraft mc = Minecraft.getInstance();
+        float len = (float) d.length();
+        float h = (float) Math.sqrt(d.x * d.x + d.z * d.z);
+        float px = h < 1e-4f ? 1 : (float) (-d.z / h), pz = h < 1e-4f ? 0 : (float) (d.x / h);
+        Vec3 cam = event.getCamera().getPosition();
+        var pose = event.getPoseStack();
+        pose.pushPose();
+        // the ribbon adds 0.5 itself, so start from the block corner
+        pose.translate(from.x - 0.5 - cam.x, from.y - 0.5 - cam.y, from.z - 0.5 - cam.z);
+        var buffers = mc.renderBuffers().bufferSource();
+        var vc = buffers.getBuffer(RenderType.leash());
+        var m = pose.last().pose();
+        float half = channel == SignalNetwork.BIG ? 0.07f : 0.045f;
+        int light = LightTexture.FULL_BRIGHT;
+        ribbon(vc, m, (float) d.x, (float) d.y, (float) d.z, len, 0, half, 0, down, light, channel);
+        ribbon(vc, m, (float) d.x, (float) d.y, (float) d.z, len, px * half, 0, pz * half, down, light, channel);
+        buffers.endBatch(RenderType.leash());
+        pose.popPose();
+    }
+
     static void ribbon(VertexConsumer vc, Matrix4f m, float dx, float dy, float dz, float len,
             float ox, float oy, float oz, Vec3 down, int light, int channel) {
         for (int i = 0; i <= SEGMENTS; i++) {
@@ -84,7 +109,7 @@ public class ConnectorRenderer implements BlockEntityRenderer<ConnectorBlockEnti
             float x = 0.5f + dx * t + (float) down.x * sag, y = 0.5f + dy * t + (float) down.y * sag,
                     z = 0.5f + dz * t + (float) down.z * sag;
             // a multi wire cycles through every colour along its length
-            int color = channel == ReaderHud.HIGHLIGHT ? 0xFFFFFFFF : channel < 0 ? 0xFFFF3030 // preview of a wire that cannot be placed
+            int color = channel < 0 ? 0xFFFF3030 // preview of a wire that cannot be placed
                     : FastColor.ARGB32.opaque(DyeColor.byId(channel >= SignalNetwork.MULTI ? i % 16 : channel).getTextureDiffuseColor());
             vc.addVertex(m, x + ox, y + oy, z + oz).setColor(color).setLight(light);
             vc.addVertex(m, x - ox, y - oy, z - oz).setColor(color).setLight(light);

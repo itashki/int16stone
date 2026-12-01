@@ -31,7 +31,7 @@ public class ReaderRenderer implements BlockEntityRenderer<ReaderBlockEntity> {
             pose.translate(0.5, 0.5, 0.5);
             pose.mulPose(Axis.YP.rotationDegrees(-d.toYRot()));
             // 96 font units per block: a column is 6 face px (36 units) wide, clear of the mid-face connector post
-            pose.translate(0, 0, 0.501);
+            pose.translate(0, 0, 0.505);
             pose.scale(1 / 96f, -1 / 96f, 1 / 96f);
             for (int k = 0; k < SignalNetwork.CHANNELS; k++) {
                 if (values[k] == SignalNetwork.NONE) continue;

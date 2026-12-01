@@ -20,7 +20,7 @@ Status: done
 Files: src/main/resources/assets/int16stone/models/block/signal_gearbox.json, src/main/resources/assets/int16stone/models/item/signal_gearbox.json, art/signal_gearbox.bbmodel, src/main/java/com/int16stone/client/ReaderRenderer.java
 Do: In the block model, no face may lie on the shaft end planes (z=0 and z=16) within the 6..10 shaft square. Recess the input and output faces as described in Decisions, keep their textures (`brass_gearbox` on north, `gearbox` on south), and leave no see-through slit at grazing angles. Move the arrow overlay elements to exactly 0..16 in both the block and item models. Raise the Reader text offset from 0.501 to 0.505. Update the `.bbmodel` through Blockbench MCP if it is reachable; otherwise leave it and say so in the commit.
 Done when: `nix develop -c ./gradlew test` and `! grep -q -- '-0.01' src/main/resources/assets/int16stone/models/block/signal_gearbox.json` and `! grep -q -- '-0.01' src/main/resources/assets/int16stone/models/item/signal_gearbox.json` and `grep -q 0.505 src/main/java/com/int16stone/client/ReaderRenderer.java`
-Status: todo
+Status: done
 
 ## Step 3: GUIs open with an empty hand
 Files: src/main/java/com/int16stone/SignalEmitterBlock.java, src/main/java/com/int16stone/SignalGateBlock.java, src/main/java/com/int16stone/SignalCircuitBlock.java, scripts/inworld-circuit.sh, scripts/inworld-perf.sh

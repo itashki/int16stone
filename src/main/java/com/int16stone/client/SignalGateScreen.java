@@ -19,6 +19,7 @@ public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
 
     public SignalGateScreen(SignalGateMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
+        imageWidth = menu.op == GateOp.TIMER ? 200 : 176; // room for the timer's "Signal strength" label
         imageHeight = 28 + (menu.op.inputs() + 1) * 22 + (menu.op == GateOp.TIMER ? 66 : 0);
     }
 
@@ -39,12 +40,12 @@ public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
             int port = p;
             buttons[p] = addRenderableWidget(Button.builder(Component.empty(),
                     b -> click(port * 17 + (menu.slot(port) + 2) % 17)) // -1 -> 0 -> ... -> 15 -> -1
-                    .bounds(leftPos + 8, topPos + 20 + p * 22, 160, 20).build());
+                    .bounds(leftPos + 8, topPos + 20 + p * 22, imageWidth - 16, 20).build());
         }
         if (menu.op != GateOp.TIMER) return;
         for (int f = 0; f < 3; f++) {
             int field = f;
-            EditBox box = new EditBox(font, leftPos + 80, topPos + 28 + ports * 22 + f * 22, 60, 16, title);
+            EditBox box = new EditBox(font, leftPos + 110, topPos + 28 + ports * 22 + f * 22, 60, 16, title);
             // strength (field 2) takes a minus sign; length and period are never negative
             box.setFilter(s -> s.matches(field == 2 ? "-?\\d{0,6}" : "\\d{0,5}"));
             box.setResponder(s -> {

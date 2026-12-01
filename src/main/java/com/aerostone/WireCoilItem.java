@@ -10,6 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -18,9 +19,9 @@ import net.minecraft.world.phys.Vec3;
  * a multi coil carries every channel, and a big coil too but over a longer reach.
  */
 public class WireCoilItem extends Item {
-    public static final int MAX_LENGTH = 16;
+    public static final int MAX_LENGTH = 12;
     // a wire snaps beyond this; the slack over MAX_LENGTH keeps a full-length wire from snapping on physics jitter
-    public static final int SNAP_LENGTH = 20;
+    public static final int SNAP_LENGTH = 15;
     // big wires: 384 is the build height, so 400 leaves headroom for the >= check; same slack idea as above
     public static final int BIG_MAX_LENGTH = 400;
     public static final int BIG_SNAP_LENGTH = 420;
@@ -40,7 +41,7 @@ public class WireCoilItem extends Item {
 
     /** How far below its straight line a wire of length {@code len} hangs at {@code t} (0-1); the renderer and the wire pick share it. */
     public static double sag(double t, double len) {
-        return 4 * t * (1 - t) * 0.05 * len;
+        return 4 * t * (1 - t) * 0.03 * len;
     }
 
     public static DyeColor color(ItemStack stack) {
@@ -83,6 +84,8 @@ public class WireCoilItem extends Item {
         // Either end may sit on a Sable sub-level, whose blocks live far away in its plot; Companion measures in world space.
         } else if (SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(start.pos()), Vec3.atCenterOf(pos)) >= (big ? BIG_MAX_LENGTH * BIG_MAX_LENGTH : MAX_LENGTH * MAX_LENGTH)) {
             say(player, big ? "too_far_big" : "too_far");
+        } else if (blocked(level, start.pos(), pos)) {
+            say(player, "blocked");
         } else if (!(level.getBlockEntity(start.pos()) instanceof ConnectorBlockEntity a)
                 || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity b)
                 || big && !a.big()
@@ -96,6 +99,13 @@ public class WireCoilItem extends Item {
             say(player, "connected");
         }
         return InteractionResult.CONSUME;
+    }
+
+    // shortcut: tests the straight line in this level's own coordinates, so wires between two sub-levels (or one and the world) are not checked; the sag is ignored
+    private static boolean blocked(Level level, BlockPos a, BlockPos b) {
+        if (a.distSqr(b) > 40 * 40) return false;
+        return BlockGetter.traverseBlocks(Vec3.atCenterOf(a), Vec3.atCenterOf(b), null,
+                (c, p) -> !p.equals(a) && !p.equals(b) && !level.getBlockState(p).getCollisionShape(level, p).isEmpty(), c -> false);
     }
 
     private static void say(Player player, String key) {

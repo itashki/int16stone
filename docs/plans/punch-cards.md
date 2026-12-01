@@ -34,7 +34,7 @@ Do:
 - Timing: `register(bus)` runs from the `Aerostone` constructor, before `SIGNAL_CIRCUIT_BE` is bound. Do the registration in an `FMLCommonSetupEvent` listener (inside `enqueueWork`) that `register(bus)` adds; calling `.get()` earlier crashes startup whenever Create is installed.
 - Add the `safe_nbt` tag file.
 Done when: `nix develop -c ./gradlew test --tests 'com.aerostone.CircuitTest'`; `grep -q aerostone:signal_circuit src/main/resources/data/create/tags/block/safe_nbt.json`; `grep -q FMLCommonSetupEvent src/main/java/com/aerostone/create/CreateIntegration.java`
-Status: todo
+Status: done
 
 ## Step 2: Punch Card item and circuit save/load
 Files: src/main/java/com/aerostone/Aerostone.java, src/main/java/com/aerostone/PunchCardItem.java, src/main/java/com/aerostone/SignalCircuitBlockEntity.java, src/main/resources/assets/aerostone/lang/en_us.json

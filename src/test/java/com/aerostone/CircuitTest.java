@@ -337,4 +337,17 @@ class CircuitTest {
         int add = c.addNode(GateOp.ADD, 0, 0);
         assertArrayEquals(new int[] {NONE, NONE}, c.nodeInputs(add, noInputs()));
     }
+
+    @Test
+    void remapFacesMovesSignsWithTheirFaces() {
+        Circuit c = new Circuit();
+        c.remapFaces(f -> f); // identity
+        assertArrayEquals(new int[] {0, 1, 2, 3, 4, 5}, c.signs);
+        int[] yTurn = {0, 1, 5, 4, 2, 3}; // north to east to south to west to north
+        c.remapFaces(f -> yTurn[f]);
+        assertArrayEquals(new int[] {0, 1, 4, 5, 3, 2}, c.signs);
+        int[] mirror = {0, 1, 2, 3, 5, 4}; // west and east swap
+        c.remapFaces(f -> mirror[f]);
+        assertArrayEquals(new int[] {0, 1, 4, 5, 2, 3}, c.signs);
+    }
 }

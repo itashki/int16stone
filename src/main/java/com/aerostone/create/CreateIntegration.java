@@ -1,6 +1,12 @@
 package com.aerostone.create;
 
 import com.aerostone.Aerostone;
+import com.aerostone.SignalCircuitBlockEntity;
+import com.simibubi.create.api.contraption.transformable.MovedBlockTransformerRegistries;
+import com.simibubi.create.content.contraptions.StructureTransform;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -39,7 +45,18 @@ public final class CreateIntegration {
         return SIGNAL_GEARBOX_BE.get();
     }
 
+    /** Signs are per face, so a rotated or mirrored print or contraption must move them with the faces (mirror first, as {@code StructureTransform.apply(BlockState)} does). */
+    private static void transformCircuit(BlockEntity be, StructureTransform t) {
+        if (!(be instanceof SignalCircuitBlockEntity c)) return;
+        Direction[] dirs = Direction.values();
+        c.circuit().remapFaces(f -> t.rotateFacing(t.mirrorFacing(dirs[f])).ordinal());
+        c.sync();
+    }
+
     public static void register(IEventBus bus) {
+        // the circuit's entity type is not bound yet here; setup runs after registration
+        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
+                MovedBlockTransformerRegistries.BLOCK_ENTITY_TRANSFORMERS.register(Aerostone.SIGNAL_CIRCUIT_BE.get(), CreateIntegration::transformCircuit)));
         BLOCKS.register(bus);
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);

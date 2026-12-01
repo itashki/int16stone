@@ -198,6 +198,12 @@ public final class Circuit {
         signs[face] = sign;
     }
 
+    /** Moves each face's sign to a new face: the sign on face f ends up on face {@code to(f)} (Direction ordinals); {@code to} must be a permutation. */
+    public void remapFaces(java.util.function.IntUnaryOperator to) {
+        int[] old = signs.clone();
+        for (int f = 0; f < SIGNS; f++) signs[to.applyAsInt(f)] = old[f];
+    }
+
     /** Sign-indexed input rows from face-indexed ones (null = all NONE): per channel the max over every face with that sign, fresh arrays. */
     public int[][] signInputs(int[][] byFace) {
         int[][] in = new int[SIGNS][CH];

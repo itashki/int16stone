@@ -65,7 +65,7 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         if (level != null && !level.isClientSide) graceEnd = level.getGameTime() + 20; // far hops of the networks may not be loaded yet
     }
 
-    private void sync() {
+    public void sync() {
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }

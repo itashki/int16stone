@@ -53,4 +53,4 @@ Status: done
 Files: docs/architecture.md
 Do: Replace "each carrying one sign (a permutation)" with faces sharing signs (input max over the faces, output on every face carrying the sign) and one wire per pin pair. Add the shared-sign self-loop latch to Known gaps. Point the Signal Circuit feature line at this plan.
 Done when: `grep -q circuit-editor-polish docs/architecture.md` and `! grep -q 'a permutation' docs/architecture.md`
-Status: todo
+Status: done

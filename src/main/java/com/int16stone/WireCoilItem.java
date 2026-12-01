@@ -100,6 +100,7 @@ public class WireCoilItem extends Item {
             int channel = channel();
             a.link(b.uuid(), channel);
             b.link(a.uuid(), channel);
+            if (channel == SignalNetwork.BIG) a.holdReel(b.uuid());
             stack.consume(1, player);
             say(player, "connected");
             reel(level, pos);

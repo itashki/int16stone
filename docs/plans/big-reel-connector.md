@@ -28,7 +28,7 @@ Do: Add `private final Set<UUID> reels` and these methods:
 - `public boolean holdsAnyReel()`, true if any big link here holds its reel.
 Save the set as `reel` (boolean) on each link's compound in `saveAdditional`, and read it in `loadAdditional` (clear it with the other maps). Clear the entry in `unlink` and `cut`. In `WireCoilItem.useOn`, after both `link` calls, call `a.holdReel(b.uuid())` for a big channel only. In `serverTick`, for each BIG link whose far end is loaded and where neither end `holdsReel`, the end with the lower UUID calls `holdReel` (on the far end when the far end has the lower UUID; both ends tick, so either way is fine).
 Done when: `nix develop -c ./gradlew test` and `grep -q 'holdsReel' src/main/java/com/int16stone/ConnectorBlockEntity.java` and `grep -q 'holdReel' src/main/java/com/int16stone/WireCoilItem.java`
-Status: todo
+Status: done
 
 ## Step 3: Reeling sound
 Files: src/main/java/com/int16stone/ConnectorBlockEntity.java, src/main/java/com/int16stone/Reel.java, src/test/java/com/int16stone/ReelTest.java

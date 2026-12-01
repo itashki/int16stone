@@ -41,6 +41,11 @@
 
 ## Block use (1.21.1, NeoForge 21.1.268)
 - `ServerPlayerGameMode.useItemOn`: `Item.onItemUseFirst` runs first; then a sneaking player with anything in either hand skips `BlockState.useItemOn`/`useWithoutItem` (unless both hands' `doesSneakBypassUse` are true) and goes straight to `Item.useOn` (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`).
+- In the same method: when `BlockState.useItemOn` returns `PASS_TO_DEFAULT_BLOCK_INTERACTION` for the main hand, `useWithoutItem` runs next; any other non-consuming result skips it. `Item.useOn` then runs only for a non-empty stack that is not on cooldown. `useItemOn` is also called with an empty main-hand stack (same jar).
+- `Level.markAndNotifyBlock` runs `updateNeighbourShapes` inside `setBlock` (unless flag 16), so a block that breaks for lack of support, and its drops, happen within the caller's `setBlock`/`destroyBlock` call (same jar).
+- `Inventory.placeItemBackInInventory(stack)` fills partial stacks, then free slots, and calls `player.drop(rest, false)` for the overflow, which spawns an `ItemEntity` (same jar).
+- `EntityJoinLevelEvent` implements `ICancellableEvent` (same jar).
+- `BlockEntity.saveToItem(stack, registries)` writes `saveCustomOnly` (components removed) to `BLOCK_ENTITY_DATA` via `BlockItem.setBlockEntityData` and applies `collectComponents()` (same jar).
 - `ItemUtils.createFilledResult(stack, player, filled)` (3-arg, `limitCreativeStackSize` true): for a player with infinite materials it returns the held stack unchanged and only adds `filled` to the inventory if absent; the 4-arg overload with `false` always consumes one and returns `filled` when the stack empties. `ArmorDyeRecipe` dyes any item in `#minecraft:dyeable` and keeps its other components (`DyedItemColor.applyDyes` uses `copyWithCount(1)`) (same jar).
 
 ## Registries (NeoForge 21.1.268)
@@ -56,6 +61,9 @@
 - `KineticBlockEntity.read` queues a Flywheel visual update (`VisualizationHelper.queueUpdate`), so data sent with `sendData()` refreshes the visual.
 - Create textures in the jar (16x16 checked, `assets/create/textures/block/`): `gearbox` (andesite frame, dark centre), `brass_gearbox` (brass frame), `brass_casing`, `andesite_casing`, `axis_top`, `sequenced_gearshift`; `axis` also exists (size not checked).
 - `KineticBlockEntity.getSpeed()` returns 0 while overstressed or while `/tick freeze` is on; `getTheoreticalSpeed()` returns the raw `speed` field, which is what `propagateNewSource` reads.
+- `DirectionalKineticBlock.getStateForPlacement`: when `getPreferredFacing` finds a neighbour shaft pointing at the new block and the player is not sneaking, `FACING` is that side's opposite; otherwise `FACING` is `getNearestLookingDirection().getOpposite()`, or the looking direction itself while sneaking (javap -c; the neighbour loop was read only roughly).
+- `IWrenchable.onWrenched(state, UseOnContext)`: `getRotatedBlockState(state, clickedFace)`, returns early if it cannot survive, then `updateAfterWrenched`, `KineticBlockEntity.switchToBlockState(level, pos, state)` and `playRotateSound` (javap -c).
+- Models: `shaft_half` is 6..10 x 6..10, z 8..16, so its end cap lies on z=16. `gearbox/block.json` has full 2 px top and bottom bands and a core inset to 0.95..15.05; `gearshift/block.json` has a full cube plus 12x12 plates set 1 px in on the shaft faces.
 - `CKinetics.maxRotationSpeed` defaults to 256; `CreativeMotorBlockEntity.DEFAULT_SPEED` is 16.
 
 - Schematicannon NBT: `BlockHelper.prepareBlockEntityData` writes a block entity's data only when its type has a `SafeNbtWriterRegistry` entry, its block is in the block tag `create:safe_nbt` (full `saveWithFullMetadata`), or the entity implements `PartialSafeNBT`; the result then goes through catnip `NBTProcessors.process`. Otherwise the cannon places the block with no data.

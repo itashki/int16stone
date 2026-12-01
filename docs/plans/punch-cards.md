@@ -56,7 +56,7 @@ Do:
 - Dyeing: add `aerostone:punch_card` to `dyeable.json` (`replace: false`). In `AerostoneClient`, register an item colour handler for `PUNCH_CARD`: tint index 0 gets `DyedItemColor.getOrDefault(stack, -1)`, any other index -1. Mirror vanilla's leather armour handler in `ItemColors` for the alpha handling.
 - Recipes: shapeless paper + redstone gives 1 `punch_card`. Shapeless `punch_card` gives `punch_card`, which clears it (see Decisions).
 Done when: `nix develop -c ./gradlew test`; `test -f src/main/resources/assets/aerostone/textures/item/punch_card_overlay.png`; `grep -q aerostone:punch_card src/main/resources/data/minecraft/tags/item/dyeable.json`; `test -f src/main/resources/data/aerostone/recipe/punch_card_clear.json`
-Status: todo
+Status: done
 
 ## Step 4: In-world check for punch cards
 Files: scripts/inworld-punchcard.sh

@@ -41,6 +41,13 @@ public class AerostoneClient {
                 Aerostone.WIRE_COILS.stream().map(h -> h.get()).toArray(net.minecraft.world.item.Item[]::new));
     }
 
+    // Like leather armour: tint only the grayscale body (layer 0); an undyed card keeps its texture.
+    @SubscribeEvent
+    public static void registerCardColors(RegisterColorHandlersEvent.Item event) {
+        event.register((stack, layer) -> layer == 0 ? net.minecraft.world.item.component.DyedItemColor.getOrDefault(stack, -1) : -1,
+                Aerostone.PUNCH_CARD.get());
+    }
+
     // Vanilla's pickBlock never fires for a wire in open air, so take the middle-click before it does.
     @SubscribeEvent
     public static void pickWire(ClientTickEvent.Pre event) {

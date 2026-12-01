@@ -1,0 +1,1 @@
+{"parent": "minecraft:item/generated", "textures": {"layer0": "aerostone:item/punch_card", "layer1": "aerostone:item/punch_card_overlay"}}

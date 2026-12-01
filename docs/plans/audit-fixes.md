@@ -115,4 +115,4 @@ Do:
 - `inworld-schemes.sh`: the wire from connector 231 (21 -60 10) to 401 (40 -60 4) is 19.9 blocks long and snaps at 15. Add a relay connector on stone at 31 -59 7 (id 999) and link 231 to 999 to 401.
 - `docs/architecture.md`: add `ConnectorIndex`, `SignalNetwork.Cache`, `CircuitDesignPayload` and the two new scripts; state the coil rule and the copy rule; in Known gaps remove what this plan fixed and add that a network with a ticking receiver keeps the chunks it reaches loaded, with the decision open.
 Done when: `sh scripts/inworld-gates.sh` and `sh scripts/inworld-schemes.sh`
-Status: todo
+Status: done

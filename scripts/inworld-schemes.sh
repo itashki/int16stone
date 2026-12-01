@@ -35,6 +35,7 @@ pc 30 -60 -1 north; pc 30 -60 1 south
 pc 20 -60 9 north; pc 20 -60 11 south
 pc 30 -60 9 north; pc 30 -60 11 south
 pc 40 -60 4 north; pc 40 -60 6 south
+printf '%s\n' 'server setblock 31 -60 7 stone'; pc 31 -59 7 up
 pc 21 -60 0 east; pc 21 -60 10 east; pc 31 -60 10 east
 
 # Divider. Timer at 60,-60,0 (default length 10, period 20) into a T flip-flop at 70,-60,0 through its back face.
@@ -54,9 +55,10 @@ conn 30 -60 -1 311 "$(lk 213)"
 conn 30 -60 1 312 "$(lk 302)"
 conn 30 -60 9 321 "$(lk 213)"
 conn 30 -60 11 322 "$(lk 302)"
-conn 21 -60 10 231 "$(lk 401)"
+conn 21 -60 10 231 "$(lk 999)"
 conn 31 -60 10 323 "$(lk 402)"
-conn 40 -60 4 401 "$(lk 231)"
+conn 40 -60 4 401 "$(lk 999)"
+conn 31 -59 7 999 "$(lk 231),$(lk 401)" # relay: 231 to 401 is 19.9 blocks, over the snap length
 conn 40 -60 6 402 "$(lk 323)"
 conn 61 -60 0 601 "$(lk 611)"
 conn 69 -60 0 611 "$(lk 601)"

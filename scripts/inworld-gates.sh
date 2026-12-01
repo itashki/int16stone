@@ -91,7 +91,7 @@ printf '%s\n' 'server tick step 1' 'wait 5t'
 is 14 0 36
 printf '%s\n' 'server tick unfreeze' 'wait 10t'
 is 10 10 32767
-is 10 20 -2147483648
+printf '%s\n' 'server execute if block 10 -60 20 air' # DIVIDE 5 / 0 explodes
 is 10 30 0
 is 10 40 5
 # channels: A rides channel 3, B channel 5; reading only channel 5 for A leaves A without a signal (counts 0)

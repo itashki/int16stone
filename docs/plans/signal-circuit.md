@@ -23,7 +23,7 @@ Decisions:
 Files: src/main/java/com/aerostone/Circuit.java, src/test/java/com/aerostone/CircuitTest.java
 Do: Add `Circuit` with the nested `CircuitSign` enum (or a sibling file), nodes, wires, `tick`, `outputs()`, the validator, the sign-permutation swap `setSign(face, sign)`, and the edit methods the editor will call: `addNode(kind, x, y)`, `removeNode(i)` (reindexes wires), `connect(source, sink, channel)` (replaces the wire already in a node input port), `clearPin(...)`, and `setEmitter`/`setTimer`. All follow Decisions. No Minecraft types, so the NBT mapping lives in the block entity. Tests cover: terminal channel versus all on both ends, max on a shared output channel, a chain settling in one tick, the 2-tick hold and its later apply, an SR latch built from NOR feedback terminating, a timer with and without override inputs, explode on a real 0 divisor but not on NONE, the sign swap, `removeNode` reindexing, the reset values (a fresh DIVIDE with nothing wired does not explode, and a node loaded without `output` is NONE), and each validator rule.
 Done when: `nix develop -c ./gradlew test --tests 'com.aerostone.CircuitTest'`
-Status: todo
+Status: done
 
 ## Step 2: Block, block entity and connector roles
 Files: src/main/java/com/aerostone/SignalCircuitBlock.java, src/main/java/com/aerostone/SignalCircuitBlockEntity.java, src/main/java/com/aerostone/ConnectorBlockEntity.java, src/main/java/com/aerostone/Aerostone.java

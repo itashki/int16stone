@@ -44,7 +44,7 @@ Status: done
 Files: art/WrenchTexture.java, src/main/resources/assets/int16stone/textures/item/wrench.png
 Do: Write a generator, run from the repo root like `art/ReelTextures.java`, that draws a 16x16 vanilla-style tool sprite. It shows an open-end wrench running diagonally from a lower-left handle to an upper-right open jaw, about 14 px long, with a handle 2 px thick and a jaw 4 to 5 px wide. Use a steel grey ramp with a dark 1 px outline and a light highlight edge, like the vanilla iron tools, on a transparent background. Run it to overwrite `wrench.png`, and look at the result once.
 Done when: `nix develop -c java art/WrenchTexture.java` and `test -f src/main/resources/assets/int16stone/textures/item/wrench.png` and `nix develop -c ./gradlew test`
-Status: todo
+Status: done
 
 ## Step 7: In-world wrench check
 Files: scripts/inworld-wrench.sh

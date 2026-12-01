@@ -1,0 +1,26 @@
+# Rename old-name files to int16stone
+Goal: No tracked file or directory outside `docs/plans/` has `aerostone` in its name. The Java package becomes `com.int16stone` and the classes `Aerostone`, `AerostoneConfig` and `AerostoneClient` become `Int16stone`, `Int16stoneConfig` and `Int16stoneClient`. The in-world scripts create worlds named `int16stone-*`, so new runs stop producing `aerostone-*` folders.
+Decisions:
+- This reverses the "package and class names stay" decision in `rename-ids-int16stone.md`, because the user now asks for it. A Java file name is its class name and its directory is its package, so renaming the files means renaming the package and the three classes. Nothing persisted or networked holds a Java class or package name (ids use `MODID`, and `neoforge.mods.toml` names no class), so saves are not affected.
+- Class casing: `Int16stone*` follows Java's capitalised class convention. The earlier "keep lowercase" rule covered ids and names, not types. This is the conservative choice; an all-lowercase class name is the user's call if they want it.
+- `build.gradle` `group = 'com.aerostone'` becomes `com.int16stone` along with the package. It is not a file name, but it is the package's maven twin and costs one line.
+- Old-id literals must stay, because they keep old saves loading: `OLD_MODID = "aerostone"`, the `aerostone:` alias checks in `scripts/inworld-wires.sh` and the `(aerostone|int16stone):` log pattern in every script. A blanket replace of lowercase `aerostone` would delete the save aliases, so the replaces below are targeted.
+- Left alone: the repo directory `/home/ktrd/Projects/Aerostone`, which appears in absolute paths in `.vscode/launch.json`, `.mcp.json` and `art/*.bbmodel` (it is outside the repo, and renaming it would break those paths and the dev session). Also left alone: the untracked leftovers in `run/` (`run/saves/aerostone-*`, `run/config/jei/world/local/aerostone-*` and `run/config/aerostone-common.toml`, which is identical to `int16stone-common.toml`), because they are local user data and not tracked; the user can delete them. Old plans keep old names as history.
+
+## Step 1: Move the package and rename the three classes
+Files: src/main/java/com/aerostone -> src/main/java/com/int16stone, src/test/java/com/aerostone -> src/test/java/com/int16stone, Aerostone.java -> Int16stone.java, AerostoneConfig.java -> Int16stoneConfig.java, client/AerostoneClient.java -> client/Int16stoneClient.java, build.gradle
+Do: This step is mechanical and stays atomic (about 60 files), because a half-moved package does not compile. `git mv` both source trees to `com/int16stone`, then `git mv` the three class files. Across `src/`, replace `com.aerostone` with `com.int16stone` (package, imports, static imports and the fully qualified `com.aerostone.create...`/`com.aerostone.aeronautics...` calls), and replace the identifier `Aerostone` with `Int16stone` (this also covers `AerostoneConfig` and `AerostoneClient`). Only identifiers start with a capital `Aerostone` in `src/` (checked), so this replace is safe there. Do not run it outside `src/`, where `/home/ktrd/Projects/Aerostone` paths live. Set `group = 'com.int16stone'` in `build.gradle`. Keep `OLD_MODID = "aerostone"` as it is.
+Done when: nix develop -c ./gradlew test && test -f src/main/java/com/int16stone/Int16stone.java && test -f src/main/java/com/int16stone/client/Int16stoneClient.java && test -z "$(git ls-files | grep -i aerostone | grep -v '^docs/plans/')" && test -z "$(grep -rn -i aerostone src build.gradle | grep -v OLD_MODID)"
+Status: todo
+
+## Step 2: Point the in-world scripts at the new names
+Files: scripts/inworld-*.sh
+Do: In every script, rename the test world `aerostone-<x>` to `int16stone-<x>` everywhere it appears (the `rm -rf run/config/jei/world/local/...` path, `delete world`, `create world`, `join world`). Change the log pattern `com\.aerostone` to `com\.int16stone`; a stale pattern would make the log check pass silently. Keep the `(aerostone|int16stone):` pattern and the `aerostone:reader` / `aerostone:punch_card` / `aerostone:circuit` alias checks in `inworld-wires.sh`, since they prove that old saves still load. Update the "naming an aerostone resource" comments to say int16stone, or leave them; nothing reads them.
+Done when: nix develop -c ./gradlew test && ! grep -q -F -e 'aerostone-' -e 'com\.aerostone' scripts/*.sh && grep -q 'aerostone:reader' scripts/inworld-wires.sh && scripts/inworld-wires.sh (Bash tool 10-minute timeout, no dev client already running)
+Status: todo
+
+## Step 3: Update the architecture map
+Files: docs/architecture.md
+Do: Rewrite the Stack line: the display name, jar, mod id, namespace and package are `int16stone` (`com.int16stone`, classes `Int16stone*`), and `Int16stone.aliasOldIds` keeps old `aerostone:*` saves loading. Update every `com/aerostone` path, `Aerostone.java`, `Aerostone.<FIELD>` mention (`LOADED_CONNECTORS`, `CIRCUIT_DESIGN`, `aliasOldIds`), `AerostoneConfig` and `AerostoneClient` to the new names. The old-id mention `aerostone:*` stays.
+Done when: nix develop -c ./gradlew test && ! grep -q -F -e 'com/aerostone' -e 'com.aerostone' -e 'Aerostone' docs/architecture.md && grep -q 'aliasOldIds' docs/architecture.md
+Status: todo

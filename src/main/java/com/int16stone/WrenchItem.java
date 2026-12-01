@@ -10,7 +10,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -49,9 +48,8 @@ public class WrenchItem extends Item {
                 || !Int16stone.MODID.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace())) return InteractionResult.PASS;
         if (!state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) return InteractionResult.PASS;
         if (!level.isClientSide) {
-            Direction old = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+            // a plate's posts turn with it and keep their wires, so no network changes
             level.setBlock(pos, state.rotate(Rotation.CLOCKWISE_90), UPDATE);
-            if (level.getBlockEntity(pos) instanceof SignalGateBlockEntity gate) gate.rotated(old);
             level.playSound(null, pos, SoundEvents.ITEM_FRAME_ROTATE_ITEM, SoundSource.BLOCKS, 1, 1);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

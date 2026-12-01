@@ -1,22 +1,38 @@
 package com.int16stone;
 
-import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 
 /**
- * A receiver on all sides: the connectors mounted on it read their wires' signals, and it shows the
- * number on its four sides. It does not pass signals on.
+ * The Reader: one receiver post at the far edge; the 16 channels it reads are drawn on the plate, upright for whoever
+ * placed it (client/PlateRenderer). It does not pass signals on.
  */
-public class ReaderBlock extends Block implements EntityBlock {
+public class ReaderBlock extends PostBlock {
     public ReaderBlock(Properties properties) {
-        super(properties);
+        super(properties, PostSpot.FRONT);
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
     @Override
-    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new ReaderBlockEntity(pos, state);
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection());
+    }
+
+    @Override
+    protected boolean receiver(int port) {
+        return true;
+    }
+
+    @Override
+    protected boolean showsSignals() {
+        return true;
     }
 }

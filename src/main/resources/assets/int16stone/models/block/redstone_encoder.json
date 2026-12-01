@@ -1,23 +1,9 @@
 {
-	"parent": "minecraft:block/block",
-	"textures": {
-		"0": "int16stone:block/redstone_encoder_side",
-		"1": "int16stone:block/redstone_encoder_top",
-		"particle": "#0"
-	},
-	"elements": [
-		{
-			"name": "block",
-			"from": [0, 0, 0],
-			"to": [16, 16, 16],
-			"faces": {
-				"north": {"uv": [0, 0, 16, 16], "texture": "#0"},
-				"east": {"uv": [0, 0, 16, 16], "texture": "#0"},
-				"south": {"uv": [0, 0, 16, 16], "texture": "#0"},
-				"west": {"uv": [0, 0, 16, 16], "texture": "#0"},
-				"up": {"uv": [0, 0, 16, 16], "texture": "#1"},
-				"down": {"uv": [0, 0, 16, 16], "texture": "#1"}
-			}
-		}
-	]
+  "parent": "int16stone:block/plate",
+  "textures": {"top": "int16stone:block/redstone_encoder", "parts": "int16stone:block/plate_parts", "bottom": "int16stone:block/plate_bottom", "particle": "int16stone:block/redstone_encoder"},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 2, 16], "faces": {"up": {"uv": [0, 0, 16, 16], "texture": "#top"}, "down": {"uv": [0, 0, 16, 16], "texture": "#bottom", "cullface": "down"}, "north": {"uv": [0, 8, 16, 10], "texture": "#parts", "cullface": "north"}, "east": {"uv": [0, 8, 16, 10], "texture": "#parts", "cullface": "east"}, "south": {"uv": [0, 8, 16, 10], "texture": "#parts", "cullface": "south"}, "west": {"uv": [0, 8, 16, 10], "texture": "#parts", "cullface": "west"}}},
+    {"from": [4, 2, 4], "to": [12, 3, 12], "faces": {"up": {"uv": [4, 4, 12, 12], "texture": "#top"}, "north": {"uv": [0, 6, 8, 7], "texture": "#parts"}, "west": {"uv": [0, 6, 8, 7], "texture": "#parts"}, "south": {"uv": [0, 7, 8, 8], "texture": "#parts"}, "east": {"uv": [0, 7, 8, 8], "texture": "#parts"}}},
+    {"from": [7, 2, 7], "to": [9, 6, 9], "faces": {"north": {"uv": [2, 0, 4, 4], "texture": "#parts"}, "east": {"uv": [2, 0, 4, 4], "texture": "#parts"}, "south": {"uv": [2, 0, 4, 4], "texture": "#parts"}, "west": {"uv": [2, 0, 4, 4], "texture": "#parts"}, "up": {"uv": [4, 0, 6, 2], "texture": "#parts"}}}
+  ]
 }

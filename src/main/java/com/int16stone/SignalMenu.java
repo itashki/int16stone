@@ -37,7 +37,8 @@ public class SignalMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(access, player, Int16stone.SIGNAL_EMITTER.get());
+        return access.evaluate((level, pos) -> level.getBlockEntity(pos) instanceof SignalEmitterBlockEntity
+                && player.canInteractWithBlock(pos, 4), true);
     }
 
     @Override

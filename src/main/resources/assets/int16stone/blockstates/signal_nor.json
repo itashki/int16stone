@@ -1,1 +1,8 @@
-{"variants": {"facing=north": {"model": "int16stone:block/signal_nor"}, "facing=east": {"model": "int16stone:block/signal_nor", "y": 90}, "facing=south": {"model": "int16stone:block/signal_nor", "y": 180}, "facing=west": {"model": "int16stone:block/signal_nor", "y": 270}}}
+{
+  "variants": {
+    "facing=north": {"model": "int16stone:block/signal_nor"},
+    "facing=east": {"model": "int16stone:block/signal_nor", "y": 90},
+    "facing=south": {"model": "int16stone:block/signal_nor", "y": 180},
+    "facing=west": {"model": "int16stone:block/signal_nor", "y": 270}
+  }
+}

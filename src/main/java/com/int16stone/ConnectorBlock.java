@@ -24,12 +24,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class ConnectorBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
 
-    private static final VoxelShape UP = Block.box(6, 0, 6, 10, 8, 10);
-    private static final VoxelShape DOWN = Block.box(6, 8, 6, 10, 16, 10);
-    private static final VoxelShape NORTH = Block.box(6, 6, 8, 10, 10, 16);
-    private static final VoxelShape SOUTH = Block.box(6, 6, 0, 10, 10, 8);
-    private static final VoxelShape WEST = Block.box(8, 6, 6, 16, 10, 10);
-    private static final VoxelShape EAST = Block.box(0, 6, 6, 8, 10, 10);
+    // as wide as the post's 6 px foot
+    private static final VoxelShape UP = Block.box(5, 0, 5, 11, 8, 11);
+    private static final VoxelShape DOWN = Block.box(5, 8, 5, 11, 16, 11);
+    private static final VoxelShape NORTH = Block.box(5, 5, 8, 11, 11, 16);
+    private static final VoxelShape SOUTH = Block.box(5, 5, 0, 11, 11, 8);
+    private static final VoxelShape WEST = Block.box(8, 5, 5, 16, 11, 11);
+    private static final VoxelShape EAST = Block.box(0, 5, 5, 8, 11, 11);
 
     // the reel stand of a big connector, rotated like blockstates/big_wire_connector.json
     private static final VoxelShape BIG_UP = Block.box(2, 0, 5, 14, 11, 11);
@@ -104,7 +105,7 @@ public class ConnectorBlock extends Block implements EntityBlock {
         // !moved: a mod moving this block, e.g. Sable assembling a sub-level, carries the block entity and its wires along
         if (!level.isClientSide && !moved && !state.is(newState.getBlock())
                 && level.getBlockEntity(pos) instanceof ConnectorBlockEntity be) {
-            be.cutWires();
+            be.end().cutWires();
         }
         super.onRemove(state, level, pos, newState, moved);
     }

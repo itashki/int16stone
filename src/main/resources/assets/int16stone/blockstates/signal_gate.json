@@ -1,1 +1,5 @@
-{"variants": {"": {"model": "int16stone:block/signal_gate"}}}
+{
+  "variants": {
+    "": {"model": "int16stone:block/signal_gate"}
+  }
+}

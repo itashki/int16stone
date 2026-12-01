@@ -11,12 +11,12 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
-/** Turns what the receiver connectors on it read into redstone, 16 signal values per level. */
-public class SignalDecoderBlock extends Block {
+/** The Signal Decoder: turns the biggest signal its post reads into redstone power on every side, clamped to 0-15 (no signal gives 0). */
+public class SignalDecoderBlock extends PostBlock {
     public static final IntegerProperty POWER = BlockStateProperties.POWER;
 
     public SignalDecoderBlock(Properties properties) {
-        super(properties);
+        super(properties, PostSpot.CENTRE);
         registerDefaultState(stateDefinition.any().setValue(POWER, 0));
     }
 
@@ -26,11 +26,13 @@ public class SignalDecoderBlock extends Block {
     }
 
     @Override
-    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos,
-            boolean moving) {
-        if (level.isClientSide) return;
-        // a receiver connector on it updates its neighbours when its value changes
-        int power = Mth.clamp(SignalNetwork.max(ConnectorBlockEntity.read(level, pos)), 0, 15);
+    protected boolean receiver(int port) {
+        return true;
+    }
+
+    @Override
+    protected void signalsChanged(BlockState state, Level level, BlockPos pos, WireEnd end) {
+        int power = Mth.clamp(SignalNetwork.max(end.signals()), 0, 15);
         if (power != state.getValue(POWER)) level.setBlock(pos, state.setValue(POWER, power), Block.UPDATE_ALL);
     }
 

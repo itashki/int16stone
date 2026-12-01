@@ -2,6 +2,8 @@ package com.int16stone.create;
 
 import com.int16stone.Int16stone;
 import com.int16stone.ConnectorBlockEntity;
+import com.int16stone.PostHost;
+import com.int16stone.WireEnd;
 import com.int16stone.SignalCircuitBlockEntity;
 import com.simibubi.create.api.contraption.transformable.MovedBlockTransformerRegistries;
 import com.simibubi.create.api.schematic.nbt.SafeNbtWriterRegistry;
@@ -60,7 +62,7 @@ public final class CreateIntegration {
 
     /** Open wires are offsets from their connector, so a rotated or mirrored print or contraption turns them with it. */
     private static void transformConnector(BlockEntity be, StructureTransform t) {
-        if (be instanceof ConnectorBlockEntity c) c.transformOffsets(v -> turn(t, v));
+        if (be instanceof WireEnd.Host h) for (WireEnd e : h.ends()) e.transformOffsets(v -> turn(t, v));
     }
 
     /** Turns an offset as a block-free vector: each axis maps through its face (mirror first, then rotate). */
@@ -79,14 +81,26 @@ public final class CreateIntegration {
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             MovedBlockTransformerRegistries.BLOCK_ENTITY_TRANSFORMERS.register(Int16stone.SIGNAL_CIRCUIT_BE.get(), CreateIntegration::transformCircuit);
             MovedBlockTransformerRegistries.BLOCK_ENTITY_TRANSFORMERS.register(Int16stone.CONNECTOR_BE.get(), CreateIntegration::transformConnector);
+            // a plate's posts are wire ends too: the same three rules, per block entity type
+            for (BlockEntityType<?> type : Int16stone.postTypes()) {
+                MovedBlockTransformerRegistries.BLOCK_ENTITY_TRANSFORMERS.register(type, CreateIntegration::transformConnector);
+                SchematicRequirementRegistries.BLOCK_ENTITIES.register(type, (be, state) -> {
+                    java.util.List<net.minecraft.world.item.ItemStack> coils = new java.util.ArrayList<>();
+                    if (be instanceof WireEnd.Host h) for (WireEnd e : h.ends()) coils.addAll(e.wireCoils());
+                    return coils.isEmpty() ? ItemRequirement.NONE : new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, coils);
+                });
+                SafeNbtWriterRegistry.REGISTRY.register(type, (be, tag, registries) -> {
+                    if (be instanceof PostHost h) h.writePrint(tag, registries);
+                });
+            }
             // a printed connector costs its wires' coils on top of the connector itself, as a hand build would
             SchematicRequirementRegistries.BLOCK_ENTITIES.register(Int16stone.CONNECTOR_BE.get(), (be, state) ->
-                    be instanceof ConnectorBlockEntity c && !c.wireCoils().isEmpty()
-                            ? new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, c.wireCoils())
+                    be instanceof ConnectorBlockEntity c && !c.end().wireCoils().isEmpty()
+                            ? new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, c.end().wireCoils())
                             : ItemRequirement.NONE);
             // a printed connector gets open wires only: never its UUID or links, so it does not share this one's identity
             SafeNbtWriterRegistry.REGISTRY.register(Int16stone.CONNECTOR_BE.get(), (be, tag, registries) -> {
-                if (be instanceof ConnectorBlockEntity c) c.writeOpenWires(tag);
+                if (be instanceof ConnectorBlockEntity c) c.end().writeOpenWires(tag);
             });
         }));
         Int16stone.aliasOldIds(BLOCKS);

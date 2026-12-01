@@ -2,7 +2,7 @@ package com.int16stone.client;
 
 import com.int16stone.Int16stone;
 import com.int16stone.WireCoilItem;
-import com.int16stone.ConnectorBlockEntity;
+import com.int16stone.WireEnd;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.player.Inventory;
@@ -23,8 +23,9 @@ public class Int16stoneClient {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(Int16stone.CONNECTOR_BE.get(), ConnectorRenderer::new);
-        event.registerBlockEntityRenderer(Int16stone.READER_BE.get(), ReaderRenderer::new);
         event.registerBlockEntityRenderer(Int16stone.SIGNAL_CIRCUIT_BE.get(), CircuitRenderer::new);
+        // every plate draws its own wires: a wire is drawn by its lower-UUID end, whatever block that end is on
+        for (var type : Int16stone.postTypes()) event.registerBlockEntityRenderer(type, PlateRenderer::new);
         if (ModList.get().isLoaded("create")) com.int16stone.create.client.CreateClient.registerRenderers(event);
     }
 
@@ -38,11 +39,11 @@ public class Int16stoneClient {
         if (ModList.get().isLoaded("create")) event.enqueueWork(com.int16stone.create.client.CreateClient::registerVisuals);
     }
 
-    // layer 1 is the wire on the spool
+    // layer 1 is the wire on the spool, in the colour the hanging wire is drawn in
     @SubscribeEvent
     public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
         event.register((stack, layer) -> layer == 1
-                ? FastColor.ARGB32.opaque(WireCoilItem.color(stack).getTextureDiffuseColor()) : -1,
+                ? FastColor.ARGB32.opaque(WireCoilItem.muted(WireCoilItem.color(stack).getTextureDiffuseColor())) : -1,
                 Int16stone.WIRE_COILS.stream().map(h -> h.get()).toArray(net.minecraft.world.item.Item[]::new));
     }
 
@@ -59,7 +60,7 @@ public class Int16stoneClient {
     public static void pickWire(ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.screen != null) return;
-        ConnectorBlockEntity.Hit hit = ConnectorBlockEntity.pick(mc.player);
+        WireEnd.Hit hit = WireEnd.pick(mc.player);
         if (hit == null) return;
         ItemStack stack = WireCoilItem.coil(hit.channel());
         Inventory inv = mc.player.getInventory();

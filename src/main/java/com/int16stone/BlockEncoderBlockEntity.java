@@ -1,5 +1,7 @@
 package com.int16stone;
 
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -20,11 +22,49 @@ import net.neoforged.neoforge.items.IItemHandler;
  * Holds the signal of the block it reads: the item units of its inventory when it holds items (chests, hoppers,
  * barrels, furnaces), otherwise its comparator output (0-15, e.g. a composter), otherwise 0. Solid blocks are not looked through.
  */
-public class BlockEncoderBlockEntity extends BlockEntity {
+public class BlockEncoderBlockEntity extends BlockEntity implements PostHost {
     private int signal;
+    private final List<WireEnd> ends = WireEnd.create(this, 1);
 
     public BlockEncoderBlockEntity(BlockPos pos, BlockState state) {
         super(Int16stone.BLOCK_ENCODER_BE.get(), pos, state);
+    }
+
+    @Override
+    public List<WireEnd> ends() {
+        return ends;
+    }
+
+    @Override
+    public boolean receiver(WireEnd end) {
+        return false;
+    }
+
+    @Override
+    public void sources(WireEnd end, int[] out) {
+        Arrays.fill(out, signal);
+    }
+
+    @Override
+    public void signalsChanged(WireEnd end, boolean notify) {
+    }
+
+    @Override
+    public void serverTick() {
+        PostHost.super.serverTick();
+        evaluate();
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        ends.forEach(WireEnd::onLoad);
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        ends.forEach(WireEnd::onRemoved);
     }
 
     public int signal() {
@@ -37,7 +77,7 @@ public class BlockEncoderBlockEntity extends BlockEntity {
         int value = read(level, worldPosition, getBlockState().getValue(BlockEncoderBlock.FACING));
         if (value == signal) return;
         signal = value;
-        ConnectorBlockEntity.sourceChanged(level, worldPosition);
+        WireEnd.forget(level, ends.get(0).node());
         setChanged();
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
@@ -77,11 +117,13 @@ public class BlockEncoderBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("signal", signal);
+        WireEnd.saveAll(ends, tag);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         signal = Mth.clamp(tag.getInt("signal"), SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
+        WireEnd.loadAll(ends, tag);
     }
 }

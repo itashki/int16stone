@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.neoforge.common.NeoForge;
@@ -50,14 +51,18 @@ public final class Int16stone {
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, MODID);
 
-    // A runtime index of loaded connectors per Level, on both sides; no serializer, so it lives and dies with its Level.
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<ConnectorIndex<ConnectorBlockEntity>>> LOADED_CONNECTORS =
+    // A runtime index of loaded wire ends (connectors and plates' posts) per Level, on both sides; no serializer, so it lives and dies with its Level.
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<ConnectorIndex<WireEnd>>> LOADED_CONNECTORS =
             ATTACHMENTS.register("loaded_connectors",
-                    () -> AttachmentType.<ConnectorIndex<ConnectorBlockEntity>>builder(() -> new ConnectorIndex<>()).build());
+                    () -> AttachmentType.<ConnectorIndex<WireEnd>>builder(() -> new ConnectorIndex<>()).build());
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> LINK_START = COMPONENTS.register("link_start",
             () -> DataComponentType.<GlobalPos>builder().persistent(GlobalPos.CODEC)
                     .networkSynchronized(GlobalPos.STREAM_CODEC).build());
+    /** Which end of the block at LINK_START a pending wire starts on; absent for the first (a connector's only) end. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> LINK_PORT = COMPONENTS.register("link_port",
+            () -> DataComponentType.<Integer>builder().persistent(com.mojang.serialization.Codec.intRange(0, 15))
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT).build());
     /** A punch card's saved circuit design (see SignalCircuitBlockEntity.card); absent on an empty card. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.nbt.CompoundTag>> CIRCUIT_DESIGN = COMPONENTS.register("circuit",
             () -> DataComponentType.<net.minecraft.nbt.CompoundTag>builder().persistent(net.minecraft.nbt.CompoundTag.CODEC)
@@ -106,54 +111,59 @@ public final class Int16stone {
 
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
 
+    // Gates and signal devices are plates: they lie on a floor like a repeater, and their posts are built-in connectors.
+    private static BlockBehaviour.Properties plate() {
+        return BlockBehaviour.Properties.of().strength(0.5f).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY);
+    }
+
+    private static DeferredHolder<Item, Item> item(DeferredHolder<Block, ? extends Block> block) {
+        return ITEMS.register(block.getId().getPath(), () -> new BlockItem(block.get(), new Item.Properties()));
+    }
+
     public static final DeferredHolder<Block, SignalEmitterBlock> SIGNAL_EMITTER = BLOCKS.register("signal_emitter",
-            () -> new SignalEmitterBlock(BlockBehaviour.Properties.of().strength(1.5f)));
-    public static final DeferredHolder<Item, Item> SIGNAL_EMITTER_ITEM = ITEMS.register("signal_emitter",
-            () -> new BlockItem(SIGNAL_EMITTER.get(), new Item.Properties()));
+            () -> new SignalEmitterBlock(plate()));
+    public static final DeferredHolder<Item, Item> SIGNAL_EMITTER_ITEM = item(SIGNAL_EMITTER);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SignalEmitterBlockEntity>> SIGNAL_EMITTER_BE =
             BLOCK_ENTITIES.register("signal_emitter", () -> BlockEntityType.Builder
                     .of(SignalEmitterBlockEntity::new, SIGNAL_EMITTER.get()).build(null));
     public static final DeferredHolder<MenuType<?>, MenuType<SignalMenu>> SIGNAL_MENU = MENUS.register("signal",
             () -> new MenuType<>(SignalMenu::new, FeatureFlags.DEFAULT_FLAGS));
 
-    public static final DeferredHolder<Block, ReaderBlock> READER = BLOCKS.register("reader",
-            () -> new ReaderBlock(BlockBehaviour.Properties.of().strength(1.5f)));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ReaderBlockEntity>> READER_BE =
-            BLOCK_ENTITIES.register("reader", () -> BlockEntityType.Builder
-                    .of(ReaderBlockEntity::new, READER.get()).build(null));
-    public static final DeferredHolder<Item, Item> READER_ITEM = ITEMS.register("reader",
-            () -> new BlockItem(READER.get(), new Item.Properties()));
-
+    public static final DeferredHolder<Block, ReaderBlock> READER = BLOCKS.register("reader", () -> new ReaderBlock(plate()));
+    public static final DeferredHolder<Item, Item> READER_ITEM = item(READER);
     public static final DeferredHolder<Block, SignalDecoderBlock> SIGNAL_DECODER = BLOCKS.register("signal_decoder",
-            () -> new SignalDecoderBlock(BlockBehaviour.Properties.of().strength(1.5f)));
-    public static final DeferredHolder<Item, Item> SIGNAL_DECODER_ITEM = ITEMS.register("signal_decoder",
-            () -> new BlockItem(SIGNAL_DECODER.get(), new Item.Properties()));
-
+            () -> new SignalDecoderBlock(plate()));
+    public static final DeferredHolder<Item, Item> SIGNAL_DECODER_ITEM = item(SIGNAL_DECODER);
     public static final DeferredHolder<Block, RedstoneEncoderBlock> REDSTONE_ENCODER = BLOCKS.register("redstone_encoder",
-            () -> new RedstoneEncoderBlock(BlockBehaviour.Properties.of().strength(1.5f)));
-    public static final DeferredHolder<Item, Item> REDSTONE_ENCODER_ITEM = ITEMS.register("redstone_encoder",
-            () -> new BlockItem(REDSTONE_ENCODER.get(), new Item.Properties()));
+            () -> new RedstoneEncoderBlock(plate()));
+    public static final DeferredHolder<Item, Item> REDSTONE_ENCODER_ITEM = item(REDSTONE_ENCODER);
+    // the plates that keep nothing but their posts
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PostBlockEntity>> POST_BE =
+            BLOCK_ENTITIES.register("post", () -> BlockEntityType.Builder.of(PostBlockEntity::new,
+                    READER.get(), SIGNAL_DECODER.get(), REDSTONE_ENCODER.get()).build(null));
 
     public static final DeferredHolder<Block, BlockEncoderBlock> BLOCK_ENCODER = BLOCKS.register("block_encoder",
-            () -> new BlockEncoderBlock(BlockBehaviour.Properties.of().strength(1.5f)));
-    public static final DeferredHolder<Item, Item> BLOCK_ENCODER_ITEM = ITEMS.register("block_encoder",
-            () -> new BlockItem(BLOCK_ENCODER.get(), new Item.Properties()));
+            () -> new BlockEncoderBlock(plate()));
+    public static final DeferredHolder<Item, Item> BLOCK_ENCODER_ITEM = item(BLOCK_ENCODER);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEncoderBlockEntity>> BLOCK_ENCODER_BE =
             BLOCK_ENTITIES.register("block_encoder", () -> BlockEntityType.Builder
                     .of(BlockEncoderBlockEntity::new, BLOCK_ENCODER.get()).build(null));
 
-    public static final DeferredHolder<Block, Block> SIGNAL_GATE = BLOCKS.register("signal_gate",
-            () -> new Block(BlockBehaviour.Properties.of().strength(1.5f)));
-    public static final DeferredHolder<Item, Item> SIGNAL_GATE_ITEM = ITEMS.register("signal_gate",
-            () -> new BlockItem(SIGNAL_GATE.get(), new Item.Properties()));
+    // the Empty Gate: a plate with no posts and no block entity
+    public static final DeferredHolder<Block, PlateBlock> SIGNAL_GATE = BLOCKS.register("signal_gate", () -> new PlateBlock(plate()));
+    public static final DeferredHolder<Item, Item> SIGNAL_GATE_ITEM = item(SIGNAL_GATE);
     // one block and item per op, all sharing SIGNAL_GATE_BE
     public static final List<DeferredHolder<Block, SignalGateBlock>> GATES = Arrays.stream(GateOp.values())
-            .map(op -> BLOCKS.register(op.id(), () -> new SignalGateBlock(op, BlockBehaviour.Properties.of().strength(1.5f)))).toList();
-    public static final List<DeferredHolder<Item, Item>> GATE_ITEMS = GATES.stream()
-            .map(g -> ITEMS.<Item>register(g.getId().getPath(), () -> new BlockItem(g.get(), new Item.Properties()))).toList();
+            .map(op -> BLOCKS.register(op.id(), () -> new SignalGateBlock(op, plate()))).toList();
+    public static final List<DeferredHolder<Item, Item>> GATE_ITEMS = GATES.stream().map(Int16stone::item).toList();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SignalGateBlockEntity>> SIGNAL_GATE_BE =
             BLOCK_ENTITIES.register("signal_gate", () -> BlockEntityType.Builder.of(SignalGateBlockEntity::new,
                     GATES.stream().map(DeferredHolder::get).toArray(Block[]::new)).build(null));
+
+    /** Every block entity type whose posts hold wires: the wire renderer and Create's schematic hooks cover each. */
+    public static List<BlockEntityType<? extends BlockEntity>> postTypes() {
+        return List.of(SIGNAL_GATE_BE.get(), SIGNAL_EMITTER_BE.get(), BLOCK_ENCODER_BE.get(), POST_BE.get());
+    }
 
     public static final DeferredHolder<Block, SignalCircuitBlock> SIGNAL_CIRCUIT = BLOCKS.register("signal_circuit",
             () -> new SignalCircuitBlock(BlockBehaviour.Properties.of().strength(1.5f)));
@@ -173,7 +183,7 @@ public final class Int16stone {
             () -> IMenuTypeExtension.create((id, inv, buf) -> new SignalCircuitMenu(id, ContainerLevelAccess.NULL, buf.readBlockPos(), inv.player)));
 
     public static final DeferredHolder<Block, PunchCardTableBlock> PUNCH_CARD_TABLE = BLOCKS.register("punch_card_table",
-            () -> new PunchCardTableBlock(BlockBehaviour.Properties.of().strength(2.5f)));
+            () -> new PunchCardTableBlock(BlockBehaviour.Properties.of().strength(2.5f).noOcclusion()));
     public static final DeferredHolder<Item, Item> PUNCH_CARD_TABLE_ITEM = ITEMS.register("punch_card_table",
             () -> new BlockItem(PUNCH_CARD_TABLE.get(), new Item.Properties()));
     public static final DeferredHolder<MenuType<?>, MenuType<PunchCardTableMenu>> PUNCH_CARD_TABLE_MENU = MENUS.register("punch_card_table",
@@ -196,10 +206,10 @@ public final class Int16stone {
 
     public Int16stone(IEventBus bus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, Int16stoneConfig.SPEC);
-        NeoForge.EVENT_BUS.addListener(ConnectorBlockEntity::useOnWire);
+        NeoForge.EVENT_BUS.addListener(WireEnd::useOnWire);
         NeoForge.EVENT_BUS.addListener(WrenchItem::onItemJoin);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
-            if (!e.getLevel().isClientSide) ConnectorBlockEntity.tickShadows(e.getLevel());
+            if (!e.getLevel().isClientSide) WireEnd.tickShadows(e.getLevel());
         });
         ITEMS.addAlias(ResourceLocation.fromNamespaceAndPath(OLD_MODID, "wire_coil"),
                 ResourceLocation.fromNamespaceAndPath(MODID, "black_wire_coil"));

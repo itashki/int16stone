@@ -1,1 +1,20 @@
-{"variants": {"": {"model": "int16stone:block/signal_decoder"}}}
+{
+  "variants": {
+    "power=0": {"model": "int16stone:block/signal_decoder"},
+    "power=1": {"model": "int16stone:block/signal_decoder_on"},
+    "power=2": {"model": "int16stone:block/signal_decoder_on"},
+    "power=3": {"model": "int16stone:block/signal_decoder_on"},
+    "power=4": {"model": "int16stone:block/signal_decoder_on"},
+    "power=5": {"model": "int16stone:block/signal_decoder_on"},
+    "power=6": {"model": "int16stone:block/signal_decoder_on"},
+    "power=7": {"model": "int16stone:block/signal_decoder_on"},
+    "power=8": {"model": "int16stone:block/signal_decoder_on"},
+    "power=9": {"model": "int16stone:block/signal_decoder_on"},
+    "power=10": {"model": "int16stone:block/signal_decoder_on"},
+    "power=11": {"model": "int16stone:block/signal_decoder_on"},
+    "power=12": {"model": "int16stone:block/signal_decoder_on"},
+    "power=13": {"model": "int16stone:block/signal_decoder_on"},
+    "power=14": {"model": "int16stone:block/signal_decoder_on"},
+    "power=15": {"model": "int16stone:block/signal_decoder_on"}
+  }
+}

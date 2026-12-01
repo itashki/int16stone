@@ -1,5 +1,7 @@
 package com.int16stone;
 
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -18,8 +20,10 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class SignalEmitterBlockEntity extends BlockEntity implements MenuProvider {
+/** The Signal Emitter's value and its one post, a source of that value on every channel. */
+public class SignalEmitterBlockEntity extends BlockEntity implements MenuProvider, PostHost {
     private int signal;
+    private final List<WireEnd> ends = WireEnd.create(this, 1);
 
     private final ContainerData data = new ContainerData() {
         @Override
@@ -30,7 +34,7 @@ public class SignalEmitterBlockEntity extends BlockEntity implements MenuProvide
         @Override
         public void set(int index, int value) {
             signal = value;
-            if (level != null) ConnectorBlockEntity.sourceChanged(level, worldPosition);
+            if (level != null) sourceChanged();
             setChanged();
             // clients read the signal too (the portable reader's table), so they need every change
             if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -44,6 +48,42 @@ public class SignalEmitterBlockEntity extends BlockEntity implements MenuProvide
 
     public SignalEmitterBlockEntity(BlockPos pos, BlockState state) {
         super(Int16stone.SIGNAL_EMITTER_BE.get(), pos, state);
+    }
+
+    @Override
+    public List<WireEnd> ends() {
+        return ends;
+    }
+
+    @Override
+    public boolean receiver(WireEnd end) {
+        return false;
+    }
+
+    @Override
+    public void sources(WireEnd end, int[] out) {
+        Arrays.fill(out, signal);
+    }
+
+    @Override
+    public void signalsChanged(WireEnd end, boolean notify) {
+    }
+
+    /** The value changed: the post's networks search again. */
+    private void sourceChanged() {
+        WireEnd.forget(level, ends.get(0).node());
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        ends.forEach(WireEnd::onLoad);
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        ends.forEach(WireEnd::onRemoved);
     }
 
     public int signal() {
@@ -64,6 +104,7 @@ public class SignalEmitterBlockEntity extends BlockEntity implements MenuProvide
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("signal", signal);
+        WireEnd.saveAll(ends, tag);
     }
 
     @Override
@@ -71,7 +112,7 @@ public class SignalEmitterBlockEntity extends BlockEntity implements MenuProvide
         super.loadAdditional(tag, registries);
         // NBT can come from an old world or /data, so keep it in range.
         signal = Mth.clamp(tag.getInt("signal"), SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
-        if (level != null) ConnectorBlockEntity.invalidate(level);
+        WireEnd.loadAll(ends, tag); // drops the level's memo, so the new value is read
     }
 
     @Override

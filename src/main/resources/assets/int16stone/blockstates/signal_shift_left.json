@@ -1,1 +1,8 @@
-{"variants": {"facing=north": {"model": "int16stone:block/signal_shift_left"}, "facing=east": {"model": "int16stone:block/signal_shift_left", "y": 90}, "facing=south": {"model": "int16stone:block/signal_shift_left", "y": 180}, "facing=west": {"model": "int16stone:block/signal_shift_left", "y": 270}}}
+{
+  "variants": {
+    "facing=north": {"model": "int16stone:block/signal_shift_left"},
+    "facing=east": {"model": "int16stone:block/signal_shift_left", "y": 90},
+    "facing=south": {"model": "int16stone:block/signal_shift_left", "y": 180},
+    "facing=west": {"model": "int16stone:block/signal_shift_left", "y": 270}
+  }
+}

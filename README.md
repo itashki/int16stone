@@ -15,9 +15,11 @@
 ## Overview
 
 int16stone adds a **signal network** to the game. Signals are integers from
-`-32768` to `32767` (int16). Devices connect with **wire coils** that carry one
-of sixteen colour channels (or all of them), and any device on the network can
-read the strongest value on each channel.
+`-32768` to `32767` (int16). Devices are thin plates that lie on the floor like
+redstone repeaters, with their connectors built in as posts. **Wire coils**
+join the posts with hanging wires that carry one of sixteen colour channels (or
+all of them), and any device on the network can read the strongest value on
+each channel.
 
 Use it for:
 
@@ -58,8 +60,8 @@ Build the jar from source (see [Building](#building)) and place
 
 ### Channels and wires
 
-A **Wire Coil** links two connectors. The coil's colour sets the channel it
-carries:
+A **Wire Coil** links two wire ends: the posts of plates, or connectors. The
+coil's colour sets the channel it carries:
 
 | Coil | Carries |
 |---|---|
@@ -68,65 +70,80 @@ carries:
 | Big wire coil | All 16 channels, longer reach |
 
 Wires can be recoloured by crafting them with dye or by right-clicking them
-with dye. The Wire Cutter cuts all of a connector's wires, or only the one you
-aim at.
+with dye. The Wire Cutter cuts all the wires of a post or connector, or only
+the wire you aim at.
 
 Wire limits:
 
 - A standard wire reaches **12 blocks**. A big wire reaches further.
-- Wires cannot pass through solid blocks.
+- Wires cannot pass through blocks. A wire may run over a plate or past a
+  post: only a block whose shape the wire's line meets is in the way.
 - Both ends of a wire must be in loaded chunks.
 
-### Sources, receivers and relays
+### Plates and posts
 
-The **Connector** takes its role from the block it is attached to:
+Every gate and signal device is a **plate**: a thin block that lies on a floor
+like a repeater. Its **posts** are its connectors. Right-click a post with a
+wire coil to start a wire, and a second post or connector to finish it. A
+click on a plate takes the nearest post.
+
+- A plate needs a solid floor under it and drops when the floor goes.
+- A gate's output post is at the front, away from whoever placed it. Inputs A
+  and B are the posts in the left and right back corners, and a single input
+  is the post at the back.
+- The wrench turns a plate (its wires stay on their posts) and picks it up.
+
+### Connectors
+
+The **Connector** is a post you mount on a block face, for everything that is
+not a plate. Its role comes from the block it is attached to:
 
 | Attached to | Role |
 |---|---|
-| Signal Emitter | Source: emits its value on all 16 channels |
-| Redstone Encoder, Block Encoder | Source: emits a value from the world |
+| Signal Circuit face | Receiver and source: the face's input and output |
+| Signal Gearbox | Receiver: reads the network |
 | Sensor Pedestal | Source: emits a sensor reading (optional) |
-| Reader, Signal Decoder, Signal Gearbox, Signal Gate inputs, Signal Circuit | Receiver: reads the network |
-| Any other block | Relay: passes wires through |
+| Any other block | Relay: joins its wires |
 
 ## Blocks and items
 
 ### Sources
 
-- **Signal Emitter** (`signal_emitter`): a GUI block that holds a value you set
-  (default `0`). It is a source on all 16 channels.
+- **Signal Emitter** (`signal_emitter`): holds a value you set in its GUI
+  (default `0`) and emits it on all 16 channels.
 - **Redstone Encoder** (`redstone_encoder`): converts the strongest redstone
   power around it (0–15) into a signal.
-- **Block Encoder** (`block_encoder`): reads the block on its facing side,
-  like a comparator. If that block holds items, the encoder reports the
-  contents as item units (each item is worth `64 / max stack size`, so a full
-  stack is always 64 units). Otherwise it reports the comparator output (0–15).
+- **Block Encoder** (`block_encoder`): reads the block in front of it, like a
+  comparator. If that block holds items, the encoder reports the contents as
+  item units (each item is worth `64 / max stack size`, so a full stack is
+  always 64 units). Otherwise it reports the comparator output (0–15).
 - **Sensor Pedestal** (`sensor_pedestal`, optional, needs Simulated): reports a
   gimbal, velocity, altitude or optical sensor reading as a full int16 value,
-  per face.
+  per face. It is a full block: mount connectors on it.
 
 ### Receivers and outputs
 
-- **Reader** (`reader`): shows all 16 channels per face in its GUI. It does not
-  pass signals on.
+- **Reader** (`reader`): shows all 16 channels on its plate, upright for
+  whoever placed it. It does not pass signals on.
 - **Signal Decoder** (`signal_decoder`): outputs the strongest value across all
-  channels as redstone power, clamped to 0–15.
+  channels as redstone power, clamped to 0–15, and lights up while it does.
 - **Signal Gearbox** (`signal_gearbox`, optional, needs Create): turns a Create
   kinetic network at a speed set by the signal. The value is clamped to
-  −256…256 RPM, and a negative value reverses direction.
+  −256…256 RPM, and a negative value reverses direction. It is a full block:
+  mount a connector on it.
 
 ### Connectors and wires
 
-- **Connector** (`connector`): the universal connection point. Its role is
-  decided by the block it sits on (see the table above).
+- **Connector** (`connector`): a post for block faces. Its role is decided by
+  the block it sits on (see the table above).
 - **Big Wire Connector** (`big_wire_connector`): the only end a big wire can
   join. It is a relay, and it can hold a reel wound with the wire.
 - **Wire Coils**: 16 colours, plus multi and big coils.
-- **Wire Cutter**: cuts wires, all of a connector's wires or the one you aim at.
+- **Wire Cutter**: cuts wires, all the wires of a post or connector, or the one you aim at.
 
 ### Gates
 
-Signal Gates read input connectors and drive one output connector. They come
+Signal Gates read their input posts and drive their output post. They come
 in 29 operations in four groups:
 
 - **Arithmetic**: add, subtract, multiply, divide, modulo and similar.
@@ -139,14 +156,14 @@ game ticks. Their settings (port channels, timer settings) are edited in a
 GUI opened with an empty hand. Overflow behaviour is set in the config:
 `overflow` is `SATURATE` (clamp, the default) or `WRAP`.
 
-An **Empty Gate** (`signal_gate`) is the blank base block. You can cut any
-gate operation from it in a stonecutter.
+An **Empty Gate** (`signal_gate`) is the blank plate. You can cut any gate
+from it in a stonecutter.
 
 ### Signal Circuit
 
 The **Signal Circuit** (`signal_circuit`) is a programmable block with six
-faces. Each face is both an input and an output, and signs on a face are
-shared by all faces carrying them. Its editor has two tabs:
+faces. Mount a connector on a face to use it: each face is both an input and
+an output, and signs on a face are shared by all faces carrying them. Its editor has two tabs:
 
 - **Sides**: a 3D view for assigning signs to faces.
 - **Circuit**: a node-and-wire gate editor.
@@ -168,10 +185,11 @@ charges the connector's item and one wire coil per wire.
 
 ### Tools
 
-- **Wrench** (`wrench`): right-click a gate or the Block Encoder to rotate it 90
-  degrees clockwise. Sneak-right-click an int16stone block to pick it up. The
-  pickup keeps its connectors and coils, and a Signal Circuit keeps its design
-  when you pick it up with the wrench.
+- **Wrench** (`wrench`): right-click a gate, the Reader or the Block Encoder to
+  rotate it 90 degrees clockwise; its wires stay on their posts. Sneak-right-click
+  an int16stone block to pick it up. The pickup gives back the coils of its wires
+  (and any connectors on it), and a Signal Circuit keeps its design when you pick
+  it up with the wrench.
 - **Portable Signal Reader** (`portable_signal_reader`): hold it and look at a
   hanging wire. The wire is highlighted, and a table of its network's signals
   is shown.
@@ -185,8 +203,11 @@ charges the connector's item and one wire coil per wire.
 
 ## Compatibility
 
-- Existing `aerostone:*` worlds keep loading. Old block and item ids are
-  aliased to their `int16stone:*` replacements.
+- **1.1.0 breaks older worlds.** Gates and signal devices used to be full
+  blocks with connectors on their faces. They are plates with built-in posts
+  now, so builds from 1.0.x load without their wires and have to be rewired.
+- Old `aerostone:*` block and item ids are still aliased to their
+  `int16stone:*` replacements.
 - The mod runs without the optional mods. Sable adds wires on moving
   sub-levels. Without it, a wire only connects blocks that are not on one.
 - JEI and Jade are used only in the development client. The mod has no code
@@ -226,8 +247,11 @@ Without Nix, install JDK 21 and run `./gradlew build` directly.
   each part lives and how to add a block or item.
 - Unit tests live in `src/test/java/com/int16stone/`. New non-trivial logic needs
   a test.
-- Editable Blockbench models are in `art/` (`.bbmodel`). Exported models and
-  textures are under `src/main/resources/assets/int16stone/`.
+- Textures are drawn by `java art/Textures.java`. The models built from boxes
+  (plates, connector, reel stand, Punch Card Table), with the plates'
+  blockstates, are written by `java art/Models.java`.
+  Other editable Blockbench models are in `art/` (`.bbmodel`). The outputs are
+  under `src/main/resources/`.
 
 ## License
 

@@ -2,26 +2,16 @@ package com.int16stone;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.Mirror;
-import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityTicker;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
-import net.minecraft.world.item.context.BlockPlaceContext;
 
-/** Reads the block on its FACING side like a comparator and emits it as a signal; connectors on it are sources. */
-public class BlockEncoderBlock extends Block implements EntityBlock {
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-
+/** The Block Encoder: reads the block in front of it (FACING) like a comparator; the post at its back emits the reading. */
+public class BlockEncoderBlock extends PostBlock {
     public BlockEncoderBlock(Properties properties) {
-        super(properties);
+        super(properties, PostSpot.BACK);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
@@ -30,33 +20,14 @@ public class BlockEncoderBlock extends Block implements EntityBlock {
         builder.add(FACING);
     }
 
-    /** Faces the block it is placed against (or the player's way when placed on top or below). */
+    /** Faces the way the player looks: toward the block it was laid down in front of. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        Direction side = ctx.getClickedFace().getOpposite();
-        Direction facing = side.getAxis().isHorizontal() ? side : ctx.getHorizontalDirection();
-        return defaultBlockState().setValue(FACING, facing);
-    }
-
-    @Override
-    protected BlockState rotate(BlockState state, Rotation rotation) {
-        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
-    }
-
-    @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection());
     }
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new BlockEncoderBlockEntity(pos, state);
-    }
-
-    @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : (l, p, s, be) -> {
-            if (be instanceof BlockEncoderBlockEntity e) e.evaluate();
-        };
     }
 }

@@ -1,6 +1,8 @@
 package com.int16stone;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.int16stone.SignalNetwork.Wire;
 import java.util.ArrayList;
@@ -174,5 +176,20 @@ class SignalNetworkTest {
             for (Map.Entry<String, Integer> e : sourceCalls.entrySet()) // only the changed node's values are
                 assertEquals(e.getKey().equals(changed) ? 2 : 1, e.getValue());
         }
+    }
+
+    @Test
+    void exactlyOneEndOfAWirePays() {
+        // every offset in a small cube, and every pair of different ports for two ends in one block
+        for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) for (int z = -2; z <= 2; z++)
+            for (int p = 0; p < 3; p++) for (int q = 0; q < 3; q++) {
+                if (x == 0 && y == 0 && z == 0 && p == q) continue; // an end is never wired to itself
+                assertNotEquals(SignalNetwork.pays(x, y, z, p, q), SignalNetwork.pays(-x, -y, -z, q, p),
+                        x + "," + y + "," + z + " ports " + p + "," + q);
+            }
+        // the order plain connectors always had: y first, then z, then x
+        assertTrue(SignalNetwork.pays(-5, 1, -5, 0, 0));
+        assertTrue(SignalNetwork.pays(-5, 0, 1, 0, 0));
+        assertTrue(SignalNetwork.pays(1, 0, 0, 0, 0));
     }
 }

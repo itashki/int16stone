@@ -1,5 +1,5 @@
 #!/bin/sh
-# In-world check for wires that survive a schematic (open wires in ConnectorBlockEntity). Starts the client itself; exits non-zero on any failed check.
+# In-world check for wires that survive a schematic (open wires in WireEnd). Starts the client itself; exits non-zero on any failed check.
 B=run/blockpilot/blockpilot
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p build

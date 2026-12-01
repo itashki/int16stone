@@ -9,7 +9,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
 /**
- * Right-click a connector to cut all of its wires, or aim at one hanging wire to cut just that one; each gives its coil back and shears.
+ * Right-click a connector (or a plate's post) to cut all of its wires, or aim at one hanging wire to cut just that one; each gives its coil back and shears.
  */
 public class WireCutterItem extends Item {
     public WireCutterItem(Properties properties) {
@@ -20,9 +20,10 @@ public class WireCutterItem extends Item {
     public InteractionResult useOn(UseOnContext ctx) {
         Level level = ctx.getLevel();
         BlockPos pos = ctx.getClickedPos();
-        if (!(level.getBlockEntity(pos) instanceof ConnectorBlockEntity be)) return InteractionResult.PASS;
+        WireEnd end = WireEnd.aimed(level, pos, ctx.getClickLocation());
+        if (end == null) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
-        boolean done = be.cutWires();
+        boolean done = end.cutWires();
         if (done) level.playSound(null, pos, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 1, 1);
         return InteractionResult.CONSUME;
     }

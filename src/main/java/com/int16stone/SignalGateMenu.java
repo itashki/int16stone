@@ -54,7 +54,8 @@ public class SignalGateMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(access, player, Int16stone.GATES.get(op.ordinal()).get());
+        return access.evaluate((level, pos) -> level.getBlockEntity(pos) instanceof SignalGateBlockEntity g && g.op == op
+                && player.canInteractWithBlock(pos, 4), true);
     }
 
     @Override

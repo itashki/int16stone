@@ -4,16 +4,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Holds an int16 signal value (-32768..32767), set through a GUI. */
-public class SignalEmitterBlock extends Block implements EntityBlock {
+/** The Signal Emitter: its one post emits an int16 value (-32768..32767), set through a GUI, on all 16 channels. */
+public class SignalEmitterBlock extends PostBlock {
     public SignalEmitterBlock(Properties properties) {
-        super(properties);
+        super(properties, PostSpot.CENTRE);
     }
 
     @Override

@@ -12,26 +12,27 @@ $B --wait-ready 300 "delete world int16stone-gates" > /dev/null 2>&1
 # Script helpers. The backslash in "I\;" keeps the final tr from splitting the NBT int array.
 u() { printf '[I\;%s,0,0,%s]' "$1" "$1"; }
 lk() { printf '{uuid:%s,channel:%s}' "$(u "$1")" "${2:-14}"; }
-# conn X Y Z ID LINKS: gives the connector at X Y Z its uuid and links (written under a freeze, as the other scripts do)
-conn() { printf 'server data merge block %s %s %s {uuid:%s,links:[%s]}\n' "$1" "$2" "$3" "$(u "$4")" "$5"; }
-# gate K OP A B: gate OP facing east at x=10, z=10*K. Input A (north) comes from an emitter of value A, input B (south) from one of value B.
+# port ID LINKS: one entry of a plate's "ports" list (post index = port index: the inputs, then the output)
+port() { printf '{uuid:%s,links:[%s]}' "$(u "$1")" "$2"; }
+# ports X Z ENTRIES [EXTRA]: writes the whole "ports" list of the plate at X,-60,Z (under a freeze, as the other scripts do)
+ports() { printf 'server data merge block %s -60 %s {%sports:[%s]}\n' "$1" "$2" "$4" "$3"; }
+# gate K OP A B: gate OP facing east at x=10, z=10*K. Input A (post 0) comes from an emitter 4 blocks north with value A,
+# input B (post 1) from one 4 blocks south with value B.
 gate() {
   z=$(($1 * 10))
   printf 'server setblock 10 -60 %s int16stone:signal_%s[facing=east]\n' "$z" "$2"
   printf 'server setblock 10 -60 %s int16stone:signal_emitter\n' $((z - 4))
   test "$3" -eq 0 || printf 'server data merge block 10 -60 %s {signal:%s}\n' $((z - 4)) "$3" # a merge that changes nothing is an error
-  printf 'server setblock 10 -59 %s int16stone:connector[facing=up]\nserver setblock 10 -60 %s int16stone:connector[facing=north]\n' $((z - 4)) $((z - 1))
   printf 'server setblock 10 -60 %s int16stone:signal_emitter\n' $((z + 4))
   test "$4" -eq 0 || printf 'server data merge block 10 -60 %s {signal:%s}\n' $((z + 4)) "$4"
-  printf 'server setblock 10 -59 %s int16stone:connector[facing=up]\nserver setblock 10 -60 %s int16stone:connector[facing=south]\n' $((z + 4)) $((z + 1))
 }
-# wires K CA CB: red-by-default wires from the two emitters of gate K to its inputs (connector ids 100K+1..4), on channels CA and CB
+# wires K CA CB [OUT]: wires from the two emitters of gate K to its inputs on channels CA and CB. Post ids: 100K+1 emitter A,
+# +2 input A, +3 emitter B, +4 input B, +5 the output, whose links are OUT.
 wires() {
   z=$(($1 * 10)); n=$(($1 * 100))
-  conn 10 -59 $((z - 4)) $((n + 1)) "$(lk $((n + 2)) "$2")"
-  conn 10 -60 $((z - 1)) $((n + 2)) "$(lk $((n + 1)) "$2")"
-  conn 10 -59 $((z + 4)) $((n + 3)) "$(lk $((n + 4)) "$3")"
-  conn 10 -60 $((z + 1)) $((n + 4)) "$(lk $((n + 3)) "$3")"
+  ports 10 $((z - 4)) "$(port $((n + 1)) "$(lk $((n + 2)) "$2")")"
+  ports 10 $((z + 4)) "$(port $((n + 3)) "$(lk $((n + 4)) "$3")")"
+  ports 10 "$z" "$(port $((n + 2)) "$(lk $((n + 1)) "$2")"),$(port $((n + 4)) "$(lk $((n + 3)) "$3")"),$(port $((n + 5)) "$4")"
 }
 # is X Z V: the output of the gate at X, row Z must read V (the first gate of a row is at x=10)
 is() { printf 'server execute store result score a n run data get block %s -60 %s output\nserver execute if score a n matches %s\n' "$1" "$2" "$3"; }
@@ -58,15 +59,12 @@ GATES="add subtract multiply divide modulo and or xor not nor nand equal implies
 SCRIPT=$(
 printf '%s\n' 'create world int16stone-gates flat' 'server tp @p 20 -59 40' 'server scoreboard objectives add n dummy'
 gate 0 add 0 0
-printf '%s\n' 'server setblock 11 -60 0 int16stone:connector[facing=east]' 'server setblock 14 -60 0 int16stone:signal_multiply[facing=east]' \
-  'server setblock 14 -60 -1 int16stone:connector[facing=north]' 'server setblock 14 -60 1 int16stone:connector[facing=south]' \
-  'server setblock 14 -60 4 int16stone:signal_emitter' 'server data merge block 14 -60 4 {signal:3}' 'server setblock 14 -59 4 int16stone:connector[facing=up]'
+printf '%s\n' 'server setblock 14 -60 0 int16stone:signal_multiply[facing=east]' 'server setblock 14 -60 4 int16stone:signal_emitter' 'server data merge block 14 -60 4 {signal:3}'
 gate 1 add 30000 30000
 gate 2 divide 5 0
 gate 3 and 0 5
 gate 4 or 0 5
-printf '%s\n' 'server setblock 10 -60 50 int16stone:signal_not[facing=east]' 'server setblock 11 -60 50 int16stone:connector[facing=east]' \
-  'server setblock 9 -60 50 int16stone:connector[facing=west]' 'server setblock 9 -60 46 int16stone:signal_emitter' 'server setblock 9 -59 46 int16stone:connector[facing=up]'
+printf '%s\n' 'server setblock 10 -60 50 int16stone:signal_not[facing=east]' 'server setblock 9 -60 46 int16stone:signal_emitter'
 gate 6 add 9 4
 printf '%s\n' 'server setblock 10 -60 70 int16stone:signal_timer[facing=east]'
 gate 8 sr_latch 0 0
@@ -74,15 +72,15 @@ i=0
 for g in $GATES; do printf 'server setblock 30 -60 %s int16stone:signal_%s[facing=east]\n' $i "$g"; i=$((i + 1)); done
 printf 'server setblock 30 -60 %s int16stone:signal_gate\n' $i
 printf '%s\n' 'server tick freeze'
-for k in 0 1 2 3 4 8; do wires $k 14 14; done
+# row 0: the adder's output (5) feeds input A (6) of the multiplier, whose input B (8) comes from the emitter (7)
+wires 0 14 14 "$(lk 6)"
+ports 14 0 "$(port 6 "$(lk 5)"),$(port 8 "$(lk 7)"),{}"
+ports 14 4 "$(port 7 "$(lk 8)")" 'signal:3,'
+for k in 1 2 3 4 8; do wires $k 14 14; done
 wires 6 3 5
-conn 11 -60 0 5 "$(lk 6)"
-conn 14 -60 -1 6 "$(lk 5)"
-conn 14 -59 4 7 "$(lk 8)"
-conn 14 -60 1 8 "$(lk 7)"
-conn 9 -60 50 501 "$(lk 502),$(lk 503)"
-conn 11 -60 50 502 "$(lk 501)"
-conn 9 -59 46 503 "$(lk 501)"
+# row 5: the NOT gate's input (501) hears its own output (502) and an emitter (503)
+ports 10 50 "$(port 501 "$(lk 502),$(lk 503)"),$(port 502 "$(lk 501)")"
+ports 9 46 "$(port 503 "$(lk 501)")"
 printf '%s\n' 'server tick unfreeze' 'wait 40t'
 # chain: both emitters change, one server tick later 7 + 5 = 12, times 3 = 36
 printf '%s\n' 'server tick freeze'
@@ -116,10 +114,10 @@ printf '%s\n' 'server tick freeze' 'server scoreboard players set chg n 0' 'serv
 printf '%s\n' 'server execute store result score p1 n run data get block 10 -60 50 output' 'server scoreboard players operation p2 n = p1 n'
 for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do printf '%s\n' 'server tick step 1' 'wait 3t'; nsample; done
 printf '%s\n' 'server execute if score bad n matches 0' 'server execute if score chg n matches 2..' 'server tick unfreeze'
-# gallery: the front-top and back of six blocks at a time (the Empty Gate is the last)
+# gallery: six plates at a time from above their back edge, so every label and post shows (the Empty Gate is the last)
 for z in 0 6 12 18 24; do
   c=$((z + 3))
-  printf '%s\n' "camera at 35,-57,$c.5 look 30,-59.7,$c.5" 'wait 20t' screenshot "camera at 25,-57,$c.5 look 30,-59.7,$c.5" 'wait 20t' screenshot
+  printf '%s\n' "camera at 27.5,-56.5,$c.5 look 30.5,-60,$c.5" 'wait 20t' screenshot
 done
 printf '%s\n' 'camera reset'
 )

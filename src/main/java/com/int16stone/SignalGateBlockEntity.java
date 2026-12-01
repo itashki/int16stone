@@ -1,8 +1,8 @@
 package com.int16stone;
 
 import java.util.Arrays;
+import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -21,8 +21,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** The state of one gate: its output, per-port channels (-1 = all; inputs then the output), flip-flop memory and timer settings. */
-public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
+/**
+ * The state of one gate: its output, per-port channels (-1 = all; inputs then the output), flip-flop memory and timer
+ * settings, and one wire end per post: receivers on the inputs, a source on the output.
+ */
+public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, PostHost {
     private static final int NONE = SignalNetwork.NONE;
     private static final int MAX_TIMER = Short.MAX_VALUE;
 
@@ -33,11 +36,53 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
     private int length = 10, period = 20, strength = 1;
     private long lastChange = Long.MIN_VALUE / 2;
 
+    private final List<WireEnd> ends;
+
     public SignalGateBlockEntity(BlockPos pos, BlockState state) {
         super(Int16stone.SIGNAL_GATE_BE.get(), pos, state);
         op = ((SignalGateBlock) state.getBlock()).op;
         channels = new int[op.inputs() + 1];
         Arrays.fill(channels, -1);
+        ends = WireEnd.create(this, op.inputs() + 1);
+    }
+
+    @Override
+    public List<WireEnd> ends() {
+        return ends;
+    }
+
+    @Override
+    public boolean receiver(WireEnd end) {
+        return end.port < op.inputs();
+    }
+
+    @Override
+    public void sources(WireEnd end, int[] out) {
+        if (end.port == op.inputs()) for (int k = 0; k < out.length; k++) out[k] = outputOn(k);
+    }
+
+    /** An input post read something new: with {@code notify} (a push through its network) the gate evaluates at once. */
+    @Override
+    public void signalsChanged(WireEnd end, boolean notify) {
+        setChanged();
+        if (notify) evaluate();
+    }
+
+    @Override
+    public void serverTick() {
+        PostHost.super.serverTick();
+        evaluate();
+    }
+
+    /** The signals on input {@code i}, freshly read without notifying, so an evaluation does not re-enter itself. */
+    private int[] input(int i) {
+        ends.get(i).refresh(false);
+        return ends.get(i).signals();
+    }
+
+    /** Pushes what the output now carries through its network. */
+    private void pushOutput() {
+        WireEnd.propagate(level, ends.get(op.inputs()).node());
     }
 
     /** Menu data: 0..2 port channels, 3 length, 4 period, 5 strength. The server clamps what the menu sets. */
@@ -59,7 +104,7 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
             if (level == null || level.isClientSide) return;
             evaluate();
             // a new output channel changes what the wires carry even when the value stays
-            if (i == op.inputs()) ConnectorBlockEntity.propagate(level, worldPosition.relative(getBlockState().getValue(SignalGateBlock.FACING)));
+            if (i == op.inputs()) pushOutput();
         }
 
         @Override
@@ -96,11 +141,9 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
     /** Reads the inputs, evaluates, and applies a new output at most once per 2 game ticks (a held change is applied by a later tick). */
     public void evaluate() {
         if (level == null || level.isClientSide) return;
-        BlockState state = getBlockState();
         int[] in = new int[op.inputs()];
-        // shortcut: each evaluation searches every input network, every tick; share searches per network if gates lag
         for (int i = 0; i < in.length; i++) {
-            int[] s = ConnectorBlockEntity.refreshFace(level, worldPosition, SignalGateBlock.face(state, i));
+            int[] s = input(i);
             in[i] = s == null ? NONE : channels[i] < 0 ? SignalNetwork.max(s) : s[channels[i]];
         }
         if (op == GateOp.TIMER) { // its inputs only override the GUI values
@@ -122,15 +165,19 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
         output = out;
         lastChange = now;
         sync();
-        ConnectorBlockEntity.propagate(level, worldPosition.relative(state.getValue(SignalGateBlock.FACING)));
+        pushOutput();
     }
 
-    /** The gate was turned: its output face moved, so both the old and the new output network resettle. */
-    public void rotated(Direction old) {
-        ConnectorBlockEntity.invalidate(level);
-        ConnectorBlockEntity.propagate(level, worldPosition.relative(old));
-        evaluate();
-        ConnectorBlockEntity.propagate(level, worldPosition.relative(getBlockState().getValue(SignalGateBlock.FACING)));
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        ends.forEach(WireEnd::onLoad);
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        ends.forEach(WireEnd::onRemoved);
     }
 
     @Override
@@ -153,6 +200,7 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
         tag.putInt("length", length);
         tag.putInt("period", period);
         tag.putInt("strength", strength);
+        WireEnd.saveAll(ends, tag);
     }
 
     @Override
@@ -168,5 +216,6 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider {
         length = tag.contains("length") ? Mth.clamp(tag.getInt("length"), 0, MAX_TIMER) : 10;
         period = tag.contains("period") ? Mth.clamp(tag.getInt("period"), 0, MAX_TIMER) : 20;
         strength = tag.contains("strength") ? Mth.clamp(tag.getInt("strength"), SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL) : 1;
+        WireEnd.loadAll(ends, tag);
     }
 }

@@ -130,6 +130,16 @@ public final class SignalNetwork {
         }
     }
 
+    /**
+     * Whether this end of a wire is the one a schematic charges the coil to; of a wire's two ends exactly one is.
+     * {@code (dx, dy, dz)} is the far end's block offset: the end looking at the greater block pays (y, then z, then x),
+     * and for two ends in one block the one whose far end has the greater index.
+     */
+    public static boolean pays(int dx, int dy, int dz, int port, int farPort) {
+        int c = dy != 0 ? dy : dz != 0 ? dz : dx;
+        return c > 0 || c == 0 && farPort > port;
+    }
+
     /** The largest entry, or NONE if every entry is NONE. */
     public static int max(int[] signals) {
         int max = NONE;

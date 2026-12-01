@@ -1,1 +1,7 @@
-{"parent": "minecraft:block/cube_column", "textures": {"end": "int16stone:block/reader_top", "side": "create:block/andesite_casing"}}
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "int16stone:block/sensor_pedestal_top",
+    "side": "create:block/andesite_casing"
+  }
+}

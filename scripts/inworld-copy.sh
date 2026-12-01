@@ -9,52 +9,49 @@ nix develop -c timeout 540 ./gradlew runClient > build/runclient-copy.out 2>&1 &
 G=$!
 $B --wait-ready 300 "delete world int16stone-copy" > /dev/null 2>&1
 
-# Emitter {signal:7} + connector A at 4 -59 40, Reader + connector B at 7 -59 40, one red wire; links are written under a freeze.
+# An Emitter {signal:7} at 4 -60 40 (post A) and a Reader at 7 -60 40 (post B), one red wire; links are written under a freeze.
 SCRIPT=$(cat <<'S'
 create world int16stone-copy flat
 server tp @p 6 -59 55
 server scoreboard objectives add n dummy
 server setblock 4 -60 40 int16stone:signal_emitter
-server data merge block 4 -60 40 {signal:7}
-server setblock 4 -59 40 int16stone:connector[facing=up]
 server setblock 7 -60 40 int16stone:reader
-server setblock 7 -59 40 int16stone:connector[facing=up]
 server tick freeze
-server data merge block 4 -59 40 {uuid:[I\;50,0,0,1],links:[{uuid:[I\;50,0,0,2],channel:14,off:[I\;3,0,0]}]}
-server data merge block 7 -59 40 {uuid:[I\;50,0,0,2],links:[{uuid:[I\;50,0,0,1],channel:14,off:[I\;-3,0,0]}]}
+server data merge block 4 -60 40 {signal:7,ports:[{uuid:[I\;50,0,0,1],links:[{uuid:[I\;50,0,0,2],channel:14,off:[I\;3,0,0]}]}]}
+server data merge block 7 -60 40 {ports:[{uuid:[I\;50,0,0,2],links:[{uuid:[I\;50,0,0,1],channel:14,off:[I\;-3,0,0]}]}]}
 server tick unfreeze
 wait 20t
-server execute store result score a n run data get block 7 -59 40 signals[14]
+server execute store result score a n run data get block 7 -60 40 ports[0].signals[14]
 server execute if score a n matches 7
-server clone 4 -60 40 4 -59 40 4 -60 70
+server clone 4 -60 40 4 -60 40 4 -60 70
 wait 60t
-server execute store result score a n run data get block 7 -59 40 signals[14]
+server execute store result score a n run data get block 7 -60 40 ports[0].signals[14]
 server execute if score a n matches 7
-server execute if data block 4 -59 40 links[0]
-server execute unless data block 4 -59 40 links[1]
-server execute if data block 7 -59 40 links[0]
-server execute unless data block 7 -59 40 links[1]
+server execute if data block 4 -60 40 ports[0].links[0]
+server execute unless data block 4 -60 40 ports[0].links[1]
+server execute if data block 7 -60 40 ports[0].links[0]
+server execute unless data block 7 -60 40 ports[0].links[1]
 server execute unless entity @e[type=item]
-server execute if block 4 -59 70 int16stone:connector
-server execute unless data block 4 -59 70 {uuid:[I\;50,0,0,1]}
-server execute unless data block 4 -59 70 links[0]
-server fill 4 -60 70 4 -59 70 air
+server execute if block 4 -60 70 int16stone:signal_emitter
+server execute unless data block 4 -60 70 ports[{uuid:[I\;50,0,0,1]}]
+server execute unless data block 4 -60 70 ports[0].links[0]
+server setblock 4 -60 70 air
 wait 10t
-server kill @e[type=item]
-server execute store result score a n run data get block 7 -59 40 signals[14]
+server execute unless entity @e[type=item]
+server execute store result score a n run data get block 7 -60 40 ports[0].signals[14]
 server execute if score a n matches 7
-server clone 4 -60 40 7 -59 40 4 -60 80
+server clone 4 -60 40 7 -60 40 4 -60 80
 wait 80t
-server execute if data block 7 -59 80 links[0]
-server execute unless data block 7 -59 80 links[1]
-server execute store result score b n run data get block 7 -59 80 signals[14]
+server execute if data block 7 -60 80 ports[0].links[0]
+server execute unless data block 7 -60 80 ports[0].links[1]
+server execute store result score b n run data get block 7 -60 80 ports[0].signals[14]
 server execute if score b n matches 7
-server execute store result score a n run data get block 7 -59 40 signals[14]
+server execute store result score a n run data get block 7 -60 40 ports[0].signals[14]
 server execute if score a n matches 7
-server execute if data block 4 -59 40 {uuid:[I\;50,0,0,1]}
-server execute if data block 7 -59 40 {uuid:[I\;50,0,0,2]}
-server execute if data block 4 -59 40 links[0]
-server execute unless data block 4 -59 40 links[1]
+server execute if data block 4 -60 40 ports[{uuid:[I\;50,0,0,1]}]
+server execute if data block 7 -60 40 ports[{uuid:[I\;50,0,0,2]}]
+server execute if data block 4 -60 40 ports[0].links[0]
+server execute unless data block 4 -60 40 ports[0].links[1]
 server execute unless entity @e[type=item]
 S
 )

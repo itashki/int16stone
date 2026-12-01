@@ -1,1 +1,9 @@
-{"parent": "minecraft:block/cube_column", "textures": {"end": "int16stone:block/reader_top", "side": "int16stone:block/signal_decoder_side"}}
+{
+  "parent": "int16stone:block/plate",
+  "textures": {"top": "int16stone:block/signal_decoder", "parts": "int16stone:block/plate_parts", "bottom": "int16stone:block/plate_bottom", "particle": "int16stone:block/signal_decoder"},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 2, 16], "faces": {"up": {"uv": [0, 0, 16, 16], "texture": "#top"}, "down": {"uv": [0, 0, 16, 16], "texture": "#bottom", "cullface": "down"}, "north": {"uv": [0, 8, 16, 10], "texture": "#parts", "cullface": "north"}, "east": {"uv": [0, 8, 16, 10], "texture": "#parts", "cullface": "east"}, "south": {"uv": [0, 8, 16, 10], "texture": "#parts", "cullface": "south"}, "west": {"uv": [0, 8, 16, 10], "texture": "#parts", "cullface": "west"}}},
+    {"from": [4, 2, 4], "to": [12, 3, 12], "faces": {"up": {"uv": [4, 4, 12, 12], "texture": "#top"}, "north": {"uv": [0, 6, 8, 7], "texture": "#parts"}, "west": {"uv": [0, 6, 8, 7], "texture": "#parts"}, "south": {"uv": [0, 7, 8, 8], "texture": "#parts"}, "east": {"uv": [0, 7, 8, 8], "texture": "#parts"}}},
+    {"from": [7, 2, 7], "to": [9, 6, 9], "faces": {"north": {"uv": [0, 0, 2, 4], "texture": "#parts"}, "east": {"uv": [0, 0, 2, 4], "texture": "#parts"}, "south": {"uv": [0, 0, 2, 4], "texture": "#parts"}, "west": {"uv": [0, 0, 2, 4], "texture": "#parts"}, "up": {"uv": [4, 0, 6, 2], "texture": "#parts"}}}
+  ]
+}

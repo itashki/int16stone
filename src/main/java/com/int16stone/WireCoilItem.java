@@ -19,7 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Right-click two connectors in turn to wire them together. Each coloured coil is its own item;
+ * Right-click two connectors (or plates' posts) in turn to wire them together. Each coloured coil is its own item;
  * a multi coil carries every channel, and a big coil too but over a longer reach.
  */
 public class WireCoilItem extends Item {
@@ -49,6 +49,20 @@ public class WireCoilItem extends Item {
         return 4 * t * (1 - t) * Math.min(0.03 * len, 1); // capped so a long big-coil wire does not droop absurdly
     }
 
+    /**
+     * A wire's colour as it is drawn: the dye's colour pulled toward grey and into a narrower range,
+     * so sixteen wires on one wall read as cables, not as paint. Pure.
+     */
+    public static int muted(int rgb) {
+        int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+        double grey = 0.299 * r + 0.587 * g + 0.114 * b;
+        return tone(r, grey) << 16 | tone(g, grey) << 8 | tone(b, grey);
+    }
+
+    private static int tone(int c, double grey) {
+        return (int) Math.round(20 + (c + (grey - c) * 0.3) * 0.72);
+    }
+
     public static DyeColor color(ItemStack stack) {
         return stack.getItem() instanceof WireCoilItem coil && coil.color != null ? coil.color : DEFAULT_COLOR;
     }
@@ -70,31 +84,34 @@ public class WireCoilItem extends Item {
     public InteractionResult useOn(UseOnContext ctx) {
         Level level = ctx.getLevel();
         BlockPos pos = ctx.getClickedPos();
-        if (!(level.getBlockState(pos).getBlock() instanceof ConnectorBlock block)) return InteractionResult.PASS;
+        // on a plate the click picks the nearest post
+        WireEnd b = WireEnd.aimed(level, pos, ctx.getClickLocation());
+        if (b == null) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
 
         Player player = ctx.getPlayer();
         ItemStack stack = ctx.getItemInHand();
         // The second click always ends a pending wire, whatever the outcome.
         GlobalPos start = stack.remove(Int16stone.LINK_START.get());
-        if (big && !block.big) {
+        Integer startPort = stack.remove(Int16stone.LINK_PORT.get());
+        WireEnd a = start == null || !start.dimension().equals(level.dimension()) ? null
+                : WireEnd.at(level, new WireEnd.Node(start.pos(), startPort == null ? 0 : startPort));
+        if (big && !b.big()) {
             say(player, "need_big");
         } else if (start == null) {
             stack.set(Int16stone.LINK_START.get(), GlobalPos.of(level.dimension(), pos));
+            if (b.port != 0) stack.set(Int16stone.LINK_PORT.get(), b.port);
             say(player, "start");
             reel(level, pos);
-        } else if (!start.dimension().equals(level.dimension())) {
-            say(player, "invalid");
-        } else if (start.pos().equals(pos)) {
+        } else if (a == b) {
             say(player, "cancelled");
-        } else if (tooFar(level, start.pos(), pos)) {
+        } else if (a == null) {
+            say(player, "invalid");
+        } else if (tooFar(a, b)) {
             say(player, big ? "too_far_big" : "too_far");
-        } else if (blocked(level, start.pos(), pos)) {
+        } else if (blocked(level, a, b)) {
             say(player, "blocked");
-        } else if (!(level.getBlockEntity(start.pos()) instanceof ConnectorBlockEntity a)
-                || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity b)
-                || big && !a.big()
-                || a.links().containsKey(b.uuid())) {
+        } else if (big && !a.big() || a.links().containsKey(b.uuid())) {
             say(player, "invalid");
         } else {
             int channel = channel();
@@ -116,34 +133,40 @@ public class WireCoilItem extends Item {
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         if (!level.isClientSide && !selected && stack.has(Int16stone.LINK_START.get())
-                && !(entity instanceof Player p && p.getOffhandItem() == stack)) stack.remove(Int16stone.LINK_START.get());
+                && !(entity instanceof Player p && p.getOffhandItem() == stack)) {
+            stack.remove(Int16stone.LINK_START.get());
+            stack.remove(Int16stone.LINK_PORT.get());
+        }
     }
 
     public int channel() {
         return big ? SignalNetwork.BIG : color == null ? SignalNetwork.MULTI : color.getId();
     }
 
-    public boolean tooFar(Level level, BlockPos a, BlockPos b) {
+    public boolean tooFar(WireEnd a, WireEnd b) {
         // Either end may sit on a Sable sub-level, whose blocks live far away in its plot; measure in world space (Companion's own distance call ignores dy and dz without Sable).
-        return ConnectorBlockEntity.world(level, a).distanceToSqr(ConnectorBlockEntity.world(level, b)) >= (big ? BIG_MAX_LENGTH * BIG_MAX_LENGTH : MAX_LENGTH * MAX_LENGTH);
+        return a.point().distanceToSqr(b.point()) >= (big ? BIG_MAX_LENGTH * BIG_MAX_LENGTH : MAX_LENGTH * MAX_LENGTH);
     }
 
     // Checks only the world (when an end is not on a sub-level) and the sub-levels of the two ends; other sub-levels are ignored. The sag is ignored.
-    public static boolean blocked(Level level, BlockPos a, BlockPos b) {
-        Vec3 wa = SableCompanion.INSTANCE.projectOutOfSubLevel(level, Vec3.atCenterOf(a));
-        Vec3 wb = SableCompanion.INSTANCE.projectOutOfSubLevel(level, Vec3.atCenterOf(b));
+    public static boolean blocked(Level level, WireEnd a, WireEnd b) {
+        Vec3 wa = a.point();
+        Vec3 wb = b.point();
         if (wa.distanceToSqr(wb) > 40 * 40) return false;
-        SubLevelAccess sa = SableCompanion.INSTANCE.getContaining(level, a);
-        SubLevelAccess sb = SableCompanion.INSTANCE.getContaining(level, b);
-        return blockedIn(level, sa, wa, wb, a, b) || sb != sa && blockedIn(level, sb, wa, wb, a, b);
+        SubLevelAccess sa = SableCompanion.INSTANCE.getContaining(level, a.pos());
+        SubLevelAccess sb = SableCompanion.INSTANCE.getContaining(level, b.pos());
+        return blockedIn(level, sa, wa, wb, a.pos(), b.pos()) || sb != sa && blockedIn(level, sb, wa, wb, a.pos(), b.pos());
     }
 
-    /** The world line from wa to wb tested in the blocks of one container: a sub-level's plot, or the world when null. */
+    /**
+     * The world line from wa to wb tested in the blocks of one container: a sub-level's plot, or the world when null.
+     * A block is in the way only when the line meets its collision shape, so a wire passes over a plate or beside a post.
+     */
     private static boolean blockedIn(Level level, SubLevelAccess sub, Vec3 wa, Vec3 wb, BlockPos a, BlockPos b) {
         Vec3 from = sub == null ? wa : sub.logicalPose().transformPositionInverse(wa);
         Vec3 to = sub == null ? wb : sub.logicalPose().transformPositionInverse(wb);
         return BlockGetter.traverseBlocks(from, to, null,
-                (c, p) -> !p.equals(a) && !p.equals(b) && !level.getBlockState(p).getCollisionShape(level, p).isEmpty() ? Boolean.TRUE : null, c -> false);
+                (c, p) -> !p.equals(a) && !p.equals(b) && level.getBlockState(p).getCollisionShape(level, p).clip(from, to, p) != null ? Boolean.TRUE : null, c -> false);
     }
 
     private static void say(Player player, String key) {

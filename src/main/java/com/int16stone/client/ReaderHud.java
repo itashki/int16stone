@@ -1,6 +1,6 @@
 package com.int16stone.client;
 
-import com.int16stone.ConnectorBlockEntity;
+import com.int16stone.WireEnd;
 import com.int16stone.PortableReaderItem;
 import com.int16stone.SignalNetwork;
 import net.minecraft.client.Minecraft;
@@ -19,7 +19,7 @@ public final class ReaderHud {
     private static final int ROW_H = 11;
     private static final int X0 = 6;
     private static final int Y0 = 6;
-    private static ConnectorBlockEntity.Hit target;
+    private static WireEnd.Hit target;
     private static int[] reading;
 
     private ReaderHud() {}
@@ -32,7 +32,7 @@ public final class ReaderHud {
         Minecraft mc = Minecraft.getInstance();
         target = null;
         if (mc.player == null || mc.level == null || mc.screen != null || !holding(mc.player)) return;
-        target = ConnectorBlockEntity.pick(mc.player);
+        target = WireEnd.pick(mc.player);
         if (target != null) reading = target.end().wireSignals();
     }
 
@@ -40,13 +40,13 @@ public final class ReaderHud {
     public static void highlight(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (target == null || mc.level == null || event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
-        ConnectorBlockEntity far = ConnectorBlockEntity.find(mc.level, target.other());
-        if (far == null || target.end().isRemoved()) return;
-        Vec3 from = ConnectorBlockEntity.world(mc.level, target.end().getBlockPos());
+        WireEnd far = WireEnd.find(mc.level, target.other());
+        if (far == null || target.end().host.entity().isRemoved()) return;
+        Vec3 from = target.end().point();
         Integer channel = target.end().links().get(target.other());
         if (channel == null) return;
-        Vec3 d = ConnectorBlockEntity.world(mc.level, far.getBlockPos()).subtract(from);
-        ConnectorRenderer.glow(event, from, d, new Vec3(0, -1, 0), channel);
+        Vec3 d = far.point().subtract(from);
+        WireRenderer.glow(event, from, d, new Vec3(0, -1, 0), channel);
     }
 
     public static void onRender(RenderGuiEvent.Post event) {

@@ -1,9 +1,9 @@
 package com.int16stone;
 
+import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import java.util.List;
-
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -13,46 +13,36 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.Mirror;
-import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityTicker;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** One signal gate; FACING is its output face. Inputs sit on the left (A) and right (B), or on the back for one-input ops. */
-public class SignalGateBlock extends Block implements EntityBlock {
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+/**
+ * One signal gate: a plate whose posts are its ports. The output is at the front (FACING, away from whoever placed it);
+ * inputs A and B are the posts in the left and right back corners, a single input is the post at the back.
+ * Post index = port index: the inputs, then the output.
+ */
+public class SignalGateBlock extends PostBlock {
     public final GateOp op;
 
     public SignalGateBlock(GateOp op, Properties properties) {
-        super(properties);
+        super(properties, spots(op));
         this.op = op;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
-    /** The face of port {@code port}: 0..inputs-1 are the inputs, {@code inputs} is the output. */
-    public static Direction face(BlockState state, int port) {
-        GateOp op = ((SignalGateBlock) state.getBlock()).op;
-        Direction f = state.getValue(FACING);
-        if (port == op.inputs()) return f;
-        return op.inputs() == 1 ? f.getOpposite() : port == 0 ? f.getCounterClockWise() : f.getClockWise();
-    }
-
-    /** The port on {@code face}: an input index, {@code op.inputs()} for the output, or -1 for none. */
-    public static int port(BlockState state, Direction face) {
-        for (int i = 0; i <= ((SignalGateBlock) state.getBlock()).op.inputs(); i++) if (face(state, i) == face) return i;
-        return -1;
+    private static PostSpot[] spots(GateOp op) {
+        return switch (op.inputs()) {
+            case 0 -> new PostSpot[] {PostSpot.FRONT};
+            case 1 -> new PostSpot[] {PostSpot.BACK, PostSpot.FRONT};
+            default -> new PostSpot[] {PostSpot.LEFT, PostSpot.RIGHT, PostSpot.FRONT};
+        };
     }
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext ctx, List<Component> tip, TooltipFlag flag) {
-        tip.add(Component.translatable(getDescriptionId() + ".desc").withStyle(net.minecraft.ChatFormatting.GRAY));
+        tip.add(Component.translatable(getDescriptionId() + ".desc").withStyle(ChatFormatting.GRAY));
     }
 
     @Override
@@ -66,30 +56,8 @@ public class SignalGateBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected BlockState rotate(BlockState state, Rotation rotation) {
-        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
-    }
-
-    @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
-    }
-
-    @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new SignalGateBlockEntity(pos, state);
-    }
-
-    @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : (l, p, s, be) -> {
-            if (be instanceof SignalGateBlockEntity g) g.evaluate();
-        };
-    }
-
-    @Override
-    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moved) {
-        if (level.getBlockEntity(pos) instanceof SignalGateBlockEntity g) g.evaluate();
     }
 
     @Override

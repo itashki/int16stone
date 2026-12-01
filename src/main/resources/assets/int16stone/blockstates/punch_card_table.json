@@ -1,1 +1,8 @@
-{"variants": {"": {"model": "int16stone:block/punch_card_table"}}}
+{
+  "variants": {
+    "facing=north": {"model": "int16stone:block/punch_card_table"},
+    "facing=east": {"model": "int16stone:block/punch_card_table", "y": 90},
+    "facing=south": {"model": "int16stone:block/punch_card_table", "y": 180},
+    "facing=west": {"model": "int16stone:block/punch_card_table", "y": 270}
+  }
+}

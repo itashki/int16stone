@@ -1,0 +1,856 @@
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import javax.imageio.ImageIO;
+
+/**
+ * Draws every texture of the mod from one palette, so blocks, plates, items and wires share a look.
+ * Run from the repo root: java art/Textures.java
+ * Writes PNGs under src/main/resources/assets/int16stone/textures/ and 8x preview sheets to build/textures-*.png.
+ * This file stands in for the .pxo sources that CLAUDE.md puts in art/.
+ */
+public class Textures {
+    static final String ROOT = "src/main/resources/assets/int16stone/textures/";
+
+    // ---- palette -------------------------------------------------------------------------------------------------
+    // smooth stone casing, dark to light
+    static final int ST0 = 0x6f7278, ST1 = 0x85888e, ST2 = 0x979a9f, ST3 = 0xa1a4a9, ST4 = 0xabaeb2, ST5 = 0xbbbec1;
+    // slate: chips, screens and sockets
+    static final int SL0 = 0x17191e, SL1 = 0x1f2228, SL2 = 0x2a2d35, SL3 = 0x3a3e49, SL4 = 0x4d525f;
+    static final int CU0 = 0x7d4426, CU1 = 0xa65c33, CU2 = 0xcf7c45, CU3 = 0xe9a36c, CU4 = 0xf7cfa2; // copper
+    static final int CE0 = 0x8f8168, CE1 = 0xb9aa8e, CE2 = 0xd9ccb2, CE3 = 0xefe6d2;               // glazed ceramic
+    static final int IR0 = 0x2c2e33, IR1 = 0x44474e, IR2 = 0x5f636b, IR3 = 0x80858e;               // dark iron
+    static final int WD0 = 0x4f3620, WD1 = 0x6b4a2b, WD2 = 0x8a6238, WD3 = 0xa67c48, WD4 = 0xbf965c; // wood
+    static final int IN0 = 0x23408a, IN1 = 0x3563c8, IN2 = 0x5a8cf0, IN3 = 0xa5c4ff;               // input blue
+    static final int OUT0 = 0x7c1a12, OUT1 = 0xb92a1c, OUT2 = 0xea4a34, OUT3 = 0xff9a7c;           // output and redstone red
+    static final int ARITH = 0xf0a23c, LOGIC = 0x4cc6de, BITWISE = 0x6ad26a, MEMORY = 0xb68af0, TIMER = 0xeede58, RANDOM = 0xee6aa6;
+    static final int CYAN0 = 0x1c6478, CYAN1 = 0x2f9db8, CYAN2 = 0x58d0e6, CYAN3 = 0xb4f2fb;
+
+    // ---- colour maths --------------------------------------------------------------------------------------------
+    static int ch(int c, int s) { return c >> s & 255; }
+    static int rgb(double r, double g, double b) {
+        return clamp(r) << 16 | clamp(g) << 8 | clamp(b);
+    }
+    static int clamp(double v) { return (int) Math.max(0, Math.min(255, Math.round(v))); }
+    static int mix(int a, int b, double t) {
+        return rgb(ch(a, 16) + (ch(b, 16) - ch(a, 16)) * t, ch(a, 8) + (ch(b, 8) - ch(a, 8)) * t, ch(a, 0) + (ch(b, 0) - ch(a, 0)) * t);
+    }
+    static int mul(int c, double f) { return rgb(ch(c, 16) * f, ch(c, 8) * f, ch(c, 0) * f); }
+
+    /** A repeatable 0..1 value per pixel and seed. */
+    static double hash(int x, int y, int seed) {
+        int h = x * 374761393 + y * 668265263 + seed * 1274126177;
+        h = (h ^ h >>> 13) * 1274126177;
+        return ((h ^ h >>> 16) & 0xffff) / 65535.0;
+    }
+
+    /** Smooth blotches: {@link #hash} on a grid of {@code cell} pixels, blended between the grid points. */
+    static double blotch(int x, int y, int seed, int cell) {
+        int gx = Math.floorDiv(x, cell), gy = Math.floorDiv(y, cell);
+        double fx = (double) Math.floorMod(x, cell) / cell, fy = (double) Math.floorMod(y, cell) / cell;
+        double a = hash(gx, gy, seed), b = hash(gx + 1, gy, seed), c = hash(gx, gy + 1, seed), d = hash(gx + 1, gy + 1, seed);
+        return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+    }
+
+    // ---- canvas --------------------------------------------------------------------------------------------------
+    static final class Tex {
+        final int w, h;
+        final int[] px; // ARGB; 0 is transparent
+
+        Tex(int w, int h) { this.w = w; this.h = h; px = new int[w * h]; }
+        Tex() { this(16, 16); }
+
+        boolean in(int x, int y) { return x >= 0 && y >= 0 && x < w && y < h; }
+        void set(int x, int y, int c) { if (in(x, y)) px[y * w + x] = 0xff000000 | c; }
+        void clear(int x, int y) { if (in(x, y)) px[y * w + x] = 0; }
+        int get(int x, int y) { return in(x, y) ? px[y * w + x] & 0xffffff : 0; }
+        boolean has(int x, int y) { return in(x, y) && px[y * w + x] >>> 24 != 0; }
+        void rect(int x0, int y0, int w, int h, int c) {
+            for (int y = y0; y < y0 + h; y++) for (int x = x0; x < x0 + w; x++) set(x, y, c);
+        }
+        void hline(int x0, int x1, int y, int c) { for (int x = x0; x <= x1; x++) set(x, y, c); }
+        void vline(int x, int y0, int y1, int c) { for (int y = y0; y <= y1; y++) set(x, y, c); }
+        /** Darkens or lightens what is already there. */
+        void shade(int x, int y, double f) { if (has(x, y)) set(x, y, mul(get(x, y), f)); }
+        void shadeRect(int x0, int y0, int w, int h, double f) {
+            for (int y = y0; y < y0 + h; y++) for (int x = x0; x < x0 + w; x++) shade(x, y, f);
+        }
+        void blit(Tex o, int dx, int dy) {
+            for (int y = 0; y < o.h; y++) for (int x = 0; x < o.w; x++) if (o.has(x, y)) set(dx + x, dy + y, o.get(x, y));
+        }
+        Tex copy() { Tex t = new Tex(w, h); System.arraycopy(px, 0, t.px, 0, px.length); return t; }
+        /** A quarter turn clockwise. */
+        Tex turned() {
+            Tex t = new Tex(h, w);
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) t.px[x * t.w + (h - 1 - y)] = px[y * w + x];
+            return t;
+        }
+        BufferedImage image() {
+            BufferedImage im = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+            im.setRGB(0, 0, w, h, px, 0, w);
+            return im;
+        }
+    }
+
+    static final Map<String, Tex> ALL = new LinkedHashMap<>();
+    static void put(String path, Tex t) { ALL.put(path, t); }
+
+    // ---- materials -----------------------------------------------------------------------------------------------
+    /** Smooth stone without a frame: soft blotches of three close greys and a few darker specks. */
+    static void stone(Tex t, int x0, int y0, int w, int h, int seed) {
+        for (int y = y0; y < y0 + h; y++) for (int x = x0; x < x0 + w; x++) {
+            double n = 0.7 * blotch(x, y, seed, 4) + 0.3 * hash(x, y, seed + 1);
+            int c = n < 0.36 ? ST2 : n < 0.68 ? ST3 : ST4;
+            if (hash(x, y, seed + 2) < 0.02) c = ST1;
+            t.set(x, y, c);
+        }
+    }
+
+    /** A stone slab face: a dark edge all round, lit from the top left. */
+    static Tex plate(int seed) {
+        Tex t = new Tex();
+        stone(t, 0, 0, 16, 16, seed);
+        frame(t, 0, 0, 16, 16);
+        return t;
+    }
+
+    /** The edge of a raised stone surface: dark outline, a light lip on the top and left, a shaded one on the bottom and right. */
+    static void frame(Tex t, int x0, int y0, int w, int h) {
+        int x1 = x0 + w - 1, y1 = y0 + h - 1;
+        for (int x = x0; x <= x1; x++) { t.set(x, y0, ST1); t.set(x, y1, ST0); }
+        for (int y = y0; y <= y1; y++) { t.set(x0, y, ST1); t.set(x1, y, ST0); }
+        t.set(x0, y0, ST2);
+        t.set(x1, y1, mul(ST0, 0.9));
+        for (int x = x0 + 1; x < x1; x++) { t.set(x, y0 + 1, ST5); t.shade(x, y1 - 1, 0.9); }
+        for (int y = y0 + 1; y < y1; y++) { t.set(x0 + 1, y, ST5); t.shade(x1 - 1, y, 0.9); }
+        t.set(x1 - 1, y0 + 1, ST4);
+        t.set(x0 + 1, y1 - 1, ST4);
+    }
+
+    /** A block face of the casing: a framed stone slab with a rivet in each corner. */
+    static Tex casing(int seed) {
+        Tex t = plate(seed);
+        for (int[] p : new int[][] {{3, 3}, {12, 3}, {3, 12}, {12, 12}}) {
+            t.set(p[0], p[1], ST0);
+            t.set(p[0] - 1, p[1] - 1, ST5);
+        }
+        return t;
+    }
+
+    /** A slate tile: lit top and left edges, shaded bottom and right ones. */
+    static void slate(Tex t, int x0, int y0, int w, int h) {
+        t.rect(x0, y0, w, h, SL2);
+        t.hline(x0, x0 + w - 1, y0, SL3);
+        t.vline(x0, y0, y0 + h - 1, SL3);
+        t.hline(x0, x0 + w - 1, y0 + h - 1, SL1);
+        t.vline(x0 + w - 1, y0, y0 + h - 1, SL1);
+        t.set(x0, y0, SL4);
+        t.set(x0 + w - 1, y0, SL2);
+        t.set(x0, y0 + h - 1, SL2);
+        t.set(x0 + w - 1, y0 + h - 1, SL0);
+    }
+
+    /** The shadow a raised part throws on what lies under and right of it. */
+    static void shadow(Tex t, int x0, int y0, int w, int h) {
+        for (int x = x0 + 1; x <= x0 + w; x++) t.shade(x, y0 + h, 0.8);
+        for (int y = y0 + 1; y < y0 + h; y++) t.shade(x0 + w, y, 0.8);
+    }
+
+    // ---- glyphs --------------------------------------------------------------------------------------------------
+    static final Map<String, String[]> G = new HashMap<>();
+    static {
+        G.put("A", new String[]{".#.", "#.#", "###", "#.#", "#.#"});
+        G.put("B", new String[]{"##.", "#.#", "##.", "#.#", "##."});
+        G.put("D", new String[]{"##.", "#.#", "#.#", "#.#", "##."});
+        G.put("L", new String[]{"#..", "#..", "#..", "#..", "###"});
+        G.put("N", new String[]{"#.#", "###", "###", "#.#", "#.#"});
+        G.put("O", new String[]{"###", "#.#", "#.#", "#.#", "###"});
+        G.put("P", new String[]{"##.", "#.#", "##.", "#..", "#.."});
+        G.put("R", new String[]{"##.", "#.#", "##.", "#.#", "#.#"});
+        G.put("S", new String[]{".##", "#..", ".#.", "..#", "##."});
+        G.put("T", new String[]{"###", ".#.", ".#.", ".#.", ".#."});
+        G.put("?", new String[]{"##.", "..#", ".#.", "...", ".#."});
+        G.put("+", new String[]{"..#..", "..#..", "#####", "..#..", "..#.."});
+        G.put("-", new String[]{"#####"});
+        G.put("x", new String[]{"#...#", ".#.#.", "..#..", ".#.#.", "#...#"});
+        G.put("/", new String[]{"..#..", ".....", "#####", ".....", "..#.."});
+        G.put("%", new String[]{"##..#", "##.#.", "..#..", ".#.##", "#..##"});
+        G.put("&", new String[]{".##..", "#..#.", ".##..", "#.#.#", "#..#.", ".##.#"});
+        G.put("|", new String[]{"#", "#", "#", "#", "#", "#"});
+        G.put("^", new String[]{"..#..", ".#.#.", "#...#"});
+        G.put("!", new String[]{"#", "#", "#", ".", "#"});
+        G.put("=", new String[]{"#####", ".....", "#####"});
+        G.put("!=", new String[]{"...#.", "#####", "..#..", "#####", ".#..."});
+        G.put("<", new String[]{"...#", "..#.", ".#..", "#...", ".#..", "..#.", "...#"});
+        G.put(">", new String[]{"#...", ".#..", "..#.", "...#", "..#.", ".#..", "#..."});
+        G.put("->", new String[]{"..#..", "...#.", "#####", "...#.", "..#.."});
+        G.put("~", new String[]{".#...", "#.#.#", "...#."});
+        G.put("clock", new String[]{".####.", "#..#.#", "#..#.#", "#..###", "#....#", ".####."});
+        G.put("tri", new String[]{"#..", "##.", "###", "##.", "#.."});
+        G.put("<=", new String[]{"..#", ".#.", "#..", ".#.", "..#", "###"});
+        G.put(">=", new String[]{"#..", ".#.", "..#", ".#.", "#..", "###"});
+        G.put("<3", new String[]{"..#", ".#.", "#..", ".#.", "..#"});
+        G.put(">3", new String[]{"#..", ".#.", "..#", ".#.", "#.."});
+        G.put("spiral", new String[]{"#######", "......#", "#####.#", "#...#.#", "#.###.#", "#.....#", "#######"});
+        G.put("eye", new String[]{"..###..", ".#...#.", "#..#..#", ".#...#.", "..###.."});
+        G.put("crown", new String[]{"#..#..#", "##.#.##", "#######", "#.....#", "#######"});
+        G.put("key", new String[]{".##.....", "#..#####", "#..#.#.#", ".##....."});
+        G.put("flame", new String[]{"..#..", ".##..", ".###.", "#####", "#####", "#####", ".###."});
+        G.put("wave", new String[]{".#.....#.", "#.#...#.#", "...#.#...", "....#...."});
+    }
+
+    /** Draws glyphs side by side with a 1 px gap, centred in the box; lit at the top, a shade darker at the bottom. */
+    static void glyphs(Tex t, int bx, int by, int bw, int bh, int color, String... keys) {
+        int w = keys.length - 1, h = 0;
+        for (String k : keys) { String[] g = G.get(k); w += g[0].length(); h = Math.max(h, g.length); }
+        int x = bx + (bw - w + 1) / 2, y0 = by + (bh - h) / 2;
+        for (String k : keys) {
+            String[] g = G.get(k);
+            int y = y0 + (h - g.length) / 2;
+            for (int r = 0; r < g.length; r++) for (int c = 0; c < g[r].length(); c++) {
+                if (g[r].charAt(c) != '#') continue;
+                double v = h <= 1 ? 0.5 : (double) (y + r - y0) / (h - 1);
+                t.set(x + c, y + r, v < 0.34 ? mix(color, 0xffffff, 0.22) : v > 0.67 ? mul(color, 0.86) : color);
+            }
+            x += g[0].length() + 1;
+        }
+    }
+
+    // name -> {family colour, glyph keys}
+    static final Object[][] GATES = {
+        {"add", ARITH, "+"}, {"subtract", ARITH, "-"}, {"multiply", ARITH, "x"}, {"divide", ARITH, "/"}, {"modulo", ARITH, "%"},
+        {"and", LOGIC, "&", "&"}, {"or", LOGIC, "|", "|"}, {"xor", LOGIC, "^", "^"}, {"not", LOGIC, "!"},
+        {"nor", LOGIC, "!", "|", "|"}, {"nand", LOGIC, "!", "&"}, {"equal", LOGIC, "="}, {"implies", LOGIC, "->"},
+        {"greater", LOGIC, ">3"}, {"greater_equal", LOGIC, ">="}, {"less", LOGIC, "<3"}, {"less_equal", LOGIC, "<="},
+        {"not_equal", LOGIC, "!="},
+        {"bit_and", BITWISE, "&"}, {"bit_or", BITWISE, "|"}, {"bit_xor", BITWISE, "^"}, {"bit_not", BITWISE, "~"},
+        {"shift_left", BITWISE, "<3", "<3"}, {"shift_right", BITWISE, ">3", ">3"},
+        {"sr_latch", MEMORY, "S", "R"}, {"d_flip_flop", MEMORY, "D"}, {"t_flip_flop", MEMORY, "T"},
+        {"timer", TIMER, "clock"}, {"random", RANDOM, "?"},
+    };
+    // gates whose one input is at the back; RANDOM has none; the rest take A and B at the back corners
+    static final List<String> ONE_INPUT = List.of("not", "bit_not", "t_flip_flop");
+
+    // ---- gate plates ---------------------------------------------------------------------------------------------
+    // post centres on a plate facing north, as in PostSpot
+    static final int[] FRONT = {8, 2}, BACK = {8, 14}, LEFT = {2, 14}, RIGHT = {14, 14}, CENTRE = {8, 8};
+
+    /** Where a post stands: its 2x2 foot, the shadow beside it and a copper lead toward the plate's middle. */
+    static void post(Tex t, int[] at, boolean out) {
+        int x = at[0] - 1, y = at[1] - 1;
+        t.rect(x, y, 2, 2, out ? OUT1 : IN1);
+        shadow(t, x, y, 2, 2);
+    }
+
+    /** The label tile of a gate: 14x8, raised one pixel by the model. */
+    static void chip(Tex t, int color, String... keys) {
+        slate(t, 1, 4, 14, 8);
+        if (keys.length > 0) glyphs(t, 2, 5, 12, 6, color, keys);
+        shadow(t, 1, 4, 14, 8);
+    }
+
+    static Tex gate(String name, int color, String... keys) {
+        Tex t = plate(name.hashCode());
+        chip(t, color, keys);
+        // copper leads from the posts to the chip
+        t.rect(7, 3, 2, 1, CU2);
+        post(t, FRONT, true);
+        if (name.equals("random")) return t;
+        if (ONE_INPUT.contains(name)) {
+            t.rect(7, 12, 2, 1, CU2);
+            post(t, BACK, false);
+        } else {
+            t.rect(1, 12, 2, 1, CU2);
+            t.rect(13, 12, 2, 1, CU2);
+            post(t, LEFT, false);
+            post(t, RIGHT, false);
+        }
+        return t;
+    }
+
+    /** The Empty Gate: a plate with an empty socket where a gate's chip goes. */
+    static Tex emptyGate() {
+        Tex t = plate(7);
+        t.rect(1, 4, 14, 8, ST1);
+        stone(t, 2, 5, 12, 6, 11);
+        t.shadeRect(2, 5, 12, 6, 0.88);
+        t.hline(2, 13, 5, mul(ST1, 0.92));
+        t.vline(2, 5, 10, mul(ST1, 0.92));
+        for (int[] p : new int[][] {{3, 6}, {12, 6}, {3, 9}, {12, 9}}) t.set(p[0], p[1], CU1);
+        return t;
+    }
+
+    // ---- devices and the parts every plate model shares ----------------------------------------------------------
+    /**
+     * The atlas of small parts of the plate models: post sides (input at 0,0 and output at 2,0, 2x4 each), the post top (4,0),
+     * the chip's lit and shaded edges (rows 6 and 7), the plate's side (rows 8-9) and the block encoder's sensor (rows 10-15).
+     */
+    static Tex plateParts() {
+        Tex t = new Tex();
+        int[][] bands = {{IN2, IN0}, {OUT2, OUT0}};
+        for (int i = 0; i < 2; i++) {
+            int x = i * 2;
+            t.set(x, 0, CU4); t.set(x + 1, 0, CU2);
+            t.set(x, 1, CU3); t.set(x + 1, 1, CU1);
+            t.set(x, 2, CE3); t.set(x + 1, 2, CE1);
+            t.set(x, 3, bands[i][0]); t.set(x + 1, 3, bands[i][1]);
+        }
+        t.set(4, 0, CU4); t.set(5, 0, CU3); t.set(4, 1, CU3); t.set(5, 1, CU1);
+        t.hline(0, 15, 6, SL3);
+        t.hline(0, 15, 7, SL1);
+        stone(t, 0, 8, 16, 2, 21);
+        t.hline(0, 15, 8, ST5);
+        t.hline(0, 15, 9, ST1);
+        t.set(0, 8, ST4); t.set(15, 8, ST3); t.set(0, 9, ST1); t.set(15, 9, ST0);
+        // sensor: its top (6x3 at 0,10), its lens face (6x3 at 6,10) and a plain side (3x3 at 12,10)
+        t.rect(0, 10, 6, 3, IR1);
+        t.hline(0, 5, 10, IR2);
+        t.set(0, 10, IR3);
+        t.rect(6, 10, 6, 3, IR0);
+        t.rect(7, 11, 4, 1, CYAN1);
+        t.set(8, 11, CYAN3); t.set(9, 11, CYAN2);
+        t.hline(6, 11, 10, IR2);
+        t.rect(12, 10, 3, 3, IR1);
+        t.hline(12, 14, 10, IR2);
+        t.hline(12, 14, 12, IR0);
+        return t;
+    }
+
+    /** A slate tile with its corners cut, for the round pads of the centre-post devices. */
+    static void pad(Tex t, int x0, int y0, int w, int h, Tex under) {
+        slate(t, x0, y0, w, h);
+        for (int[] c : new int[][] {{x0, y0}, {x0 + w - 1, y0}, {x0, y0 + h - 1}, {x0 + w - 1, y0 + h - 1}}) t.set(c[0], c[1], under.get(c[0], c[1]));
+        t.set(x0 + 1, y0 + 1, SL4);
+        shadow(t, x0, y0, w, h);
+    }
+
+    /** Signal Emitter: the post stands in an amber dial. */
+    static Tex emitter() {
+        Tex t = plate(31);
+        Tex under = t.copy();
+        pad(t, 3, 3, 10, 10, under);
+        // the dial: a ring of amber ticks round the post
+        for (int[] p : new int[][] {{7, 5}, {8, 5}, {10, 7}, {10, 8}, {7, 10}, {8, 10}, {5, 7}, {5, 8}}) t.set(p[0], p[1], ARITH);
+        for (int[] p : new int[][] {{6, 6}, {9, 6}, {6, 9}, {9, 9}}) t.set(p[0], p[1], mul(ARITH, 0.7));
+        post(t, CENTRE, true);
+        // leads to the four edges, as it emits on every channel
+        for (int i = 0; i < 2; i++) {
+            t.set(7 + i, 1, CU2); t.set(7 + i, 2, CU1);
+            t.set(7 + i, 13, CU2); t.set(7 + i, 14, CU1);
+            t.set(1, 7 + i, CU2); t.set(2, 7 + i, CU1);
+            t.set(13, 7 + i, CU2); t.set(14, 7 + i, CU1);
+        }
+        return t;
+    }
+
+    /** Reader: a dark screen for the table the renderer draws, the post on its far edge. */
+    static Tex reader() {
+        Tex t = plate(41);
+        t.rect(1, 1, 14, 14, SL0);
+        for (int y = 2; y < 14; y += 2) t.hline(2, 13, y, SL1);
+        t.hline(1, 14, 1, IN0);
+        t.hline(1, 14, 14, IN0);
+        t.vline(1, 1, 14, IN0);
+        t.vline(14, 1, 14, IN0);
+        for (int[] c : new int[][] {{1, 1}, {14, 1}, {1, 14}, {14, 14}}) t.set(c[0], c[1], SL2);
+        post(t, FRONT, false);
+        return t;
+    }
+
+    /** Signal Decoder: redstone runs from the pad round the post out to all four edges; {@code on} lights it. */
+    static Tex decoder(boolean on) {
+        Tex t = plate(51);
+        Tex under = t.copy();
+        int line = on ? OUT2 : OUT0, hot = on ? OUT3 : OUT1;
+        for (int i = 0; i < 2; i++) {
+            t.vline(7 + i, 1, 14, i == 0 ? hot : line);
+            t.hline(1, 14, 7 + i, i == 0 ? hot : line);
+        }
+        // a wider pad where the power leaves at each edge
+        t.rect(6, 1, 4, 1, line); t.rect(6, 14, 4, 1, line); t.rect(1, 6, 1, 4, line); t.rect(14, 6, 1, 4, line);
+        pad(t, 4, 4, 8, 8, under);
+        t.rect(6, 6, 4, 4, on ? OUT1 : OUT0);
+        post(t, CENTRE, false);
+        return t;
+    }
+
+    /** Redstone Encoder: four red arrows point in from the edges to the pad round the post. */
+    static Tex redstoneEncoder() {
+        Tex t = plate(61);
+        Tex under = t.copy();
+        Tex arrow = new Tex(6, 3);
+        arrow.hline(0, 5, 0, OUT2);
+        arrow.hline(1, 4, 1, OUT1);
+        arrow.hline(2, 3, 2, OUT0);
+        Tex a = arrow;
+        t.blit(a, 5, 1);
+        a = a.turned(); t.blit(a, 12, 5);
+        a = a.turned(); t.blit(a, 5, 12);
+        a = a.turned(); t.blit(a, 1, 5);
+        pad(t, 4, 4, 8, 8, under);
+        t.rect(6, 6, 4, 4, CU1);
+        t.hline(6, 9, 6, CU2);
+        post(t, CENTRE, true);
+        return t;
+    }
+
+    /** Block Encoder: the sensor sits on the front edge, a level gauge on the chip, the post at the back. */
+    static Tex blockEncoder() {
+        Tex t = plate(71);
+        t.rect(5, 0, 6, 3, IR0);
+        shadow(t, 5, 0, 6, 3);
+        slate(t, 3, 5, 10, 6);
+        shadow(t, 3, 5, 10, 6);
+        // the gauge: bars rising toward the right
+        int[] bars = {1, 2, 3, 4};
+        for (int i = 0; i < 4; i++) for (int k = 0; k < bars[i]; k++) t.set(5 + i * 2, 9 - k, k == bars[i] - 1 ? CYAN3 : CYAN1);
+        t.rect(7, 3, 2, 2, CU2);
+        t.rect(7, 11, 2, 2, CU2);
+        post(t, BACK, true);
+        return t;
+    }
+
+    // ---- the blocks that stay cubes -------------------------------------------------------------------------------
+    /** The Sensor Pedestal's top and bottom: the casing with a small blue display. Its sides are Create's andesite casing. */
+    static Tex pedestalTop() {
+        Tex t = casing(102);
+        slate(t, 4, 4, 8, 8);
+        shadow(t, 4, 4, 8, 8);
+        for (int y = 6; y <= 9; y += 3) { t.hline(6, 9, y, IN2); }
+        t.hline(6, 8, 7, IN1);
+        return t;
+    }
+
+    /** A circuit face: its sign on a slate tile. */
+    static Tex circuitSign(String key, int color) {
+        Tex t = casing(key.hashCode());
+        slate(t, 2, 2, 12, 12);
+        shadow(t, 2, 2, 12, 12);
+        glyphs(t, 2, 2, 12, 12, color, key);
+        return t;
+    }
+
+    // ---- connector, reel stand and reel ---------------------------------------------------------------------------
+    /** The connector's atlas; the layout is spelled out in art/Models.java connector(). */
+    static Tex connector() {
+        Tex t = new Tex();
+        // iron foot: top 6x6 at 0,0 and side 6x1 at 0,6
+        t.rect(0, 0, 6, 6, IR1);
+        t.hline(0, 5, 0, IR2); t.vline(0, 0, 5, IR2);
+        t.hline(0, 5, 5, IR0); t.vline(5, 0, 5, IR0);
+        t.set(0, 0, IR3); t.set(5, 5, mul(IR0, 0.8));
+        t.rect(1, 1, 4, 4, IR0); // in the shed's shadow
+        int[] foot = {IR3, IR2, IR2, IR1, IR1, IR0};
+        for (int x = 0; x < 6; x++) t.set(x, 6, foot[x]);
+        // ceramic sheds: lower side 4x2 at 6,0 and upper side 4x2 at 12,0; lit from the left, darker under the rim
+        int[][] shed = {{CE3, CE2, CE2, CE1}, {CE2, CE1, CE1, CE0}};
+        for (int y = 0; y < 2; y++) for (int x = 0; x < 4; x++) {
+            t.set(6 + x, y, shed[y][x]);
+            t.set(12 + x, y, shed[y][x]);
+        }
+        t.set(12, 0, 0xfbf6ea);
+        // waist 2x1 at 10,0 (ceramic in shadow) and copper neck 2x1 at 10,1
+        t.set(10, 0, CE1); t.set(11, 0, CE0);
+        t.set(10, 1, CU1); t.set(11, 1, CU0);
+        // shed top 4x4 at 6,2 and underside 4x4 at 10,2
+        t.rect(6, 2, 4, 4, CE2);
+        t.hline(6, 9, 2, CE3); t.vline(6, 2, 5, CE3);
+        t.hline(7, 9, 5, CE1); t.vline(9, 3, 5, CE1);
+        t.set(9, 5, CE0);
+        t.rect(10, 2, 4, 4, CE0);
+        t.rect(11, 3, 2, 2, mul(CE0, 0.8));
+        // copper cap: side 2x1 at 6,6 and top 2x2 at 8,6
+        t.set(6, 6, CU3); t.set(7, 6, CU1);
+        t.set(8, 6, CU4); t.set(9, 6, CU3); t.set(8, 7, CU3); t.set(9, 7, CU2);
+        return t;
+    }
+
+    /** Wood grain running down the texture: boards {@code board} pixels wide, a darker seam between them. */
+    static void wood(Tex t, int x0, int y0, int w, int h, int board, int seed) {
+        for (int y = y0; y < y0 + h; y++) for (int x = x0; x < x0 + w; x++) {
+            int bx = Math.floorMod(x - x0, board);
+            double n = blotch(x * 3, y, seed, 5);
+            int c = n < 0.3 ? WD2 : n < 0.75 ? WD3 : WD4;
+            if (bx == board - 1) c = WD1;
+            t.set(x, y, c);
+        }
+    }
+
+    /** The reel stand's atlas; the layout is spelled out in art/Models.java bigConnector(). */
+    static Tex bigConnector() {
+        Tex t = new Tex();
+        // iron base: top 12x6 at 0,0; long side 12x1 at 0,6; short side 6x1 at 0,7
+        t.rect(0, 0, 12, 6, IR1);
+        t.hline(0, 11, 0, IR2); t.vline(0, 0, 5, IR2);
+        t.hline(0, 11, 5, IR0); t.vline(11, 0, 5, IR0);
+        t.set(0, 0, IR3);
+        for (int[] r : new int[][] {{4, 1}, {7, 1}, {4, 4}, {7, 4}}) t.set(r[0], r[1], IR3);
+        t.rect(0, 1, 2, 4, IR0); t.rect(10, 1, 2, 4, IR0); // under the uprights
+        for (int x = 0; x < 12; x++) t.set(x, 6, x == 0 ? IR3 : x < 9 ? IR2 : IR1);
+        for (int x = 0; x < 6; x++) t.set(x, 7, x == 0 ? IR2 : x < 5 ? IR1 : IR0);
+        // wooden uprights: broad face 4x10 at 12,0 with the axle's iron bearing; narrow faces 2x10 lit at 8,6 and shaded at 10,6
+        wood(t, 12, 0, 4, 10, 4, 3);
+        t.vline(12, 0, 9, WD4);
+        t.rect(13, 2, 2, 2, IR2);
+        t.set(13, 2, IR3); t.set(14, 3, IR0);
+        t.hline(12, 15, 9, WD1);
+        for (int y = 6; y < 16; y++) {
+            t.set(8, y, WD4); t.set(9, y, WD3);
+            t.set(10, y, WD2); t.set(11, y, WD1);
+        }
+        t.set(8, 15, WD2); t.set(9, 15, WD1); t.set(10, 15, WD1); t.set(11, 15, WD0);
+        // upright top 2x4 at 12,10
+        t.rect(12, 10, 2, 4, WD3);
+        t.vline(12, 10, 13, WD4);
+        // axle 8x2 at 0,8
+        t.hline(0, 7, 8, IR3);
+        t.hline(0, 7, 9, IR1);
+        return t;
+    }
+
+    /**
+     * The reel's flange: a 14x14 disc of wood in rings round an iron hub, with four bolts that show it turning,
+     * and the edge strips in columns 14 and 15. The picture is the same after a quarter turn, as the renderer spins it.
+     */
+    static Tex reel() {
+        Tex t = new Tex();
+        for (int y = 0; y < 14; y++) for (int x = 0; x < 14; x++) {
+            double d = Math.hypot(x - 6.5, y - 6.5);
+            int c = d > 6.6 ? WD0 : d > 5.6 ? WD1 : d > 4.4 ? WD3 : d > 3.2 ? WD2 : WD3;
+            if (d < 2.4) c = x + y < 13 ? IR3 : IR2; // the hub
+            if (d < 1.1) c = IR0;
+            t.set(x, y, c);
+        }
+        for (int[] bolt : new int[][] {{3, 6}, {7, 3}, {10, 7}, {6, 10}}) t.set(bolt[0], bolt[1], IR1);
+        for (int y = 0; y < 16; y++) {
+            t.set(14, y, y % 3 == 2 ? WD0 : WD1);
+            t.set(15, y, y % 3 == 2 ? WD1 : WD2);
+        }
+        return t;
+    }
+
+    // ---- wires ---------------------------------------------------------------------------------------------------
+    // vanilla dye colours (DyeColor.getTextureDiffuseColor), by dye id
+    static final int[] DYE = {0xf9fffe, 0xf9801d, 0xc74ebd, 0x3ab3da, 0xfed83d, 0x80c71f, 0xf38baa, 0x474f52,
+        0x9d9d97, 0x169c9c, 0x8932b8, 0x3c44aa, 0x835432, 0x5e7c16, 0xb02e26, 0x1d1d21};
+
+    /** The colour a wire of a dye is drawn in; the same formula as WireCoilItem.muted. */
+    static int muted(int c) {
+        double grey = 0.299 * ch(c, 16) + 0.587 * ch(c, 8) + 0.114 * ch(c, 0);
+        return rgb(20 + (ch(c, 16) + (grey - ch(c, 16)) * 0.3) * 0.72, 20 + (ch(c, 8) + (grey - ch(c, 8)) * 0.3) * 0.72,
+                20 + (ch(c, 0) + (grey - ch(c, 0)) * 0.3) * 0.72);
+    }
+
+    static final int[] MULTI_STRANDS = {14, 4, 13, 11};          // red, yellow, green, blue
+    static final int[] BIG_STRANDS = {14, 1, 4, 5, 3, 10};       // red, orange, yellow, lime, light blue, purple
+
+    /**
+     * The colour of a twisted bundle at column {@code c}, row {@code r}: two-pixel strands that step one column every
+     * two rows, so they run along the wire and wind round it slowly, as twisted wires do.
+     */
+    static int strand(int[] strands, int c, int r) {
+        int wrap = strands.length * 2, k = Math.floorMod(c + Math.floorDiv(r, 2), wrap);
+        int color = muted(DYE[strands[k / 2]]);
+        // the heavy cable's strands are duller still, so its six colours read as one cable
+        if (strands == BIG_STRANDS) color = mix(color, 0x3c3c40, 0.3);
+        return k % 2 == 0 ? mix(color, 0xffffff, 0.1) : mul(color, 0.76);
+    }
+
+    /**
+     * A wire's texture: as wide as the four sides of its square tube and as high, repeating along the wire.
+     * The stripes step one column per row and meet across the left and right edges, so they wind round the tube.
+     */
+    static Tex wire(int[] strands) {
+        // a bundle's stripes take two rows a column, so its texture is twice as high as it is wide
+        int n = strands == null ? 4 : strands.length * 2, rows = strands == null ? n : 2 * n;
+        Tex t = new Tex(n, rows);
+        for (int r = 0; r < rows; r++) for (int c = 0; c < n; c++) {
+            if (strands != null) t.set(c, r, strand(strands, c, r));
+            else {
+                // one strand, tinted by the renderer: a faint twist of light and dark greys
+                int k = Math.floorMod(c + r, 4);
+                t.set(c, r, k == 0 ? 0xc4c4c4 : k == 2 ? 0xffffff : 0xe4e4e4);
+            }
+        }
+        return t;
+    }
+
+    /** The wound core of the reel: windings of the big wire three pixels wide, running down the texture. */
+    static Tex reelWire() {
+        Tex t = new Tex();
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
+            int c = strand(BIG_STRANDS, x % 3, y + x / 3 * 10);
+            t.set(x, y, mul(c, x % 3 == 2 ? 0.62 : 0.88)); // wound tight between the flanges, in their shade
+        }
+        return t;
+    }
+
+    // ---- punch card table ----------------------------------------------------------------------------------------
+    static Tex tableTop() {
+        Tex t = new Tex();
+        wood(t, 0, 0, 16, 16, 4, 9);
+        t.hline(0, 15, 0, WD4); t.vline(0, 0, 15, WD4);
+        t.hline(0, 15, 15, WD1); t.vline(15, 0, 15, WD1);
+        t.set(15, 15, WD0);
+        // the keypunch stands here: its shadow falls on the boards behind and right of it
+        t.shadeRect(2, 4, 13, 10, 0.86);
+        t.shadeRect(4, 1, 9, 3, 0.86);
+        return t;
+    }
+
+    static Tex tableSide() {
+        Tex t = new Tex();
+        // the desk top's edge 16x2 at 0,0
+        for (int x = 0; x < 16; x++) {
+            t.set(x, 0, x % 4 == 3 ? WD2 : WD4);
+            t.set(x, 1, x % 4 == 3 ? WD0 : WD1);
+        }
+        // legs 2x10: lit at 0,2 and shaded at 2,2
+        for (int y = 2; y < 12; y++) {
+            t.set(0, y, WD3); t.set(1, y, WD2);
+            t.set(2, y, WD2); t.set(3, y, WD1);
+        }
+        t.set(0, 2, WD1); t.set(1, 2, WD0); t.set(2, 2, WD0); t.set(3, 2, WD0); // under the top
+        t.set(0, 11, WD1); t.set(1, 11, WD0); t.set(2, 11, WD0); t.set(3, 11, WD0); // the feet
+        // shelf edge 12x1 at 4,2 and a leg's end 2x2 at 4,4
+        for (int x = 4; x < 16; x++) t.set(x, 2, x % 4 == 3 ? WD1 : WD3);
+        t.rect(4, 4, 2, 2, WD0);
+        return t;
+    }
+
+    /** The keypunch's bed, card, keys and the stack of cards on the shelf; layout in art/Models.java table(). */
+    static Tex tableMachine() {
+        Tex t = new Tex();
+        // steel bed 12x9 at 0,0 with two guide rails, and its side 12x1 at 0,9
+        t.rect(0, 0, 12, 9, IR2);
+        t.hline(0, 11, 0, IR3); t.vline(0, 0, 8, IR3);
+        t.hline(0, 11, 8, IR1); t.vline(11, 0, 8, IR1);
+        t.hline(1, 10, 1, ST4); t.hline(1, 10, 7, ST4);
+        t.rect(0, 3, 12, 3, IR1); // under the bridge
+        for (int x = 0; x < 12; x++) t.set(x, 9, x == 0 ? IR3 : x < 10 ? IR1 : IR0);
+        // the card 8x5 at 0,10: cream, a cut corner, rows of holes
+        t.rect(0, 10, 8, 5, CE3);
+        t.hline(0, 7, 14, CE1); t.vline(7, 10, 14, CE1);
+        t.set(0, 10, IR1);
+        for (int[] hole : new int[][] {{2, 11}, {4, 11}, {5, 11}, {1, 12}, {3, 12}, {6, 12}, {2, 13}, {5, 13}}) t.set(hole[0], hole[1], SL2);
+        // keys 8x2 at 8,10 and their side 8x1 at 8,12
+        t.rect(8, 10, 8, 2, SL1);
+        for (int x = 8; x < 16; x += 2) { t.set(x, 10, CE2); t.set(x + 1, 11, CE1); }
+        t.hline(8, 15, 12, SL0);
+        // the stack of cards: top 4x6 at 12,0, short side 4x2 at 12,6, long side 6x2 at 8,13
+        t.rect(12, 0, 4, 6, CE3);
+        t.vline(15, 0, 5, CE1); t.hline(12, 15, 5, CE1);
+        t.set(13, 1, SL2); t.set(14, 3, SL2); t.set(13, 4, SL2);
+        for (int x = 12; x < 16; x++) { t.set(x, 6, CE2); t.set(x, 7, CE0); }
+        for (int x = 8; x < 14; x++) { t.set(x, 13, CE2); t.set(x, 14, CE0); }
+        return t;
+    }
+
+    /** The punch bridge: bar top 12x3 at 0,0, front 12x1 at 0,3, underside with pins 12x3 at 0,4, pillars at row 7. */
+    static Tex tablePunch() {
+        Tex t = new Tex();
+        t.rect(0, 0, 12, 3, IR2);
+        t.hline(0, 11, 0, IR3);
+        t.hline(0, 11, 2, IR1);
+        t.set(1, 1, IR0); t.set(10, 1, IR0);
+        t.rect(4, 1, 4, 1, CU2); // a brass maker's plate
+        t.set(4, 1, CU3);
+        for (int x = 0; x < 12; x++) t.set(x, 3, x == 0 ? IR3 : x < 10 ? IR1 : IR0);
+        t.rect(0, 4, 12, 3, IR0);
+        for (int x = 2; x < 10; x++) t.set(x, 5, ST5); // the punch pins
+        // pillar broad face 3x2 at 0,7, narrow face 2x2 at 3,7, bar end 3x1 at 5,7
+        t.rect(0, 7, 3, 2, IR1); t.vline(0, 7, 8, IR2); t.vline(2, 7, 8, IR0);
+        t.set(3, 7, IR2); t.set(4, 7, IR1); t.set(3, 8, IR2); t.set(4, 8, IR1);
+        t.hline(5, 7, 7, IR1);
+        t.set(5, 7, IR2);
+        return t;
+    }
+
+    // ---- items ---------------------------------------------------------------------------------------------------
+    /** The spool of a wire coil, seen from the side: two wooden flanges; the wire layer fills the gap between them. */
+    static Tex spool(int inset) {
+        Tex t = new Tex();
+        for (int y : new int[] {1, 12}) {
+            t.hline(3 - inset + 1, 12 + inset - 1, y, WD4);
+            t.hline(3 - inset, 12 + inset, y + 1, WD3);
+            t.hline(3 - inset + 1, 12 + inset - 1, y + 2, WD1);
+            t.set(3 - inset, y + 1, WD2);
+            t.set(12 + inset, y + 1, WD1);
+        }
+        // the core shows as a dark line above and below the windings
+        t.hline(5 - inset, 10 + inset, 4, WD0);
+        t.hline(5 - inset, 10 + inset, 11, WD0);
+        return t;
+    }
+
+    /**
+     * The wound wire of a coil item, between the flanges: rows 4-11, two rows a turn. Grey for the tinted coils
+     * ({@code strands} null); a bundle shows each turn as two of its strands twisted together. A loose end hangs on the right.
+     */
+    static Tex spoolWire(int[] strands, int inset) {
+        Tex t = new Tex();
+        int x0 = 4 - inset, x1 = 11 + inset;
+        for (int y = 4; y <= 11; y++) for (int x = x0; x <= x1; x++) {
+            double round = x <= x0 ? 0.74 : x == x0 + 1 ? 1.0 : x >= x1 ? 0.6 : x == x1 - 1 ? 0.74 : 0.88; // lit from the left
+            if ((y - 4) % 2 == 1) round *= 0.8; // the underside of each turn
+            t.set(x, y, mul(wound(strands, x, y), round));
+        }
+        for (int[] p : new int[][] {{x1 + 1, 10}, {x1 + 2, 11}, {x1 + 2, 12}, {x1 + 2, 13}}) t.set(p[0], p[1], mul(wound(strands, x1, p[1] - 1), 0.85));
+        return t;
+    }
+
+    static int wound(int[] strands, int x, int y) {
+        if (strands == null) return (x + y) % 3 == 0 ? 0xd8d8d8 : 0xf4f4f4;
+        int turn = (y - 4) / 2, twist = Math.floorMod(x + y, 4) / 2;
+        return mix(muted(DYE[strands[(turn + twist) % strands.length]]), 0xffffff, 0.1);
+    }
+
+    /** Layers stacked as the game draws an item, for the preview sheet only. */
+    static Tex stack(Tex... layers) {
+        Tex t = new Tex();
+        for (Tex l : layers) t.blit(l, 0, 0);
+        return t;
+    }
+
+    /** A grey layer as the game tints it. */
+    static Tex tinted(Tex grey, int color) {
+        Tex t = new Tex(grey.w, grey.h);
+        for (int y = 0; y < grey.h; y++) for (int x = 0; x < grey.w; x++) if (grey.has(x, y)) {
+            int g = grey.get(x, y);
+            t.set(x, y, rgb(ch(g, 16) * ch(color, 16) / 255.0, ch(g, 8) * ch(color, 8) / 255.0, ch(g, 0) * ch(color, 0) / 255.0));
+        }
+        return t;
+    }
+
+    /** A sprite from rows of characters; {@code key} pairs each character with its colour, '.' is clear. */
+    static Tex sprite(Map<Character, Integer> key, String... rows) {
+        Tex t = new Tex(rows[0].length(), rows.length);
+        for (int y = 0; y < rows.length; y++) for (int x = 0; x < rows[y].length(); x++) {
+            Integer c = key.get(rows[y].charAt(x));
+            if (c != null) t.set(x, y, c);
+        }
+        return t;
+    }
+
+    /** The Wire Cutter: steel jaws closed over a copper pivot, red grips. */
+    static Tex wireCutter() {
+        Map<Character, Integer> key = Map.of('o', IR0, 'S', ST5, 's', IR3, 'd', IR2, 'P', CU2, 'p', CU4, 'R', OUT2, 'r', OUT1, 'k', OUT0);
+        return sprite(key,
+                "................",
+                ".....oo..oo.....",
+                "....oSsooSso....",
+                "....oSsddsSo....",
+                ".....osSSso.....",
+                ".....odPpdo.....",
+                "....orkddkro....",
+                "...oRrkookRro...",
+                "...oRro..oRro...",
+                "..oRrko..okRro..",
+                "..oRro....oRro..",
+                "..oRro....oRro..",
+                "..oRro....oRro..",
+                "..orko....okro..",
+                "...oo......oo...",
+                "................");
+    }
+
+    /** The Portable Signal Reader: a slate handset with a lit screen, two keys and a copper probe on top. */
+    static Tex portableReader() {
+        Tex t = new Tex();
+        t.rect(7, 0, 2, 2, CU2); t.set(7, 0, CU4); t.set(8, 1, CU1);
+        t.rect(6, 2, 4, 1, CE2); t.set(9, 2, CE0);
+        t.rect(4, 3, 8, 12, SL2);
+        t.vline(4, 3, 14, SL4); t.hline(4, 11, 3, SL4);
+        t.vline(11, 3, 14, SL0); t.hline(4, 11, 14, SL0);
+        t.set(4, 3, SL3); t.set(11, 14, SL0);
+        t.clear(4, 14); t.clear(11, 14); t.clear(4, 3); t.clear(11, 3);
+        // the screen with a row of digits
+        t.rect(5, 5, 6, 5, 0x0f1a14);
+        t.hline(5, 10, 5, SL0);
+        for (int[] p : new int[][] {{6, 6}, {6, 7}, {6, 8}, {8, 6}, {9, 6}, {9, 7}, {8, 8}, {9, 8}, {8, 7}}) t.set(p[0], p[1], 0x5fe08a);
+        t.set(6, 6, 0xb6f7c8);
+        // keys
+        t.rect(5, 11, 2, 2, OUT1); t.set(5, 11, OUT2);
+        t.rect(9, 11, 2, 2, IN1); t.set(9, 11, IN2);
+        return t;
+    }
+
+    // ---- sheets --------------------------------------------------------------------------------------------------
+    static void sheet(String file, int cols, List<String> names) throws Exception {
+        int scale = 8, cell = 16 * scale + 8, rows = (names.size() + cols - 1) / cols;
+        BufferedImage sheet = new BufferedImage(cols * cell, rows * cell, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < sheet.getHeight(); y++) for (int x = 0; x < sheet.getWidth(); x++) sheet.setRGB(x, y, 0xff59636f);
+        int n = 0;
+        for (String name : names) {
+            Tex t = ALL.get(name);
+            int ox = n % cols * cell + 4, oy = n / cols * cell + 4;
+            for (int y = 0; y < Math.min(16, t.h) * scale; y++) for (int x = 0; x < Math.min(16, t.w) * scale; x++) {
+                int c = t.has(x / scale, y / scale) ? t.get(x / scale, y / scale) : ((x / 4 + y / 4) & 1) == 0 ? 0x6c7682 : 0x626c78;
+                sheet.setRGB(ox + x, oy + y, 0xff000000 | c);
+            }
+            n++;
+        }
+        ImageIO.write(sheet, "png", new File(file));
+    }
+
+    public static void main(String[] a) throws Exception {
+        for (Object[] g : GATES) {
+            String name = (String) g[0];
+            String[] keys = Arrays.stream(g, 2, g.length).map(Object::toString).toArray(String[]::new);
+            put("block/signal_" + name, gate(name, (Integer) g[1], keys));
+        }
+        put("block/signal_gate", emptyGate());
+        put("block/plate_bottom", casing(3));
+        put("block/plate_parts", plateParts());
+        put("block/signal_emitter", emitter());
+        put("block/reader", reader());
+        put("block/signal_decoder", decoder(false));
+        put("block/signal_decoder_on", decoder(true));
+        put("block/redstone_encoder", redstoneEncoder());
+        put("block/block_encoder", blockEncoder());
+        put("block/sensor_pedestal_top", pedestalTop());
+        Object[][] signs = {{"spiral", LOGIC}, {"eye", TIMER}, {"crown", ARITH}, {"key", BITWISE}, {"flame", OUT2}, {"wave", MEMORY}};
+        for (Object[] g : signs) put("block/circuit_sign_" + g[0], circuitSign((String) g[0], (Integer) g[1]));
+
+        put("block/connector", connector());
+        put("block/big_wire_connector", bigConnector());
+        put("block/big_wire_reel", reel());
+        put("block/big_wire_reel_wire", reelWire());
+        put("entity/wire", wire(null));
+        put("entity/multi_wire", wire(MULTI_STRANDS));
+        put("entity/big_wire", wire(BIG_STRANDS));
+        put("block/punch_card_table_top", tableTop());
+        put("block/punch_card_table_side", tableSide());
+        put("block/punch_card_table_machine", tableMachine());
+        put("block/punch_card_table_punch", tablePunch());
+        put("item/wire_coil", spool(0));
+        put("item/wire_coil_wire", spoolWire(null, 0));
+        put("item/multi_wire_coil_wire", spoolWire(MULTI_STRANDS, 0));
+        put("item/big_wire_coil", spool(1));
+        put("item/big_wire_coil_wire", spoolWire(BIG_STRANDS, 1));
+        put("item/portable_signal_reader", portableReader());
+        put("item/wire_cutter", wireCutter());
+
+        for (int dye : new int[] {14, 0, 15, 11}) put("preview/coil_" + dye, stack(spool(0), tinted(spoolWire(null, 0), muted(DYE[dye]))));
+        put("preview/coil_multi", stack(spool(0), spoolWire(MULTI_STRANDS, 0)));
+        put("preview/coil_big", stack(spool(1), spoolWire(BIG_STRANDS, 1)));
+
+        new File("build").mkdirs();
+        for (var e : ALL.entrySet()) {
+            if (e.getKey().startsWith("preview/")) continue;
+            File f = new File(ROOT + e.getKey() + ".png");
+            f.getParentFile().mkdirs();
+            ImageIO.write(e.getValue().image(), "png", f);
+        }
+        List<String> names = new ArrayList<>(ALL.keySet());
+        sheet("build/textures-gates.png", 10, names.stream().filter(n -> n.contains("signal_") && !n.contains("emitter") && !n.contains("decoder")).toList());
+        sheet("build/textures-devices.png", 8, names.stream().filter(n -> n.startsWith("block/") && (!n.contains("signal_") || n.contains("emitter") || n.contains("decoder"))).toList());
+        sheet("build/textures-items.png", 8, names.stream().filter(n -> !n.startsWith("block/")).toList());
+        System.out.println(ALL.size() + " textures");
+    }
+}

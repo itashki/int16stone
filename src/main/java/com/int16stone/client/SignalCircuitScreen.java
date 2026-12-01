@@ -177,11 +177,10 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         return k == PAL ? Int16stone.SIGNAL_EMITTER_ITEM.get() : Int16stone.GATE_ITEMS.get(k).get();
     }
 
-    /** Draws a kind as its block's top texture (flat, not the 3D item). */
+    /** Draws a kind as its plate's top texture (seen from above, not the 3D item). */
     private static void icon(GuiGraphics g, Item item, int x, int y) {
         String id = BuiltInRegistries.ITEM.getKey(item).getPath();
-        g.blit(ResourceLocation.fromNamespaceAndPath("int16stone", "textures/block/" + (item == Int16stone.SIGNAL_EMITTER_ITEM.get() ? id + "_top" : id) + ".png"),
-                x, y, 0, 0, 16, 16, 16, 16);
+        g.blit(ResourceLocation.fromNamespaceAndPath("int16stone", "textures/block/" + id + ".png"), x, y, 0, 0, 16, 16, 16, 16);
     }
 
     private static Item itemOf(Circuit.Node n) {

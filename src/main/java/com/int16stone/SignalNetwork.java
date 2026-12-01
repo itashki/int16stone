@@ -3,8 +3,10 @@ package com.int16stone;
 import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -51,6 +53,72 @@ public final class SignalNetwork {
             out[k] = max;
         }
         return out;
+    }
+
+    /**
+     * Memoised {@link #signals}: wires and sources are read once per node, and per channel each connected component is searched once.
+     * Assumes wires are symmetric, so every node of a component shares its result.
+     */
+    public static final class Cache<T> {
+        private record Comp<T>(int best, T bestNode, int other) {}
+
+        private final Function<T, ? extends Collection<Wire<T>>> wires;
+        private final Source<T> source;
+        private final Map<T, Collection<Wire<T>>> wireMemo = new HashMap<>();
+        private final Map<T, int[]> sourceMemo = new HashMap<>();
+        private final List<Map<T, Comp<T>>> comps = new ArrayList<>();
+
+        public Cache(Function<T, ? extends Collection<Wire<T>>> wires, Source<T> source) {
+            this.wires = wires;
+            this.source = source;
+            for (int k = 0; k < CHANNELS; k++) comps.add(new HashMap<>());
+        }
+
+        private int sourceAt(T node, int k) {
+            return sourceMemo.computeIfAbsent(node, n -> {
+                int[] v = new int[CHANNELS];
+                for (int i = 0; i < CHANNELS; i++) v[i] = source.at(n, i);
+                return v;
+            })[k];
+        }
+
+        private Comp<T> comp(T start, int k) {
+            Comp<T> known = comps.get(k).get(start);
+            if (known != null) return known;
+            Set<T> seen = new HashSet<>();
+            ArrayDeque<T> queue = new ArrayDeque<>();
+            seen.add(start);
+            queue.add(start);
+            int best = NONE, other = NONE;
+            T bestNode = null;
+            while (!queue.isEmpty()) {
+                T node = queue.poll();
+                int v = sourceAt(node, k);
+                if (bestNode == null || v > best) {
+                    other = Math.max(other, best);
+                    best = v;
+                    bestNode = node;
+                } else {
+                    other = Math.max(other, v);
+                }
+                for (Wire<T> w : wireMemo.computeIfAbsent(node, n -> new ArrayList<>(wires.apply(n)))) {
+                    if ((w.channel() == k || w.channel() >= MULTI) && seen.add(w.to())) queue.add(w.to());
+                }
+            }
+            Comp<T> c = new Comp<>(best, bestNode, other);
+            for (T n : seen) comps.get(k).put(n, c);
+            return c;
+        }
+
+        /** Like {@link #signals}; with {@code excludeStart} the start node counts as no source. */
+        public int[] signals(T start, boolean excludeStart) {
+            int[] out = new int[CHANNELS];
+            for (int k = 0; k < CHANNELS; k++) {
+                Comp<T> c = comp(start, k);
+                out[k] = excludeStart && start.equals(c.bestNode()) ? c.other() : c.best();
+            }
+            return out;
+        }
     }
 
     /** The largest entry, or NONE if every entry is NONE. */

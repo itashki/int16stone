@@ -30,6 +30,7 @@ public class SignalEmitterBlockEntity extends BlockEntity implements MenuProvide
         @Override
         public void set(int index, int value) {
             signal = value;
+            if (level != null) ConnectorBlockEntity.invalidate(level);
             setChanged();
             // clients read the signal too (the portable reader's table), so they need every change
             if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -70,6 +71,7 @@ public class SignalEmitterBlockEntity extends BlockEntity implements MenuProvide
         super.loadAdditional(tag, registries);
         // NBT can come from an old world or /data, so keep it in range.
         signal = Mth.clamp(tag.getInt("signal"), SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
+        if (level != null) ConnectorBlockEntity.invalidate(level);
     }
 
     @Override

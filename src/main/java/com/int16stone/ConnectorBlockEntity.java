@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.Collections;
+import java.util.WeakHashMap;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -94,10 +96,12 @@ public class ConnectorBlockEntity extends BlockEntity {
     }
 
     public void link(UUID other, int channel) {
+        invalidate();
         if (!Integer.valueOf(channel).equals(links.put(other, channel))) changed();
     }
 
     public void unlink(UUID other) {
+        invalidate();
         farOffset.remove(other);
         reels.remove(other);
         if (links.remove(other) != null) changed();
@@ -117,6 +121,7 @@ public class ConnectorBlockEntity extends BlockEntity {
 
     /** Cuts the wire to {@code other} at both ends and drops its coil here. */
     public void cut(UUID other) {
+        invalidate();
         Integer channel = links.remove(other);
         farOffset.remove(other);
         reels.remove(other);
@@ -229,6 +234,7 @@ public class ConnectorBlockEntity extends BlockEntity {
     @Override
     public void onLoad() {
         super.onLoad();
+        invalidate();
         level.getData(Int16stone.LOADED_CONNECTORS).put(uuid, this);
     }
 
@@ -236,6 +242,7 @@ public class ConnectorBlockEntity extends BlockEntity {
     @Override
     public void setRemoved() {
         super.setRemoved();
+        invalidate();
         if (level != null) level.getData(Int16stone.LOADED_CONNECTORS).remove(uuid, this);
     }
 
@@ -308,6 +315,7 @@ public class ConnectorBlockEntity extends BlockEntity {
 
     /** Every receiver reachable from {@code start} over any wire recomputes now and notifies its block on a change. */
     public static void propagate(Level level, BlockPos start) {
+        invalidate(level);
         Set<BlockPos> seen = new HashSet<>(List.of(start));
         ArrayDeque<BlockPos> queue = new ArrayDeque<>(List.of(start));
         while (!queue.isEmpty()) {
@@ -319,9 +327,35 @@ public class ConnectorBlockEntity extends BlockEntity {
 
     /** Per channel, the biggest source reachable from this connector over wires. */
     public int[] networkSignals() {
-        // shortcut: every receiver searches its whole network every tick; share one search per network if big builds lag
-        return SignalNetwork.signals(worldPosition, p -> wires(level, p),
-                (p, k) -> p.equals(worldPosition) ? SignalNetwork.NONE : source(level, p, k)); // never read back what this face emits
+        return cache(level).signals(worldPosition, true); // never read back what this face emits
+    }
+
+    /** Per channel, the biggest source on the network including this face's own: what a reader shows for a picked end. */
+    public int[] wireSignals() {
+        return cache(level).signals(worldPosition, false);
+    }
+
+    // One cache per level, valid for one game tick; the searches still touch every connector once per tick, which keeps its chunk ticketed.
+    private record Memo(long time, SignalNetwork.Cache<BlockPos> cache) {}
+
+    private static final Map<Level, Memo> MEMOS = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private static SignalNetwork.Cache<BlockPos> cache(Level level) {
+        Memo m = MEMOS.get(level);
+        if (m == null || m.time() != level.getGameTime()) {
+            m = new Memo(level.getGameTime(), new SignalNetwork.Cache<>(p -> wires(level, p), (p, k) -> source(level, p, k)));
+            MEMOS.put(level, m);
+        }
+        return m.cache();
+    }
+
+    /** Drops the level's memo: a source or a link changed. */
+    public static void invalidate(Level level) {
+        MEMOS.remove(level);
+    }
+
+    private void invalidate() {
+        if (level != null) invalidate(level);
     }
 
     /** Cuts every wire on this connector: one coil per wire, in that wire's colour. */
@@ -477,6 +511,7 @@ public class ConnectorBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        invalidate();
         links.clear();
         farOffset.clear();
         pending.clear();

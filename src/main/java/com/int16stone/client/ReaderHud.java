@@ -33,7 +33,7 @@ public final class ReaderHud {
         target = null;
         if (mc.player == null || mc.level == null || mc.screen != null || !holding(mc.player)) return;
         target = ConnectorBlockEntity.pick(mc.player);
-        if (target != null) reading = target.end().networkSignals();
+        if (target != null) reading = target.end().wireSignals();
     }
 
     /** A thick ribbon in the wire's colour over the aimed wire, in world space as the pick measures it. */

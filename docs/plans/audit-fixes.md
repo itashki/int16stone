@@ -35,7 +35,7 @@ Do:
 - `ReaderHud` reads `wireSignals()`: it showed "none" whenever the picked end sat on the network's only source.
 - Write `scripts/inworld-perf.sh` on the pattern of `scripts/inworld-signal.sh` (world `int16stone-perf`, player at 8 -60 8). It places 256 connectors facing up at y=-59 in a 16x16 snake over x and z 16 to 31, neighbours one block apart: connector 0 on a Signal Emitter with `{signal:5}`, the rest on Readers, each placed complete by `setblock` NBT (`uuid:[I;1,0,0,i]` and MULTI links to both neighbours), so no freeze is needed. It asserts that the last connector's `signals[0]` is 5, runs `perf 5s` and fails unless the `server be int16stone:connector <n>ms/t` value is under 10 (it is 194 before this step), then merges `{signal:9}` into the emitter and asserts the last connector reads 9 within 10 ticks. It ends with the usual clean-log check.
 Done when: `nix develop -c ./gradlew test --tests com.int16stone.SignalNetworkTest` and `nix develop -c ./gradlew test` and `sh scripts/inworld-perf.sh`
-Status: todo
+Status: done
 
 ## Step 3: A connector index that survives copies
 Files: src/main/java/com/int16stone/ConnectorIndex.java, src/test/java/com/int16stone/ConnectorIndexTest.java, src/main/java/com/int16stone/Int16stone.java, src/main/java/com/int16stone/ConnectorBlockEntity.java, scripts/inworld-copy.sh

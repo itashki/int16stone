@@ -1,0 +1,44 @@
+#!/bin/sh
+# In-world cost check for the network search: 256 connectors in one snake network must tick in under 10 ms/t. Starts the client itself; exits non-zero on any failed check.
+B=run/blockpilot/blockpilot
+cd "$(dirname "$0")/.." || exit 1
+mkdir -p build
+touch build/smoke-start
+rm -rf run/config/jei/world/local/int16stone-perf # stale JEI history of a deleted world names removed items
+nix develop -c timeout 540 ./gradlew runClient > build/runclient-perf.out 2>&1 &
+G=$!
+$B --wait-ready 300 "delete world int16stone-perf" > /dev/null 2>&1
+
+# Connector i faces up at y=-59 on a 16x16 snake over x and z 16..31, linked (MULTI) to both neighbours. Connector 0 sits on an emitter, the rest on readers.
+SETUP=$(
+printf '%s\n' 'create world int16stone-perf flat' 'server tp @p 8 -60 8' 'wait 40t' 'server scoreboard objectives add n dummy'
+i=0
+while [ $i -lt 256 ]; do
+  r=$((i / 16)); c=$((i % 16)); [ $((r % 2)) -eq 1 ] && c=$((15 - c))
+  x=$((16 + c)); z=$((16 + r))
+  if [ $i -eq 0 ]; then printf '%s\n' "server setblock $x -60 $z int16stone:signal_emitter" "server data merge block $x -60 $z {signal:5}"
+  else printf '%s\n' "server setblock $x -60 $z int16stone:reader"; fi
+  links=""
+  [ $i -gt 0 ] && links="{uuid:[I\;1,0,0,$((i - 1))],channel:16}"
+  [ $i -lt 255 ] && links="${links:+$links,}{uuid:[I\;1,0,0,$((i + 1))],channel:16}"
+  printf '%s\n' "server setblock $x -59 $z int16stone:connector[facing=up]{uuid:[I\;1,0,0,$i],links:[$links]}"
+  i=$((i + 1))
+done
+printf '%s\n' 'wait 20t' 'server execute store result score a n run data get block 16 -59 31 signals[0]' 'server execute if score a n matches 5'
+)
+$B --timeout 300 "$(printf '%s' "$SETUP" | tr '\n' ';')" > build/inworld-perf.out 2>&1
+R=$?
+if [ $R -eq 0 ]; then
+  $B --timeout 60 "perf 5s perf" > build/perf.out 2>&1
+  cat build/perf.out
+  MS=$(sed -n 's/.*int16stone:connector \([0-9.]*\)ms\/t.*/\1/p' build/perf.out | head -1)
+  awk -v m="$MS" 'BEGIN { exit !(m != "" && m < 10) }' || { echo "connector cost '$MS' ms/t is not under 10"; R=1; }
+fi
+if [ $R -eq 0 ]; then
+  $B --timeout 60 "server data merge block 16 -60 16 {signal:9};wait 10t;server execute store result score b n run data get block 16 -59 31 signals[0];server execute if score b n matches 9" >> build/inworld-perf.out 2>&1
+  R=$?
+fi
+$B --timeout 60 quit > /dev/null 2>&1
+wait $G
+cat build/inworld-perf.out
+test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.int16stone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }

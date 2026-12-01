@@ -83,6 +83,37 @@ public final class Circuit {
         for (int s = 0; s < SIGNS; s++) out[s] = old.out[s].clone();
     }
 
+    /** Per node (same order as {@code nodes}) its id and runtime fields, plus the flattened terminal outputs. */
+    public record Runtime(int[] ids, int[] output, long[] last, int[] q, boolean[] prev, int[] out) {}
+
+    public Runtime runtime() {
+        int n = nodes.size();
+        Runtime r = new Runtime(new int[n], new int[n], new long[n], new int[n], new boolean[n], Arrays.stream(out).flatMapToInt(Arrays::stream).toArray());
+        for (int i = 0; i < n; i++) {
+            Node o = nodes.get(i);
+            r.ids[i] = o.id;
+            r.output[i] = o.output;
+            r.last[i] = o.last;
+            r.q[i] = o.st.q;
+            r.prev[i] = o.st.prev;
+        }
+        return r;
+    }
+
+    /** Applies only runtime state: touches no node, wire, sign or id, and skips ids this circuit lacks. */
+    public void applyRuntime(Runtime r) {
+        int n = Math.min(Math.min(r.ids.length, r.output.length), Math.min(Math.min(r.last.length, r.q.length), r.prev.length));
+        for (int i = 0; i < n; i++)
+            for (Node o : nodes)
+                if (o.id == r.ids[i]) {
+                    o.output = r.output[i] == NONE ? NONE : int16(r.output[i]);
+                    o.last = r.last[i];
+                    o.st.q = int16(r.q[i]);
+                    o.st.prev = r.prev[i];
+                }
+        for (int i = 0; i < r.out.length && i < SIGNS * CH; i++) out[i / CH][i % CH] = r.out[i] == NONE ? NONE : int16(r.out[i]);
+    }
+
     /**
      * Settles the circuit for this game time. {@code inputs[sign][channel]} is what each input terminal reads.
      * Returns true if a DIVIDE or MODULO has a real 0 on its divisor (the block must explode).

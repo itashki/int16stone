@@ -293,6 +293,36 @@ class CircuitTest {
     }
 
     @Test
+    void applyRuntimeCopiesOnlyRuntime() {
+        Circuit a = new Circuit();
+        int e = a.addNode(null, 1, 2), t = a.addNode(GateOp.TIMER, 3, 4);
+        a.nodes.get(e).value = 5;
+        a.connect(e, -1, 0, 0);
+        a.connect(e, t, 0, -1);
+        Circuit b = new Circuit();
+        b.nextId = a.nextId;
+        for (Circuit.Node n : a.nodes) { Circuit.Node m = Circuit.Node.of(n.kind()); m.id = n.id; m.value = n.value; m.x = n.x; m.y = n.y; b.nodes.add(m); }
+        b.wires = new java.util.ArrayList<>(a.wires);
+        int[][] in = new int[6][SignalNetwork.CHANNELS];
+        for (int[] r : in) Arrays.fill(r, NONE);
+        for (long time = 0; time < 5; time++) b.tick(in, time, GateOp.Overflow.WRAP);
+        Circuit.Runtime r = b.runtime();
+        int[] ids = Arrays.copyOf(r.ids(), r.ids().length + 1);
+        ids[ids.length - 1] = 99; // unknown id, ignored
+        a.applyRuntime(new Circuit.Runtime(ids, Arrays.copyOf(r.output(), r.ids().length + 1), Arrays.copyOf(r.last(), r.ids().length + 1), Arrays.copyOf(r.q(), r.ids().length + 1), Arrays.copyOf(r.prev(), r.ids().length + 1), r.out()));
+        assertArrayEquals(b.outputs(), a.outputs());
+        for (int i = 0; i < 2; i++) {
+            assertEquals(b.nodes.get(i).output, a.nodes.get(i).output);
+            assertEquals(b.nodes.get(i).last, a.nodes.get(i).last);
+            assertEquals(b.nodes.get(i).st.q, a.nodes.get(i).st.q);
+            assertEquals(b.nodes.get(i).st.prev, a.nodes.get(i).st.prev);
+        }
+        assertEquals(2, a.nodes.size());
+        assertEquals(2, a.wires.size());
+        assertEquals(5, a.nodes.get(e).value);
+    }
+
+    @Test
     void keepRuntimeNeedsSameKind() {
         Circuit old = new Circuit(), c = new Circuit();
         old.addNode(GateOp.DIVIDE, 0, 0);

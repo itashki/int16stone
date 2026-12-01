@@ -62,6 +62,15 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         if (level != null && !level.isClientSide) graceEnd = level.getGameTime() + 20; // far hops of the networks may not be loaded yet
     }
 
+    /** True until a full tag went out: the design or the signs changed (a load, {@link #applyDesign}, a face remap). */
+    private boolean designChanged = true;
+
+    /** {@link #sync} after a change to the design or the signs, so the next packet carries all of it. */
+    public void syncDesign() {
+        designChanged = true;
+        sync();
+    }
+
     public void sync() {
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -99,7 +108,26 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
 
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
+        if (designChanged) {
+            designChanged = false;
+            return ClientboundBlockEntityDataPacket.create(this);
+        }
+        return ClientboundBlockEntityDataPacket.create(this, (be, r) -> runtimeTag());
+    }
+
+    private CompoundTag runtimeTag() {
+        Circuit.Runtime r = circuit.runtime();
+        CompoundTag tag = new CompoundTag();
+        tag.putBoolean("runtimeOnly", true);
+        tag.putIntArray("ids", r.ids());
+        tag.putIntArray("output", r.output());
+        tag.putLongArray("last", r.last());
+        tag.putIntArray("q", r.q());
+        byte[] prev = new byte[r.prev().length];
+        for (int i = 0; i < prev.length; i++) prev[i] = (byte) (r.prev()[i] ? 1 : 0);
+        tag.putByteArray("prev", prev);
+        tag.putIntArray("out", r.out());
+        return tag;
     }
 
     @Override
@@ -147,6 +175,14 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        if (tag.getBoolean("runtimeOnly")) {
+            byte[] p = tag.getByteArray("prev");
+            boolean[] prev = new boolean[p.length];
+            for (int i = 0; i < p.length; i++) prev[i] = p[i] != 0;
+            circuit.applyRuntime(new Circuit.Runtime(tag.getIntArray("ids"), tag.getIntArray("output"), tag.getLongArray("last"), tag.getIntArray("q"), prev, tag.getIntArray("out")));
+            return;
+        }
+        designChanged = true;
         circuit = read(tag);
     }
 
@@ -207,7 +243,7 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         c.reset(); // the payload's runtime fields are not trusted
         c.keepRuntime(circuit);
         circuit = c;
-        sync();
+        syncDesign();
         // a reset or a sign move changes what faces emit without an output diff, so every face tells its network
         for (Direction d : Direction.values()) ConnectorBlockEntity.propagate(level, worldPosition.relative(d));
         evaluate();

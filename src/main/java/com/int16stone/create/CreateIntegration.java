@@ -55,7 +55,7 @@ public final class CreateIntegration {
         if (!(be instanceof SignalCircuitBlockEntity c)) return;
         Direction[] dirs = Direction.values();
         c.circuit().remapFaces(f -> t.rotateFacing(t.mirrorFacing(dirs[f])).ordinal());
-        c.sync();
+        c.syncDesign();
     }
 
     /** Open wires are offsets from their connector, so a rotated or mirrored print or contraption turns them with it. */

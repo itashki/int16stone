@@ -85,7 +85,7 @@ Do:
 - `SignalCircuitBlockEntity.getUpdatePacket()` sends the full tag when the design or the signs changed since the last packet (`applyDesign`, a load, the Create face remap) and otherwise a small tag holding a marker and the runtime state. `getUpdateTag()` stays the full tag. `loadAdditional` on a marked tag applies only the runtime state to the circuit it has.
 - A full sync is about 40 KB for a full design; the small one must not carry kinds, positions, settings or wires.
 Done when: `nix develop -c ./gradlew test --tests com.int16stone.CircuitTest` and `nix develop -c ./gradlew test` and `sh scripts/inworld-circuit.sh`
-Status: todo
+Status: done
 
 ## Step 7: The circuit editor reads its design from the server
 Files: src/main/java/com/int16stone/CircuitDesignPayload.java, src/main/java/com/int16stone/Int16stone.java, src/main/java/com/int16stone/SignalCircuitMenu.java, src/main/java/com/int16stone/SignalCircuitBlockEntity.java, src/main/java/com/int16stone/CircuitEditPayload.java, src/main/java/com/int16stone/client/SignalCircuitScreen.java, scripts/inworld-circuit.sh

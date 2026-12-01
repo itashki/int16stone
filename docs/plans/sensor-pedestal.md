@@ -28,7 +28,7 @@ Do: In `SensorScale` (no Simulated or Minecraft imports, unit-tested alone like 
 Tests: for `full`, 0, +-fullScale gives +-MAX_SIGNAL, half scale, beyond scale clamps, fullScale 0 and negative give 0; for `gimbal`, all four sides with distinct x and z angles (so a swapped axis or sign fails) and the bottom.
 `SensorPedestalBlock` is a plain full-cube `Block` subclass with no logic and no foreign imports.
 Done when: `nix develop -c ./gradlew test --tests 'com.aerostone.aeronautics.SensorScaleTest'`
-Status: todo
+Status: done
 
 ## Step 3: Sensor Pedestal block
 Files: src/main/java/com/aerostone/aeronautics/AeronauticsIntegration.java, src/main/java/com/aerostone/Aerostone.java, src/main/resources/assets/aerostone/blockstates/sensor_pedestal.json, src/main/resources/assets/aerostone/models/block/sensor_pedestal.json, src/main/resources/assets/aerostone/models/item/sensor_pedestal.json, src/main/resources/data/aerostone/loot_table/blocks/sensor_pedestal.json, src/main/resources/data/aerostone/recipe/sensor_pedestal.json, src/main/resources/assets/aerostone/lang/en_us.json

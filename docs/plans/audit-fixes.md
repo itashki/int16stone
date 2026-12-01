@@ -64,7 +64,7 @@ Do:
   - Found far end: two Big Wire Connectors 390 blocks apart with a BIG link, both chunks force-loaded, the near one with the higher UUID. Cut the near one with a Wire Cutter: exactly one `int16stone:big_wire_coil` item entity, at the near end, and the far end's links are empty.
   - Absent far end: the same pair again. Remove the far forceload, `leave`, `join world`, cut the near one: no item entity. Force-load the near chunk, `tp` beside the far one and wait 60 ticks: its links are empty and exactly one big coil item entity exists.
 Done when: `nix develop -c ./gradlew test` and `sh scripts/inworld-wires.sh`
-Status: todo
+Status: done
 
 ## Step 5: Stop needless syncs
 Files: src/main/java/com/int16stone/client/SignalGateScreen.java, src/main/java/com/int16stone/ConnectorBlockEntity.java, scripts/inworld-perf.sh

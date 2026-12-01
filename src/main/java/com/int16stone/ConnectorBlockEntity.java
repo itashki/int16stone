@@ -128,9 +128,16 @@ public class ConnectorBlockEntity extends BlockEntity {
         if (channel == null) return;
         changed();
         ConnectorBlockEntity o = find(level, other);
-        if (o != null) o.unlink(uuid);
+        if (o != null) {
+            o.unlink(uuid);
+            o.level.getChunkAt(o.worldPosition).setUnsaved(true); // setChanged skips a chunk that is not fully loaded
+        }
         // An unloaded far end keeps a dead link, so only the lower UUID drops: exactly one coil in either break order.
         if (o == null && uuid.compareTo(other) > 0) return;
+        dropCoil(channel);
+    }
+
+    private void dropCoil(int channel) {
         Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
                 WireCoilItem.coil(channel));
     }
@@ -298,7 +305,10 @@ public class ConnectorBlockEntity extends BlockEntity {
             if (o == null) continue; // far end not loaded: nothing to measure
             if (!o.links().containsKey(uuid)) {
                 // the far end already dropped this wire, e.g. it broke while this end was being moved
+                // the far end could not drop the coil if it cut while this end was absent: the lower UUID does
+                Integer channel = links.get(other);
                 unlink(other);
+                if (uuid.compareTo(other) < 0) dropCoil(channel);
                 continue;
             }
             // old saves and printed wires have no reel owner: the lower UUID takes it
@@ -470,8 +480,19 @@ public class ConnectorBlockEntity extends BlockEntity {
             if (!open.getValue().equals(far.pending.get(back))) continue;
             pending.remove(offset);
             far.pending.remove(back);
-            link(far.uuid, open.getValue());
-            far.link(uuid, open.getValue());
+            int channel = open.getValue();
+            double d2 = SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(worldPosition),
+                    Vec3.atCenterOf(far.worldPosition));
+            int snap = snapLength(channel);
+            // a hand-made wire could not exist: not yet linked, a big wire needs big ends, and within the snap length
+            if (links.containsKey(far.uuid) || far.links.containsKey(uuid)
+                    || channel == SignalNetwork.BIG && !(big() && far.big()) || d2 > snap * snap) {
+                far.changed();
+                changed();
+                continue;
+            }
+            link(far.uuid, channel);
+            far.link(uuid, channel);
             far.changed();
             changed();
         }
@@ -495,6 +516,9 @@ public class ConnectorBlockEntity extends BlockEntity {
         farOffset.forEach((id, off) -> {
             Integer channel = links.get(id);
             if (channel != null && off.compareTo(BlockPos.ZERO) > 0) out.add(WireCoilItem.coil(channel));
+        });
+        pending.forEach((off, channel) -> {
+            if (off.compareTo(BlockPos.ZERO) > 0) out.add(WireCoilItem.coil(channel));
         });
         return out;
     }

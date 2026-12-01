@@ -25,3 +25,12 @@ run
 forge_README.txt
 forge*changelog.txt
 runclient.log
+
+# editor config
+.vscode
+
+# local planning docs
+docs/plans/
+
+# work in progress scripts
+scripts/showcase-world.py

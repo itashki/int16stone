@@ -68,7 +68,7 @@ Do: Write the script in the style of `scripts/inworld-circuit.sh` (it starts the
 - A dyed card (given with `dyed_color`) still saves and loads.
 Fix any bug the script finds in step 2's code.
 Done when: `sh scripts/inworld-punchcard.sh`
-Status: todo
+Status: done
 
 ## Step 5: Punch Card Table block, menu and upload payload
 Files: src/main/java/com/aerostone/PunchCardTableBlock.java, src/main/java/com/aerostone/PunchCardTableMenu.java, src/main/java/com/aerostone/PunchCardUploadPayload.java, src/main/java/com/aerostone/Aerostone.java, src/main/resources/assets/aerostone/lang/en_us.json

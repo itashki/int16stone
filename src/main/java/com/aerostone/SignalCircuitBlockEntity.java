@@ -29,9 +29,12 @@ import net.minecraft.world.level.block.state.BlockState;
 public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvider {
     private static final int NONE = SignalNetwork.NONE, CH = SignalNetwork.CHANNELS;
     private Circuit circuit = new Circuit();
+    /** Sign-indexed inputs of the last {@link #evaluate}; not saved. */
+    private int[][] lastInputs = new int[Direction.values().length][CH];
 
     public SignalCircuitBlockEntity(BlockPos pos, BlockState state) {
         super(Aerostone.SIGNAL_CIRCUIT_BE.get(), pos, state);
+        for (int[] r : lastInputs) Arrays.fill(r, NONE);
     }
 
     /** The sign ordinal on {@code face}. */
@@ -42,6 +45,15 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
     /** What {@code face} emits on {@code channel}. */
     public int outputOn(Direction face, int channel) {
         return circuit.out[sign(face)][channel];
+    }
+
+    /** The live runtime state, for the menu to read; do not modify. */
+    public Circuit circuit() {
+        return circuit;
+    }
+
+    public int[][] liveInputs() {
+        return lastInputs;
     }
 
     private void sync() {
@@ -61,6 +73,7 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
             }
             in[sign(d)] = s;
         }
+        lastInputs = in;
         int[][] before = circuit.outputs();
         if (circuit.tick(in, level.getGameTime(), AerostoneConfig.OVERFLOW.get())) {
             level.removeBlock(worldPosition, false);
@@ -175,7 +188,7 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
 
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
-        return new SignalCircuitMenu(id, ContainerLevelAccess.create(level, worldPosition), worldPosition);
+        return new SignalCircuitMenu(id, ContainerLevelAccess.create(level, worldPosition), worldPosition, player);
     }
 
     /** The design as the client sees it, for the editor's local copy. */

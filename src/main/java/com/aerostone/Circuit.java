@@ -97,13 +97,7 @@ public final class Circuit {
                 int out;
                 if (n.emitter) out = n.value;
                 else {
-                    int[] in = new int[n.op.inputs()];
-                    Arrays.fill(in, NONE);
-                    for (Wire w : wires) if (w.to == i) in[w.port] = value(w, inputs);
-                    if (n.op == GateOp.TIMER) { // its inputs only override the settings
-                        if (in[0] == NONE) in[0] = n.length;
-                        if (in[1] == NONE) in[1] = n.period;
-                    }
+                    int[] in = nodeInputs(i, inputs);
                     if (n.op.explodes(in)) return true;
                     out = n.op.eval(in, n.st, time, mode);
                 }
@@ -116,13 +110,26 @@ public final class Circuit {
         for (int[] o : out) Arrays.fill(o, NONE);
         for (Wire w : wires) {
             if (w.to >= 0) continue;
-            int v = value(w, inputs), s = -w.to - 1;
+            int v = wireValue(w, inputs), s = -w.to - 1;
             for (int c = 0; c < CH; c++) if (w.channel < 0 || w.channel == c) out[s][c] = Math.max(out[s][c], v);
         }
         return false;
     }
 
-    private int value(Wire w, int[][] inputs) {
+    /** The port values node {@code i} reads (gates only); a timer's NONE ports are replaced by its settings. */
+    public int[] nodeInputs(int i, int[][] inputs) {
+        Node n = nodes.get(i);
+        int[] in = new int[n.op.inputs()];
+        Arrays.fill(in, NONE);
+        for (Wire w : wires) if (w.to == i) in[w.port] = wireValue(w, inputs);
+        if (n.op == GateOp.TIMER) { // its inputs only override the settings
+            if (in[0] == NONE) in[0] = n.length;
+            if (in[1] == NONE) in[1] = n.period;
+        }
+        return in;
+    }
+
+    public int wireValue(Wire w, int[][] inputs) {
         if (w.from >= 0) return nodes.get(w.from).output;
         int[] in = inputs[-w.from - 1];
         return w.channel < 0 ? SignalNetwork.max(in) : in[w.channel];

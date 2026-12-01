@@ -89,13 +89,17 @@ public enum GateOp {
                 yield st.q;
             }
             case TIMER -> {
-                int length = a, period = b;
-                if (period <= 0 || length <= 0) yield 0;
-                if (length >= period) yield 1;
-                period = Math.max(period, 4);
-                length = Math.max(2, Math.min(length, period - 2));
-                yield time % period < length ? 1 : 0;
+                int[] w = timerWindow(a, b);
+                yield time % w[1] < w[0] ? 1 : 0;
             }
         };
+    }
+
+    /** The timer's effective {@code {on ticks, period}}: always off is {0, 1}, always on {1, 1}, else clamped to a period of 4+ and an on part of 2..period-2. */
+    public static int[] timerWindow(int length, int period) {
+        if (period <= 0 || length <= 0) return new int[] {0, 1};
+        if (length >= period) return new int[] {1, 1};
+        period = Math.max(period, 4);
+        return new int[] {Math.max(2, Math.min(length, period - 2)), period};
     }
 }

@@ -289,4 +289,19 @@ class CircuitTest {
         assertEquals(-Circuit.LIMIT, c.nodes.get(e).y);
         c.moveNode(5, 0, 0);
     }
+
+    @Test
+    void nodeInputsTimerOverrideAndUnwiredPort() {
+        Circuit c = new Circuit();
+        int a = c.addNode(null, 0, 0), tm = c.addNode(GateOp.TIMER, 0, 0);
+        c.nodes.get(a).value = 7;
+        c.nodes.get(a).output = 7;
+        c.nodes.get(tm).length = 3;
+        c.nodes.get(tm).period = 9;
+        assertArrayEquals(new int[] {3, 9}, c.nodeInputs(tm, noInputs()));
+        c.connect(a, tm, 1, -1);
+        assertArrayEquals(new int[] {3, 7}, c.nodeInputs(tm, noInputs()));
+        int add = c.addNode(GateOp.ADD, 0, 0);
+        assertArrayEquals(new int[] {NONE, NONE}, c.nodeInputs(add, noInputs()));
+    }
 }

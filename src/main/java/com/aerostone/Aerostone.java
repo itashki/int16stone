@@ -141,7 +141,7 @@ public final class Aerostone {
                     ContainerLevelAccess.NULL, ((SignalGateBlock) inv.player.level().getBlockState(buf.readBlockPos()).getBlock()).op)));
 
     public static final DeferredHolder<MenuType<?>, MenuType<SignalCircuitMenu>> SIGNAL_CIRCUIT_MENU = MENUS.register("signal_circuit",
-            () -> IMenuTypeExtension.create((id, inv, buf) -> new SignalCircuitMenu(id, ContainerLevelAccess.NULL, buf.readBlockPos())));
+            () -> IMenuTypeExtension.create((id, inv, buf) -> new SignalCircuitMenu(id, ContainerLevelAccess.NULL, buf.readBlockPos(), inv.player)));
 
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
@@ -161,6 +161,7 @@ public final class Aerostone {
         ATTACHMENTS.register(bus);
         MENUS.register(bus);
         bus.addListener(CircuitEditPayload::register);
+        bus.addListener(CircuitLivePayload::register);
         // the signal gearbox needs Create; without it the block, item and entity type do not exist
         if (ModList.get().isLoaded("create")) com.aerostone.create.CreateIntegration.register(bus);
         // the sensor pedestal needs Simulated (Create Aeronautics)

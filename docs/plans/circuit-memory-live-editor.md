@@ -45,7 +45,7 @@ Do:
 - Expose the received arrays to the screen, for example as public fields on the menu, null until the first payload.
 - Tests: `nodeInputs` with a wired timer override and an unwired port; `timerWindow` for the clamps and both edge cases.
 Done when: `nix develop -c ./gradlew test --tests com.aerostone.CircuitTest --tests com.aerostone.GateOpTest` and `test -f src/main/java/com/aerostone/CircuitLivePayload.java` and `grep -q playToClient src/main/java/com/aerostone/CircuitLivePayload.java`
-Status: todo
+Status: done
 
 ## Step 4: Editor shows live values and timer bars, nodes move by drag
 Files: src/main/java/com/aerostone/client/SignalCircuitScreen.java, src/main/resources/assets/aerostone/lang/en_us.json

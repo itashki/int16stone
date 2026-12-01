@@ -139,4 +139,13 @@ class GateOpTest {
         // period 3 raised to 4, length 2
         assertEquals(0, t(2, 2, 3));
     }
+
+    @Test void timerWindow() {
+        assertArrayEquals(new int[] {0, 1}, GateOp.timerWindow(0, 20));
+        assertArrayEquals(new int[] {0, 1}, GateOp.timerWindow(5, 0));
+        assertArrayEquals(new int[] {1, 1}, GateOp.timerWindow(20, 20));
+        assertArrayEquals(new int[] {2, 20}, GateOp.timerWindow(1, 20));
+        assertArrayEquals(new int[] {18, 20}, GateOp.timerWindow(19, 20));
+        assertArrayEquals(new int[] {2, 4}, GateOp.timerWindow(2, 3));
+    }
 }

@@ -17,17 +17,17 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 neoForge {
     version = '21.1.268'
     runs {
-        configureEach { systemProperty 'neoforge.enabledGameTestNamespaces', 'aerostone' }
+        configureEach { systemProperty 'neoforge.enabledGameTestNamespaces', 'int16stone' }
         client { client() }
         server { server(); programArgument '--nogui' }
         gameTestServer { type = 'gameTestServer' }
         data {
             data()
             gameDirectory = project.file('run-data')
-            programArguments.addAll '--mod', 'aerostone', '--all', '--output', file('src/generated/resources/').absolutePath, '--existing', file('src/main/resources/').absolutePath
+            programArguments.addAll '--mod', 'int16stone', '--all', '--output', file('src/generated/resources/').absolutePath, '--existing', file('src/main/resources/').absolutePath
         }
     }
-    mods { aerostone { sourceSet(sourceSets.main) } }
+    mods { int16stone { sourceSet(sourceSets.main) } }
 }
 
 repositories {

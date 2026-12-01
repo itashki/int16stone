@@ -74,9 +74,9 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     @Override
     protected void init() {
         super.init();
-        addRenderableWidget(Button.builder(Component.translatable("gui.aerostone.circuit.tab.sides"), b -> setTab(true))
+        addRenderableWidget(Button.builder(Component.translatable("gui.int16stone.circuit.tab.sides"), b -> setTab(true))
                 .bounds(leftPos + 8, topPos + 18, 60, 16).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.aerostone.circuit.tab.circuit"), b -> setTab(false))
+        addRenderableWidget(Button.builder(Component.translatable("gui.int16stone.circuit.tab.circuit"), b -> setTab(false))
                 .bounds(leftPos + 72, topPos + 18, 60, 16).build());
         for (int f = 0; f < 2; f++) {
             int field = f;
@@ -147,7 +147,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     // ---- Circuit tab ----
 
     private static Component chanName(int ch) {
-        return ch < 0 ? Component.translatable("gui.aerostone.gate.all")
+        return ch < 0 ? Component.translatable("gui.int16stone.gate.all")
                 : Component.translatable("color.minecraft." + DyeColor.byId(ch).getName()).withColor(DyeColor.byId(ch).getTextColor());
     }
 
@@ -159,7 +159,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     /** Draws a kind as its block's top texture (flat, not the 3D item). */
     private static void icon(GuiGraphics g, Item item, int x, int y) {
         String id = BuiltInRegistries.ITEM.getKey(item).getPath();
-        g.blit(ResourceLocation.fromNamespaceAndPath("aerostone", "textures/block/" + (item == Aerostone.SIGNAL_EMITTER_ITEM.get() ? id + "_top" : id) + ".png"),
+        g.blit(ResourceLocation.fromNamespaceAndPath("int16stone", "textures/block/" + (item == Aerostone.SIGNAL_EMITTER_ITEM.get() ? id + "_top" : id) + ".png"),
                 x, y, 0, 0, 16, 16, 16, 16);
     }
 
@@ -278,7 +278,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         syncLive();
         List<Pin> pins = pins();
         for (int s = 0; s < 6; s++) {
-            ResourceLocation tex = ResourceLocation.fromNamespaceAndPath("aerostone", "textures/block/circuit_sign_" + Circuit.CircuitSign.values()[s].name().toLowerCase() + ".png");
+            ResourceLocation tex = ResourceLocation.fromNamespaceAndPath("int16stone", "textures/block/circuit_sign_" + Circuit.CircuitSign.values()[s].name().toLowerCase() + ".png");
             g.blit(tex, leftPos + 8, topPos + 40 + s * 20, 0, 0, 16, 16, 16, 16);
             g.blit(tex, leftPos + 296, topPos + 40 + s * 20, 0, 0, 16, 16, 16, 16);
         }
@@ -323,8 +323,8 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         for (Pin p : pins) if (p.id < 0 || inField(p.x, p.y)) g.fill(p.x - 2, p.y - 2, p.x + 3, p.y + 3, p.equals(hot) ? 0xFFFFFF55 : 0xFFFFFFFF);
         if (boxes[0].visible) {
             Circuit.Node n = design.nodes.get(sel);
-            g.drawString(font, Component.translatable(n.emitter ? "gui.aerostone.circuit.value" : "gui.aerostone.gate.port.length"), leftPos + 8, topPos + 206, 0xFFFFFF, false);
-            if (boxes[1].visible) g.drawString(font, Component.translatable("gui.aerostone.gate.port.period"), leftPos + 138, topPos + 206, 0xFFFFFF, false);
+            g.drawString(font, Component.translatable(n.emitter ? "gui.int16stone.circuit.value" : "gui.int16stone.gate.port.length"), leftPos + 8, topPos + 206, 0xFFFFFF, false);
+            if (boxes[1].visible) g.drawString(font, Component.translatable("gui.int16stone.gate.port.period"), leftPos + 138, topPos + 206, 0xFFFFFF, false);
         }
         List<Integer> pal = palette();
         for (int i = 0; i < pal.size(); i++) {
@@ -338,8 +338,8 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         if (swatchAt(mx, my) > -2) return chanName(swatchAt(mx, my));
         Pin p = pinAt(mx, my);
         if (p != null) {
-            Component name = p.id < 0 ? Component.translatable("gui.aerostone.circuit.sign." + Circuit.CircuitSign.values()[-p.id - 1].name().toLowerCase())
-                    : Component.translatable("gui.aerostone.gate.port." + (p.source ? "out" : design.nodes.get(p.id).op.port(p.port).toLowerCase()));
+            Component name = p.id < 0 ? Component.translatable("gui.int16stone.circuit.sign." + Circuit.CircuitSign.values()[-p.id - 1].name().toLowerCase())
+                    : Component.translatable("gui.int16stone.gate.port." + (p.source ? "out" : design.nodes.get(p.id).op.port(p.port).toLowerCase()));
             MutableComponent t = Component.empty().append(name);
             String sep = ": ";
             if (p.id < 0)
@@ -450,7 +450,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         if (hovered >= 0) {
             Direction d = Direction.values()[hovered];
             String sign = Circuit.CircuitSign.values()[design.signs[hovered]].name().toLowerCase();
-            g.drawString(font, Component.literal(d.getName() + ": ").append(Component.translatable("gui.aerostone.circuit.sign." + sign)),
+            g.drawString(font, Component.literal(d.getName() + ": ").append(Component.translatable("gui.int16stone.circuit.sign." + sign)),
                     leftPos + 8, topPos + 40, 0xFFFFFF);
         }
     }

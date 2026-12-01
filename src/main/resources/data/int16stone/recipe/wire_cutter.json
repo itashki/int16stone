@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "K": {
+      "item": "minecraft:stick"
+    }
+  },
+  "pattern": [
+    "I I",
+    " I ",
+    "K K"
+  ],
+  "result": {
+    "id": "int16stone:wire_cutter",
+    "count": 1
+  }
+}

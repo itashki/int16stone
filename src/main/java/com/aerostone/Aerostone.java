@@ -37,7 +37,8 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 
 @Mod(Aerostone.MODID)
 public final class Aerostone {
-    public static final String MODID = "aerostone";
+    public static final String MODID = "int16stone";
+    public static final String OLD_MODID = "aerostone";
 
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, MODID);
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, MODID);
@@ -172,13 +173,27 @@ public final class Aerostone {
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
     // items are added by BuildCreativeModeTabContentsEvent listeners, so CreateIntegration can add the gearbox
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("aerostone",
-            () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.aerostone"))
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("int16stone",
+            () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.int16stone"))
                     .icon(() -> new ItemStack(CONNECTOR_ITEM.get())).build());
+
+    /** Aliases every old-namespace id to its entry so old saves load. Call before register(bus). */
+    public static void aliasOldIds(DeferredRegister<?> register) {
+        for (var e : register.getEntries()) {
+            String path = e.getId().getPath();
+            register.addAlias(ResourceLocation.fromNamespaceAndPath(OLD_MODID, path), ResourceLocation.fromNamespaceAndPath(MODID, path));
+        }
+    }
 
     public Aerostone(IEventBus bus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, AerostoneConfig.SPEC);
         NeoForge.EVENT_BUS.addListener(ConnectorBlockEntity::useOnWire);
+        ITEMS.addAlias(ResourceLocation.fromNamespaceAndPath(OLD_MODID, "wire_coil"),
+                ResourceLocation.fromNamespaceAndPath(MODID, "black_wire_coil"));
+        aliasOldIds(BLOCKS);
+        aliasOldIds(ITEMS);
+        aliasOldIds(BLOCK_ENTITIES);
+        aliasOldIds(COMPONENTS);
         BLOCKS.register(bus);
         ITEMS.register(bus);
         TABS.register(bus);

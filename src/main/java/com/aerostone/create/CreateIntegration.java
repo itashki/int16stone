@@ -89,6 +89,9 @@ public final class CreateIntegration {
                 if (be instanceof ConnectorBlockEntity c) c.writeOpenWires(tag);
             });
         }));
+        Aerostone.aliasOldIds(BLOCKS);
+        Aerostone.aliasOldIds(ITEMS);
+        Aerostone.aliasOldIds(BLOCK_ENTITIES);
         BLOCKS.register(bus);
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);

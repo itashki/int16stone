@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "int16stone:block/redstone_encoder"
+    }
+  }
+}

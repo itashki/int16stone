@@ -43,12 +43,12 @@ public class PunchCardTableScreen extends AbstractContainerScreen<PunchCardTable
     @Override
     protected void init() {
         super.init();
-        name = new EditBox(font, leftPos + 8, topPos + 100, 100, 16, Component.translatable("gui.aerostone.punch_table.name"));
+        name = new EditBox(font, leftPos + 8, topPos + 100, 100, 16, Component.translatable("gui.int16stone.punch_table.name"));
         name.setMaxLength(48);
         addRenderableWidget(name);
-        importButton = addRenderableWidget(Button.builder(Component.translatable("gui.aerostone.punch_table.import"), b -> importFile())
+        importButton = addRenderableWidget(Button.builder(Component.translatable("gui.int16stone.punch_table.import"), b -> importFile())
                 .bounds(leftPos + 8, topPos + 122, 76, 20).build());
-        exportButton = addRenderableWidget(Button.builder(Component.translatable("gui.aerostone.punch_table.export"), b -> exportCard())
+        exportButton = addRenderableWidget(Button.builder(Component.translatable("gui.int16stone.punch_table.export"), b -> exportCard())
                 .bounds(leftPos + 92, topPos + 122, 76, 20).build());
         refresh();
     }
@@ -67,7 +67,7 @@ public class PunchCardTableScreen extends AbstractContainerScreen<PunchCardTable
     }
 
     private void fail(Exception e) {
-        status = Component.translatable("gui.aerostone.punch_table.error", String.valueOf(e.getMessage()));
+        status = Component.translatable("gui.int16stone.punch_table.error", String.valueOf(e.getMessage()));
         statusColor = 0xFF5555;
     }
 
@@ -84,7 +84,7 @@ public class PunchCardTableScreen extends AbstractContainerScreen<PunchCardTable
         try {
             CompoundTag tag = NbtIo.readCompressed(dir.resolve(files.get(selected)), NbtAccounter.create(2_000_000L));
             PacketDistributor.sendToServer(new PunchCardUploadPayload(SignalCircuitBlockEntity.card(SignalCircuitBlockEntity.read(tag))));
-            ok(Component.translatable("gui.aerostone.punch_table.imported"));
+            ok(Component.translatable("gui.int16stone.punch_table.imported"));
         } catch (IOException | RuntimeException e) {
             fail(e);
         }
@@ -99,7 +99,7 @@ public class PunchCardTableScreen extends AbstractContainerScreen<PunchCardTable
             Files.createDirectories(dir);
             NbtIo.writeCompressed(held().get(Aerostone.CIRCUIT_DESIGN.get()), dir.resolve(file));
             refresh();
-            ok(Component.translatable("gui.aerostone.punch_table.exported", file));
+            ok(Component.translatable("gui.int16stone.punch_table.exported", file));
         } catch (IOException | RuntimeException e) {
             fail(e);
         }
@@ -140,7 +140,7 @@ public class PunchCardTableScreen extends AbstractContainerScreen<PunchCardTable
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF222222);
         g.fill(leftPos + 8, topPos + 20, leftPos + 168, topPos + 20 + ROWS * ROW_H, 0xFF000000);
-        if (files.isEmpty()) g.drawString(font, Component.translatable("gui.aerostone.punch_table.empty"), leftPos + 12, topPos + 24, 0x888888, false);
+        if (files.isEmpty()) g.drawString(font, Component.translatable("gui.int16stone.punch_table.empty"), leftPos + 12, topPos + 24, 0x888888, false);
         for (int r = 0; r < ROWS && scroll + r < files.size(); r++) {
             int y = topPos + 20 + r * ROW_H;
             if (scroll + r == selected) g.fill(leftPos + 8, y, leftPos + 168, y + ROW_H, 0xFF555555);

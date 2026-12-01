@@ -49,6 +49,6 @@ public class PunchCardItem extends Item {
     }
 
     private static void say(Player player, String key) {
-        player.displayClientMessage(Component.translatable("message.aerostone.punch_card." + key), true);
+        player.displayClientMessage(Component.translatable("message.int16stone.punch_card." + key), true);
     }
 }

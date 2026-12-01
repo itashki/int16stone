@@ -18,7 +18,7 @@ Then by hand, add `public static final String OLD_MODID = "aerostone"` and `stat
 - `AeronauticsIntegration`: BLOCKS, ITEMS.
 The existing `wire_coil` alias stays, and old saves also hold `aerostone:wire_coil`, which is not an entry. Alias it explicitly to `int16stone:black_wire_coil`, without duplicating any alias the loop adds (a duplicate throws).
 Done when: nix develop -c ./gradlew test && grep -q 'modId="int16stone"' src/main/resources/META-INF/neoforge.mods.toml && test -d src/main/resources/assets/int16stone && test -d src/main/resources/data/int16stone && test -z "$(find src -path '*aerostone*' ! -path '*com/aerostone*')" && test -z "$(grep -rIP '(?<!com[./])aerostone' src build.gradle .vscode | grep -v 'OLD_MODID = "aerostone"')" && grep -q aliasOldIds src/main/java/com/aerostone/create/CreateIntegration.java
-Status: todo
+Status: done
 
 ## Step 2: Move the in-world scripts to the new ids and check the aliases
 Files: scripts/*.sh

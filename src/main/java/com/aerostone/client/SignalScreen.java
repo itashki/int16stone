@@ -45,6 +45,6 @@ public class SignalScreen extends AbstractContainerScreen<SignalMenu> {
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         g.drawString(font, title, titleLabelX, titleLabelY, 0xFFFFFF, false);
-        g.drawString(font, Component.translatable("message.aerostone.signal", menu.signal()), 8, 22, 0xFFFFFF, false);
+        g.drawString(font, Component.translatable("message.int16stone.signal", menu.signal()), 8, 22, 0xFFFFFF, false);
     }
 }

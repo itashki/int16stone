@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "S": {
+      "item": "minecraft:stone"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "P": {
+      "item": "minecraft:repeater"
+    }
+  },
+  "pattern": [
+    "SRS",
+    "RPR",
+    "SRS"
+  ],
+  "result": {
+    "id": "int16stone:signal_emitter",
+    "count": 1
+  }
+}

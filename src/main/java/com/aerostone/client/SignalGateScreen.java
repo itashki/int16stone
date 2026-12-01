@@ -21,7 +21,7 @@ public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
     }
 
     private static Component portName(String key) {
-        return Component.translatable("gui.aerostone.gate.port." + key.toLowerCase(Locale.ROOT));
+        return Component.translatable("gui.int16stone.gate.port." + key.toLowerCase(Locale.ROOT));
     }
 
     private int click(int id) {
@@ -59,7 +59,7 @@ public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
             for (int f = 0; f < 2; f++) if (!boxes[f].isFocused()) boxes[f].setValue(Integer.toString(menu.slot(3 + f)));
         for (int p = 0; p <= menu.op.inputs(); p++) {
             int ch = menu.slot(p);
-            Component value = ch < 0 ? Component.translatable("gui.aerostone.gate.all")
+            Component value = ch < 0 ? Component.translatable("gui.int16stone.gate.all")
                     : Component.translatable("color.minecraft." + DyeColor.byId(ch).getName()).withColor(DyeColor.byId(ch).getTextColor());
             buttons[p].setMessage(Component.empty().append(p == menu.op.inputs() ? portName("out") : portName(menu.op.port(p)))
                     .append(": ").append(value));

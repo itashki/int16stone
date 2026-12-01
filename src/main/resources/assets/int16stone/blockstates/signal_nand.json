@@ -1,0 +1,1 @@
+{"variants": {"facing=north": {"model": "int16stone:block/signal_nand"}, "facing=east": {"model": "int16stone:block/signal_nand", "y": 90}, "facing=south": {"model": "int16stone:block/signal_nand", "y": 180}, "facing=west": {"model": "int16stone:block/signal_nand", "y": 270}}}

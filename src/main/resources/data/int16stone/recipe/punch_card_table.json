@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": ["R#R", " T "],
+  "key": {
+    "R": {"item": "minecraft:redstone"},
+    "#": {"item": "int16stone:punch_card"},
+    "T": {"item": "minecraft:crafting_table"}
+  },
+  "result": {"id": "int16stone:punch_card_table", "count": 1}
+}

@@ -61,7 +61,7 @@ public class WireCoilItem extends Item {
     @Override
     public Component getName(ItemStack stack) {
         if (color == null) return super.getName(stack);
-        return Component.translatable("item.aerostone.wire_coil.colored",
+        return Component.translatable("item.int16stone.wire_coil.colored",
                 Component.translatable("color.minecraft." + color(stack).getName()));
     }
 
@@ -145,6 +145,6 @@ public class WireCoilItem extends Item {
     }
 
     private static void say(Player player, String key) {
-        if (player != null) player.displayClientMessage(Component.translatable("message.aerostone.wire." + key), true);
+        if (player != null) player.displayClientMessage(Component.translatable("message.int16stone.wire." + key), true);
     }
 }

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "int16stone:signal_not"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "int16stone:blocks/signal_not"
+}

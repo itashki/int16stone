@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "int16stone:block/punch_card_table_top",
+    "side": "int16stone:block/punch_card_table_side",
+    "bottom": "minecraft:block/oak_planks"
+  }
+}

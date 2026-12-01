@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "int16stone:block/circuit_sign_spiral",
+    "up": "int16stone:block/circuit_sign_eye",
+    "north": "int16stone:block/circuit_sign_crown",
+    "south": "int16stone:block/circuit_sign_key",
+    "west": "int16stone:block/circuit_sign_flame",
+    "east": "int16stone:block/circuit_sign_wave",
+    "particle": "int16stone:block/circuit_sign_eye"
+  }
+}

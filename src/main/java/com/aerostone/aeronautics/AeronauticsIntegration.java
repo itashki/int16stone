@@ -25,6 +25,8 @@ public final class AeronauticsIntegration {
     }
 
     public static void register(IEventBus bus) {
+        Aerostone.aliasOldIds(BLOCKS);
+        Aerostone.aliasOldIds(ITEMS);
         BLOCKS.register(bus);
         ITEMS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent event) -> {

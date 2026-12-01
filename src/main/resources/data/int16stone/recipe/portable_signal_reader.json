@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {"item": "int16stone:reader"},
+    {"item": "minecraft:iron_ingot"},
+    {"item": "minecraft:redstone"}
+  ],
+  "result": {
+    "id": "int16stone:portable_signal_reader",
+    "count": 1
+  }
+}

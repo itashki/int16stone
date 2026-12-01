@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
-/** Turns the redstone power it receives (0-15) into an aerostone signal on all 16 channels, read by connectors on it. */
+/** Turns the redstone power it receives (0-15) into an int16stone signal on all 16 channels, read by connectors on it. */
 public class RedstoneEncoderBlock extends Block {
     public static final IntegerProperty POWER = BlockStateProperties.POWER;
 

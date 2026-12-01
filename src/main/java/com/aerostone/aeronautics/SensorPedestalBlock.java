@@ -12,13 +12,13 @@ import net.minecraft.world.level.block.Block;
 public class SensorPedestalBlock extends Block {
     /** Tooltip rows, one lang key each: the gimbal angle to signal table, full scale 180 deg = 32767. */
     private static final String[] TABLE = {
-        "block.aerostone.sensor_pedestal.table.head",
-        "block.aerostone.sensor_pedestal.table.0",
-        "block.aerostone.sensor_pedestal.table.45",
-        "block.aerostone.sensor_pedestal.table.90",
-        "block.aerostone.sensor_pedestal.table.135",
-        "block.aerostone.sensor_pedestal.table.180",
-        "block.aerostone.sensor_pedestal.table.negative",
+        "block.int16stone.sensor_pedestal.table.head",
+        "block.int16stone.sensor_pedestal.table.0",
+        "block.int16stone.sensor_pedestal.table.45",
+        "block.int16stone.sensor_pedestal.table.90",
+        "block.int16stone.sensor_pedestal.table.135",
+        "block.int16stone.sensor_pedestal.table.180",
+        "block.int16stone.sensor_pedestal.table.negative",
     };
 
     public SensorPedestalBlock(Properties properties) {

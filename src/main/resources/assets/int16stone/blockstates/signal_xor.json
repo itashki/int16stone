@@ -1,0 +1,1 @@
+{"variants": {"facing=north": {"model": "int16stone:block/signal_xor"}, "facing=east": {"model": "int16stone:block/signal_xor", "y": 90}, "facing=south": {"model": "int16stone:block/signal_xor", "y": 180}, "facing=west": {"model": "int16stone:block/signal_xor", "y": 270}}}

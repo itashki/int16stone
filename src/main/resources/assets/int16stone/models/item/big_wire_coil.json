@@ -1,0 +1,1 @@
+{"parent": "minecraft:item/generated", "textures": {"layer0": "int16stone:item/wire_coil", "layer1": "int16stone:item/big_wire_coil_wire"}}

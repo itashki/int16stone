@@ -29,7 +29,7 @@ public class PunchCardTableBlock extends Block {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide) player.openMenu(new SimpleMenuProvider((id, inv, p) ->
-                new PunchCardTableMenu(id, ContainerLevelAccess.create(level, pos), pos), Component.translatable("block.aerostone.punch_card_table")), pos);
+                new PunchCardTableMenu(id, ContainerLevelAccess.create(level, pos), pos), Component.translatable("block.int16stone.punch_card_table")), pos);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 }

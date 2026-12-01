@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/cube", "textures": {"up": "int16stone:block/signal_gate_top", "down": "int16stone:block/signal_gate_bottom", "north": "int16stone:block/signal_gate_side", "south": "int16stone:block/signal_gate_side", "west": "int16stone:block/signal_gate_side", "east": "int16stone:block/signal_gate_side", "particle": "int16stone:block/signal_gate_side"}}

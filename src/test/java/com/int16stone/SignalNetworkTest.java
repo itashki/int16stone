@@ -125,7 +125,7 @@ class SignalNetworkTest {
             Map<String, Integer> sourceCalls = new HashMap<>();
             SignalNetwork.Cache<String> cache = new SignalNetwork.Cache<>(
                     x -> { wireCalls.merge(x, 1, Integer::sum); return wires.getOrDefault(x, List.of()); },
-                    (x, k) -> { sourceCalls.merge(x, 1, Integer::sum); return src.get(x)[k]; });
+                    x -> { sourceCalls.merge(x, 1, Integer::sum); return src.get(x).clone(); });
             for (int i = 0; i < n; i++) {
                 String start = "n" + i;
                 int[] with = SignalNetwork.signals(start, x -> wires.getOrDefault(x, List.of()), (x, k) -> src.get(x)[k]);
@@ -135,7 +135,44 @@ class SignalNetworkTest {
                 org.junit.jupiter.api.Assertions.assertArrayEquals(without, cache.signals(start, true));
             }
             wireCalls.values().forEach(c -> assertEquals(1, c));
-            sourceCalls.values().forEach(c -> org.junit.jupiter.api.Assertions.assertTrue(c <= SignalNetwork.CHANNELS));
+            sourceCalls.values().forEach(c -> assertEquals(1, c)); // one call gives all channels
+        }
+    }
+
+    @Test
+    void forgetRereadsOneSourceAndOnlyItsNetworks() {
+        java.util.Random rnd = new java.util.Random(7);
+        for (int round = 0; round < 50; round++) {
+            wires.clear();
+            int n = 4 + rnd.nextInt(12);
+            for (int i = 0; i < n; i++) wire("n" + rnd.nextInt(n), "n" + rnd.nextInt(n), rnd.nextInt(SignalNetwork.BIG + 1));
+            wire("far1", "far2", SignalNetwork.MULTI); // a network no change below touches
+            Map<String, int[]> src = new HashMap<>();
+            for (String node : List.of("far1", "far2")) src.put(node, new int[SignalNetwork.CHANNELS]);
+            for (int i = 0; i < n; i++) {
+                int[] v = new int[SignalNetwork.CHANNELS];
+                for (int k = 0; k < v.length; k++) v[k] = rnd.nextInt(3) == 0 ? rnd.nextInt(7) - 3 : NONE;
+                src.put("n" + i, v);
+            }
+            Map<String, Integer> wireCalls = new HashMap<>();
+            Map<String, Integer> sourceCalls = new HashMap<>();
+            SignalNetwork.Cache<String> cache = new SignalNetwork.Cache<>(
+                    x -> { wireCalls.merge(x, 1, Integer::sum); return wires.getOrDefault(x, List.of()); },
+                    x -> { sourceCalls.merge(x, 1, Integer::sum); return src.get(x).clone(); });
+            for (String node : src.keySet()) cache.signals(node, true);
+            String changed = "n" + rnd.nextInt(n);
+            for (int k = 0; k < SignalNetwork.CHANNELS; k++) src.get(changed)[k] = rnd.nextInt(2) == 0 ? rnd.nextInt(99) : NONE;
+            cache.forget(changed);
+            for (String start : src.keySet()) {
+                int[] with = SignalNetwork.signals(start, x -> wires.getOrDefault(x, List.of()), (x, k) -> src.get(x)[k]);
+                int[] without = SignalNetwork.signals(start, x -> wires.getOrDefault(x, List.of()),
+                        (x, k) -> x.equals(start) ? NONE : src.get(x)[k]);
+                org.junit.jupiter.api.Assertions.assertArrayEquals(with, cache.signals(start, false));
+                org.junit.jupiter.api.Assertions.assertArrayEquals(without, cache.signals(start, true));
+            }
+            wireCalls.values().forEach(c -> assertEquals(1, c)); // wires are never read again
+            for (Map.Entry<String, Integer> e : sourceCalls.entrySet()) // only the changed node's values are
+                assertEquals(e.getKey().equals(changed) ? 2 : 1, e.getValue());
         }
     }
 }

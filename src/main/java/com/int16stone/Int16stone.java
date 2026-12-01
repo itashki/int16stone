@@ -156,8 +156,9 @@ public final class Int16stone {
 
     // the client reads the gate's pos from the buffer and takes the op from the block there
     public static final DeferredHolder<MenuType<?>, MenuType<SignalGateMenu>> SIGNAL_GATE_MENU = MENUS.register("signal_gate",
+            // a gate broken while its open-menu packet was on the way is no gate any more; a cast would disconnect the client
             () -> IMenuTypeExtension.create((id, inv, buf) -> new SignalGateMenu(id, new SimpleContainerData(SignalGateMenu.SLOTS),
-                    ContainerLevelAccess.NULL, ((SignalGateBlock) inv.player.level().getBlockState(buf.readBlockPos()).getBlock()).op)));
+                    ContainerLevelAccess.NULL, inv.player.level().getBlockState(buf.readBlockPos()).getBlock() instanceof SignalGateBlock g ? g.op : GateOp.ADD)));
 
     public static final DeferredHolder<MenuType<?>, MenuType<SignalCircuitMenu>> SIGNAL_CIRCUIT_MENU = MENUS.register("signal_circuit",
             () -> IMenuTypeExtension.create((id, inv, buf) -> new SignalCircuitMenu(id, ContainerLevelAccess.NULL, buf.readBlockPos(), inv.player)));

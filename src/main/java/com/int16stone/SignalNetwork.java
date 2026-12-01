@@ -56,30 +56,27 @@ public final class SignalNetwork {
     }
 
     /**
-     * Memoised {@link #signals}: wires and sources are read once per node, and per channel each connected component is searched once.
+     * Memoised {@link #signals}: wires and sources are read once per node (a source for all channels in one call), and per channel each connected component is searched once.
      * Assumes wires are symmetric, so every node of a component shares its result.
      */
     public static final class Cache<T> {
-        private record Comp<T>(int best, T bestNode, int other) {}
+        private record Comp<T>(int best, T bestNode, int other, Set<T> nodes) {}
 
         private final Function<T, ? extends Collection<Wire<T>>> wires;
-        private final Source<T> source;
+        private final Function<T, int[]> sources;
         private final Map<T, Collection<Wire<T>>> wireMemo = new HashMap<>();
         private final Map<T, int[]> sourceMemo = new HashMap<>();
         private final List<Map<T, Comp<T>>> comps = new ArrayList<>();
 
-        public Cache(Function<T, ? extends Collection<Wire<T>>> wires, Source<T> source) {
+        /** {@code sources} gives a node's value on every channel at once (NONE where it is no source), so a node is looked up once, not per channel. */
+        public Cache(Function<T, ? extends Collection<Wire<T>>> wires, Function<T, int[]> sources) {
             this.wires = wires;
-            this.source = source;
+            this.sources = sources;
             for (int k = 0; k < CHANNELS; k++) comps.add(new HashMap<>());
         }
 
         private int sourceAt(T node, int k) {
-            return sourceMemo.computeIfAbsent(node, n -> {
-                int[] v = new int[CHANNELS];
-                for (int i = 0; i < CHANNELS; i++) v[i] = source.at(n, i);
-                return v;
-            })[k];
+            return sourceMemo.computeIfAbsent(node, sources)[k];
         }
 
         private Comp<T> comp(T start, int k) {
@@ -105,9 +102,21 @@ public final class SignalNetwork {
                     if ((w.channel() == k || w.channel() >= MULTI) && seen.add(w.to())) queue.add(w.to());
                 }
             }
-            Comp<T> c = new Comp<>(best, bestNode, other);
+            Comp<T> c = new Comp<>(best, bestNode, other, seen);
             for (T n : seen) comps.get(k).put(n, c);
             return c;
+        }
+
+        /**
+         * A node's source value changed: forgets that value and, per channel, the result of the component the node is in.
+         * Wires and every other component stay, so one changing source does not make unrelated networks search again.
+         */
+        public void forget(T node) {
+            sourceMemo.remove(node);
+            for (Map<T, Comp<T>> byNode : comps) {
+                Comp<T> c = byNode.get(node);
+                if (c != null) for (T n : c.nodes()) byNode.remove(n);
+            }
         }
 
         /** Like {@link #signals}; with {@code excludeStart} the start node counts as no source. */

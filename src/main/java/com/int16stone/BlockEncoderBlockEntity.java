@@ -37,7 +37,7 @@ public class BlockEncoderBlockEntity extends BlockEntity {
         int value = read(level, worldPosition, getBlockState().getValue(BlockEncoderBlock.FACING));
         if (value == signal) return;
         signal = value;
-        ConnectorBlockEntity.invalidate(level);
+        ConnectorBlockEntity.sourceChanged(level, worldPosition);
         setChanged();
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }

@@ -119,23 +119,34 @@ public final class Circuit {
      * Returns true if a DIVIDE or MODULO has a real 0 on its divisor (the block must explode).
      */
     public boolean tick(int[][] inputs, long time, GateOp.Overflow mode) {
-        boolean changed = true;
+        changed = false;
+        // each node's input wires, found once: a scan of every wire per node and pass cost a full circuit a millisecond per tick
+        Wire[][] feeds = new Wire[nodes.size()][];
+        for (Wire w : wires) {
+            if (w.to < 0 || w.to >= feeds.length || nodes.get(w.to).op == null) continue;
+            if (feeds[w.to] == null) feeds[w.to] = new Wire[nodes.get(w.to).op.inputs()];
+            if (w.port >= 0 && w.port < feeds[w.to].length) feeds[w.to][w.port] = w;
+        }
+        boolean again = true;
         // every node changes at most once per time, so this ends; the bound is a safety net
-        for (int pass = 0; changed && pass <= nodes.size() + 1; pass++) {
-            changed = false;
+        for (int pass = 0; again && pass <= nodes.size() + 1; pass++) {
+            again = false;
             for (int i = 0; i < nodes.size(); i++) {
                 Node n = nodes.get(i);
                 int out;
                 if (n.emitter) out = n.value;
                 else {
-                    int[] in = nodeInputs(i, inputs);
+                    int[] in = nodeInputs(n, feeds[i], inputs);
                     if (n.op.explodes(in)) return true;
+                    int q = n.st.q;
+                    boolean prev = n.st.prev;
                     out = n.op.eval(in, n.st, time, mode);
+                    if (q != n.st.q || prev != n.st.prev) changed = true;
                 }
                 if (out == n.output || (n.last <= time && time - n.last < 2)) continue; // a future stamp (copied from a world with a later clock) counts as long ago
                 n.output = out;
                 n.last = time;
-                changed = true;
+                again = changed = true;
             }
         }
         for (int[] o : out) Arrays.fill(o, NONE);
@@ -145,6 +156,19 @@ public final class Circuit {
             for (int c = 0; c < CH; c++) if (w.channel < 0 || w.channel == c) out[s][c] = Math.max(out[s][c], v);
         }
         return false;
+    }
+
+    /** True when the last {@link #tick} changed a node's output or memory (the terminal outputs are compared by the caller). */
+    public boolean changed;
+
+    private int[] nodeInputs(Node n, Wire[] feed, int[][] inputs) {
+        int[] in = new int[n.op.inputs()];
+        for (int p = 0; p < in.length; p++) in[p] = feed == null || feed[p] == null ? NONE : wireValue(feed[p], inputs);
+        if (n.op == GateOp.TIMER) { // its inputs only override the settings
+            if (in[0] == NONE) in[0] = n.length;
+            if (in[1] == NONE) in[1] = n.period;
+        }
+        return in;
     }
 
     /** The port values node {@code i} reads (gates only); a timer's NONE ports are replaced by its settings. */
@@ -275,6 +299,7 @@ public final class Circuit {
             n.period = Math.max(0, Math.min(MAX_TIMER, n.period));
             n.output = n.output == NONE ? NONE : int16(n.output);
             n.st.q = int16(n.st.q);
+            if (n.last < LONG_AGO) n.last = LONG_AGO; // an older stamp overflows the hold check in tick and freezes the node
         }
         Set<Long> ports = new HashSet<>();
         List<Wire> kept = new ArrayList<>();

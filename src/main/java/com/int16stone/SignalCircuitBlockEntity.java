@@ -101,11 +101,13 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
             return;
         }
         // all state is committed in the circuit before any propagation can re-enter evaluate
-        setChanged();
+        if (circuit.changed) setChanged(); // not every tick: that would keep the chunk dirty and rewrite it on every autosave
         Direction[] changed = Arrays.stream(Direction.values())
                 .filter(d -> !Arrays.equals(before[sign(d)], circuit.out[sign(d)])).toArray(Direction[]::new);
         if (changed.length == 0) return;
         sync();
+        // every face first: a network that touches two faces must not settle on one new and one old output
+        ConnectorBlockEntity.sourceChanged(level, worldPosition);
         for (Direction d : changed) ConnectorBlockEntity.propagate(level, worldPosition.relative(d));
     }
 
@@ -249,6 +251,7 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         circuit = c;
         syncDesign();
         // a reset or a sign move changes what faces emit without an output diff, so every face tells its network
+        ConnectorBlockEntity.sourceChanged(level, worldPosition);
         for (Direction d : Direction.values()) ConnectorBlockEntity.propagate(level, worldPosition.relative(d));
         evaluate();
     }

@@ -366,7 +366,7 @@ public class ConnectorBlockEntity extends BlockEntity {
 
     /** Every receiver reachable from {@code start} over any wire recomputes now and notifies its block on a change. */
     public static void propagate(Level level, BlockPos start) {
-        invalidate(level);
+        forget(level, start);
         Set<BlockPos> seen = new HashSet<>(List.of(start));
         ArrayDeque<BlockPos> queue = new ArrayDeque<>(List.of(start));
         while (!queue.isEmpty()) {
@@ -394,15 +394,29 @@ public class ConnectorBlockEntity extends BlockEntity {
     private static SignalNetwork.Cache<BlockPos> cache(Level level) {
         Memo m = MEMOS.get(level);
         if (m == null || m.time() != level.getGameTime()) {
-            m = new Memo(level.getGameTime(), new SignalNetwork.Cache<>(p -> wires(level, p), (p, k) -> source(level, p, k)));
+            // a weak map frees a key only if its value does not hold it, so the cache reaches its level through a weak reference;
+            // otherwise every world left on the client stays in memory
+            java.lang.ref.WeakReference<Level> ref = new java.lang.ref.WeakReference<>(level);
+            m = new Memo(level.getGameTime(), new SignalNetwork.Cache<>(p -> wires(ref.get(), p), p -> sources(ref.get(), p)));
             MEMOS.put(level, m);
         }
         return m.cache();
     }
 
-    /** Drops the level's memo: a source or a link changed. */
+    /** Drops the level's memo: a link or a connector's role changed. */
     public static void invalidate(Level level) {
         MEMOS.remove(level);
+    }
+
+    /** The connector at {@code pos} emits a new value: only its own networks search again, not every network in the level. */
+    public static void forget(Level level, BlockPos pos) {
+        Memo m = MEMOS.get(level);
+        if (m != null && m.time() == level.getGameTime()) m.cache().forget(pos);
+    }
+
+    /** The block at {@code base} emits something new: the connectors on its faces are read again. */
+    public static void sourceChanged(Level level, BlockPos base) {
+        for (Direction d : Direction.values()) forget(level, base.relative(d));
     }
 
     private void invalidate() {
@@ -421,20 +435,25 @@ public class ConnectorBlockEntity extends BlockEntity {
         return worldPosition.relative(getBlockState().getValue(ConnectorBlock.FACING).getOpposite());
     }
 
-    private static int source(Level level, BlockPos pos, int channel) {
-        if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity be) || be.big()) return SignalNetwork.NONE;
+    /** What the connector at {@code pos} emits on each channel (NONE where nothing): one lookup of its base block for all 16 channels. */
+    private static int[] sources(Level level, BlockPos pos) {
+        int[] out = noSignals();
+        if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof ConnectorBlockEntity be) || be.big()) return out;
         BlockPos base = be.base();
-        if (!level.isLoaded(base)) return SignalNetwork.NONE;
-        if (level.getBlockEntity(base) instanceof SignalEmitterBlockEntity e) return e.signal();
-        if (level.getBlockEntity(base) instanceof BlockEncoderBlockEntity e) return e.signal();
-        BlockState b = level.getBlockState(base);
-        if (b.is(Int16stone.REDSTONE_ENCODER.get())) return b.getValue(RedstoneEncoderBlock.POWER);
-        if (b.getBlock() instanceof SensorPedestalBlock)
-            return SensorReadings.read(level, base, be.getBlockState().getValue(ConnectorBlock.FACING));
-        if (level.getBlockEntity(base) instanceof SignalCircuitBlockEntity c) return c.outputOn(be.getBlockState().getValue(ConnectorBlock.FACING), channel);
-        return level.getBlockEntity(base) instanceof SignalGateBlockEntity g
-                && SignalGateBlock.port(b, be.getBlockState().getValue(ConnectorBlock.FACING)) == g.op.inputs()
-                ? g.outputOn(channel) : SignalNetwork.NONE;
+        if (!level.isLoaded(base)) return out;
+        Direction face = be.getBlockState().getValue(ConnectorBlock.FACING);
+        BlockEntity on = level.getBlockEntity(base);
+        if (on instanceof SignalEmitterBlockEntity e) Arrays.fill(out, e.signal());
+        else if (on instanceof BlockEncoderBlockEntity e) Arrays.fill(out, e.signal());
+        else if (on instanceof SignalCircuitBlockEntity c) for (int k = 0; k < out.length; k++) out[k] = c.outputOn(face, k);
+        else if (on instanceof SignalGateBlockEntity g) {
+            if (SignalGateBlock.port(g.getBlockState(), face) == g.op.inputs()) for (int k = 0; k < out.length; k++) out[k] = g.outputOn(k);
+        } else {
+            BlockState b = level.getBlockState(base);
+            if (b.is(Int16stone.REDSTONE_ENCODER.get())) Arrays.fill(out, b.getValue(RedstoneEncoderBlock.POWER));
+            else if (b.getBlock() instanceof SensorPedestalBlock) Arrays.fill(out, SensorReadings.read(level, base, face));
+        }
+        return out;
     }
 
     // shortcut: unloaded parts of a network are skipped, fine while wires are short
@@ -472,6 +491,7 @@ public class ConnectorBlockEntity extends BlockEntity {
 
     /** A printed wire stays open until the connector at its far end is placed with the matching open wire; then both ends link. */
     private void resolvePending() {
+        if (pending.isEmpty()) return;
         for (Map.Entry<BlockPos, Integer> open : Map.copyOf(pending).entrySet()) {
             BlockPos offset = open.getKey();
             BlockPos farPos = worldPosition.offset(offset);

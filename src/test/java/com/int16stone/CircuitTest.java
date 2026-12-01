@@ -435,4 +435,46 @@ class CircuitTest {
         assertEquals(0, c.nodes.get(e).output);
         assertNotEquals(NONE, c.nodes.get(n).output);
     }
+
+    @Test
+    void worstOrderFullCircuitSettlesAndTicksFast() {
+        // 63 NOTs, each fed by the next node, behind a timer: every node changes in one tick, in the worst order
+        Circuit c = new Circuit();
+        for (int i = 0; i < 63; i++) c.addNode(GateOp.NOT, 0, 0);
+        c.setTimer(c.addNode(GateOp.TIMER, 0, 0), 2, 4);
+        for (int i = 0; i < 63; i++) assertTrue(c.connect(i + 1, i, 0, -1));
+        for (int k = 0; c.wires.size() < Circuit.MAX_WIRES; k++) c.connect(k % 64, t(k / 64), 0, k % 16);
+        c.tick(noInputs(), 0, SAT);
+        for (int i = 0; i < 64; i++) assertEquals((63 - i) % 2 == 0 ? 1 : 0, c.nodes.get(i).output, "node " + i);
+        // 4 s before the input wires were indexed per tick, about 0.3 s after
+        org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(2), () -> {
+            for (long time = 2; time < 4002; time++) c.tick(noInputs(), time, SAT);
+        });
+    }
+
+    @Test
+    void tickReportsWhetherStateChanged() {
+        Circuit c = new Circuit();
+        int e = c.addNode(null, 0, 0), ff = c.addNode(GateOp.T_FLIP_FLOP, 0, 0);
+        c.connect(e, ff, 0, -1);
+        c.tick(noInputs(), 0, SAT);
+        assertTrue(c.changed); // outputs appeared
+        c.tick(noInputs(), 5, SAT);
+        assertFalse(c.changed); // settled: nothing to save
+        c.setEmitter(e, 1);
+        c.tick(noInputs(), 10, SAT);
+        assertTrue(c.changed);
+        c.tick(noInputs(), 15, SAT);
+        assertFalse(c.changed);
+    }
+
+    @Test
+    void ancientTimestampDoesNotFreezeNodes() {
+        Circuit c = new Circuit();
+        int e = c.addNode(null, 0, 0);
+        c.nodes.get(e).last = Long.MIN_VALUE; // time - last would overflow to a negative, "held" forever
+        c.sanitize();
+        c.tick(noInputs(), 10, SAT);
+        assertEquals(0, c.nodes.get(e).output);
+    }
 }

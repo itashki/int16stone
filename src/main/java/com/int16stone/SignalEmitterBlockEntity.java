@@ -30,7 +30,7 @@ public class SignalEmitterBlockEntity extends BlockEntity implements MenuProvide
         @Override
         public void set(int index, int value) {
             signal = value;
-            if (level != null) ConnectorBlockEntity.invalidate(level);
+            if (level != null) ConnectorBlockEntity.sourceChanged(level, worldPosition);
             setChanged();
             // clients read the signal too (the portable reader's table), so they need every change
             if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);

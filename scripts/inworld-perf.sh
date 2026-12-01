@@ -1,5 +1,5 @@
 #!/bin/sh
-# In-world cost check for the network search: 256 connectors in one snake network must tick in under 10 ms/t. Starts the client itself; exits non-zero on any failed check.
+# In-world cost check for the network search: 256 connectors in one snake network must tick in under 10 ms/t, also while 128 timers on networks of their own change output in between the receivers' ticks (each change once dropped the whole level's search results). Starts the client itself; exits non-zero on any failed check.
 B=run/blockpilot/blockpilot
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p build
@@ -22,6 +22,13 @@ while [ $i -lt 256 ]; do
   [ $i -gt 0 ] && links="{uuid:[I\;1,0,0,$((i - 1))],channel:16}"
   [ $i -lt 255 ] && links="${links:+$links,}{uuid:[I\;1,0,0,$((i + 1))],channel:16}"
   printf '%s\n' "server setblock $x -59 $z int16stone:connector[facing=up]{uuid:[I\;1,0,0,$i],links:[$links]}"
+  # every second connector is followed by a timer (periods 4 to 11) wired to its own decoder, so block entity ticks interleave
+  if [ $((i % 2)) -eq 0 ]; then
+    t=$((i / 2)); tx=$((16 + t % 8 * 6)); tz=$((60 + t / 8 * 2))
+    printf '%s\n' "server setblock $tx -60 $tz int16stone:signal_timer[facing=east]{length:2,period:$((4 + t % 8))}" "server setblock $((tx + 3)) -60 $tz int16stone:signal_decoder" \
+      "server setblock $((tx + 1)) -60 $tz int16stone:connector[facing=east]{uuid:[I\;3,0,0,$((2 * t))],links:[{uuid:[I\;3,0,0,$((2 * t + 1))],channel:16}]}" \
+      "server setblock $((tx + 2)) -60 $tz int16stone:connector[facing=west]{uuid:[I\;3,0,0,$((2 * t + 1))],links:[{uuid:[I\;3,0,0,$((2 * t))],channel:16}]}"
+  fi
   i=$((i + 1))
 done
 printf '%s\n' 'wait 20t' 'server execute store result score a n run data get block 16 -59 31 signals[0]' 'server execute if score a n matches 5'

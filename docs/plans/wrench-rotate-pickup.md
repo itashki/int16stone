@@ -62,4 +62,4 @@ Status: done
 Files: docs/architecture.md
 Do: Describe the wrench: rotation, sneak pickup into the inventory, `WrenchItem`, and the circuit state kept on the wrench path. Change every "wrench GUI" or "opens only with the wrench" mention (the gate, circuit and wrench lines) to empty-hand opening. Note that the gearbox places Create's way. Update the circuit "Known gaps" line: a plain break still loses the circuit, a wrench pickup keeps it. List `scripts/inworld-wrench.sh` and this plan under Current features.
 Done when: `grep -q WrenchItem docs/architecture.md` and `grep -q inworld-wrench docs/architecture.md` and `! grep -q 'opens its GUI only on right-click with it' docs/architecture.md`
-Status: todo
+Status: done

@@ -31,6 +31,3 @@ runclient.log
 
 # local planning docs
 docs/plans/
-
-# work in progress scripts
-scripts/showcase-world.py

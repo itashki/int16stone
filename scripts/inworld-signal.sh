@@ -16,19 +16,19 @@ SCRIPT=$(cat <<'S'
 create world aerostone-signal flat
 server tp @p 50 -60 5
 server scoreboard objectives add n dummy
-server setblock -4 -64 0 aerostone:signal_emitter
+server setblock -4 -64 0 int16stone:signal_emitter
 server data merge block -4 -64 0 {signal:-1234}
-server setblock -4 -63 0 aerostone:connector[facing=up]
+server setblock -4 -63 0 int16stone:connector[facing=up]
 server setblock -2 -64 0 minecraft:stone
-server setblock -2 -63 0 aerostone:connector[facing=up]
+server setblock -2 -63 0 int16stone:connector[facing=up]
 server setblock 101 319 0 minecraft:stone
-server setblock 100 319 0 aerostone:connector[facing=west]
-server setblock 100 319 2 aerostone:reader
-server setblock 100 319 1 aerostone:connector[facing=north]
-server setblock 101 319 2 aerostone:connector[facing=east]
-server setblock 101 319 4 aerostone:signal_emitter
+server setblock 100 319 0 int16stone:connector[facing=west]
+server setblock 100 319 2 int16stone:reader
+server setblock 100 319 1 int16stone:connector[facing=north]
+server setblock 101 319 2 int16stone:connector[facing=east]
+server setblock 101 319 4 int16stone:signal_emitter
 server data merge block 101 319 4 {signal:500}
-server setblock 101 319 3 aerostone:connector[facing=north]
+server setblock 101 319 3 int16stone:connector[facing=north]
 server tick freeze
 server data merge block -4 -63 0 {uuid:[I\;1,0,0,1],links:[{uuid:[I\;2,0,0,2],channel:14}]}
 server data merge block -2 -63 0 {uuid:[I\;2,0,0,2],links:[{uuid:[I\;1,0,0,1],channel:14},{uuid:[I\;3,0,0,3],channel:17}]}
@@ -52,7 +52,7 @@ screenshot
 camera reset
 server setblock -2 -63 0 air destroy
 wait 10t
-server execute store result score d n if entity @e[type=item,nbt={Item:{id:'aerostone:big_wire_coil',count:1}}]
+server execute store result score d n if entity @e[type=item,nbt={Item:{id:'int16stone:big_wire_coil',count:1}}]
 server execute if score d n matches 1
 server execute unless data block 100 319 0 links[{channel:17}]
 S
@@ -63,4 +63,4 @@ $B --timeout 60 quit > /dev/null 2>&1
 wait $G
 cat build/inworld.out
 # a WARN or ERROR naming an aerostone resource means a dangling model, texture or blockstate reference
-test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "aerostone:|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }
+test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }

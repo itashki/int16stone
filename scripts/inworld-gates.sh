@@ -17,13 +17,13 @@ conn() { printf 'server data merge block %s %s %s {uuid:%s,links:[%s]}\n' "$1" "
 # gate K OP A B: gate OP facing east at x=10, z=10*K. Input A (north) comes from an emitter of value A, input B (south) from one of value B.
 gate() {
   z=$(($1 * 10))
-  printf 'server setblock 10 -60 %s aerostone:signal_%s[facing=east]\n' "$z" "$2"
-  printf 'server setblock 10 -60 %s aerostone:signal_emitter\n' $((z - 4))
+  printf 'server setblock 10 -60 %s int16stone:signal_%s[facing=east]\n' "$z" "$2"
+  printf 'server setblock 10 -60 %s int16stone:signal_emitter\n' $((z - 4))
   test "$3" -eq 0 || printf 'server data merge block 10 -60 %s {signal:%s}\n' $((z - 4)) "$3" # a merge that changes nothing is an error
-  printf 'server setblock 10 -59 %s aerostone:connector[facing=up]\nserver setblock 10 -60 %s aerostone:connector[facing=north]\n' $((z - 4)) $((z - 1))
-  printf 'server setblock 10 -60 %s aerostone:signal_emitter\n' $((z + 4))
+  printf 'server setblock 10 -59 %s int16stone:connector[facing=up]\nserver setblock 10 -60 %s int16stone:connector[facing=north]\n' $((z - 4)) $((z - 1))
+  printf 'server setblock 10 -60 %s int16stone:signal_emitter\n' $((z + 4))
   test "$4" -eq 0 || printf 'server data merge block 10 -60 %s {signal:%s}\n' $((z + 4)) "$4"
-  printf 'server setblock 10 -59 %s aerostone:connector[facing=up]\nserver setblock 10 -60 %s aerostone:connector[facing=south]\n' $((z + 4)) $((z + 1))
+  printf 'server setblock 10 -59 %s int16stone:connector[facing=up]\nserver setblock 10 -60 %s int16stone:connector[facing=south]\n' $((z + 4)) $((z + 1))
 }
 # wires K CA CB: red-by-default wires from the two emitters of gate K to its inputs (connector ids 100K+1..4), on channels CA and CB
 wires() {
@@ -58,21 +58,21 @@ GATES="add subtract multiply divide modulo and or xor not nor nand equal implies
 SCRIPT=$(
 printf '%s\n' 'create world aerostone-gates flat' 'server tp @p 20 -59 40' 'server scoreboard objectives add n dummy'
 gate 0 add 0 0
-printf '%s\n' 'server setblock 11 -60 0 aerostone:connector[facing=east]' 'server setblock 14 -60 0 aerostone:signal_multiply[facing=east]' \
-  'server setblock 14 -60 -1 aerostone:connector[facing=north]' 'server setblock 14 -60 1 aerostone:connector[facing=south]' \
-  'server setblock 14 -60 4 aerostone:signal_emitter' 'server data merge block 14 -60 4 {signal:3}' 'server setblock 14 -59 4 aerostone:connector[facing=up]'
+printf '%s\n' 'server setblock 11 -60 0 int16stone:connector[facing=east]' 'server setblock 14 -60 0 int16stone:signal_multiply[facing=east]' \
+  'server setblock 14 -60 -1 int16stone:connector[facing=north]' 'server setblock 14 -60 1 int16stone:connector[facing=south]' \
+  'server setblock 14 -60 4 int16stone:signal_emitter' 'server data merge block 14 -60 4 {signal:3}' 'server setblock 14 -59 4 int16stone:connector[facing=up]'
 gate 1 add 30000 30000
 gate 2 divide 5 0
 gate 3 and 0 5
 gate 4 or 0 5
-printf '%s\n' 'server setblock 10 -60 50 aerostone:signal_not[facing=east]' 'server setblock 11 -60 50 aerostone:connector[facing=east]' \
-  'server setblock 9 -60 50 aerostone:connector[facing=west]' 'server setblock 9 -60 46 aerostone:signal_emitter' 'server setblock 9 -59 46 aerostone:connector[facing=up]'
+printf '%s\n' 'server setblock 10 -60 50 int16stone:signal_not[facing=east]' 'server setblock 11 -60 50 int16stone:connector[facing=east]' \
+  'server setblock 9 -60 50 int16stone:connector[facing=west]' 'server setblock 9 -60 46 int16stone:signal_emitter' 'server setblock 9 -59 46 int16stone:connector[facing=up]'
 gate 6 add 9 4
-printf '%s\n' 'server setblock 10 -60 70 aerostone:signal_timer[facing=east]'
+printf '%s\n' 'server setblock 10 -60 70 int16stone:signal_timer[facing=east]'
 gate 8 sr_latch 0 0
 i=0
-for g in $GATES; do printf 'server setblock 30 -60 %s aerostone:signal_%s[facing=east]\n' $i "$g"; i=$((i + 1)); done
-printf 'server setblock 30 -60 %s aerostone:signal_gate\n' $i
+for g in $GATES; do printf 'server setblock 30 -60 %s int16stone:signal_%s[facing=east]\n' $i "$g"; i=$((i + 1)); done
+printf 'server setblock 30 -60 %s int16stone:signal_gate\n' $i
 printf '%s\n' 'server tick freeze'
 for k in 0 1 2 3 4 8; do wires $k 14 14; done
 wires 6 3 5
@@ -129,4 +129,4 @@ $B --timeout 60 quit > /dev/null 2>&1
 wait $G
 cat build/inworld.out
 # a WARN or ERROR naming an aerostone resource means a dangling model, texture or blockstate reference
-test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "aerostone:|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }
+test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }

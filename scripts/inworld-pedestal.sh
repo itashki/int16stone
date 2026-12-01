@@ -14,21 +14,21 @@ SCRIPT=$(cat <<'S'
 create world aerostone-pedestal flat
 server tp @p 3 -59 5
 server scoreboard objectives add n dummy
-server setblock 0 -60 0 aerostone:sensor_pedestal
+server setblock 0 -60 0 int16stone:sensor_pedestal
 server setblock 0 -59 0 simulated:optical_sensor[facing=east]
 server setblock 3 -59 0 minecraft:stone
-server setblock 1 -60 0 aerostone:connector[facing=east]
-server setblock 6 -60 0 aerostone:reader
-server setblock 6 -59 0 aerostone:connector[facing=up]
-server setblock 0 -60 10 aerostone:sensor_pedestal
+server setblock 1 -60 0 int16stone:connector[facing=east]
+server setblock 6 -60 0 int16stone:reader
+server setblock 6 -59 0 int16stone:connector[facing=up]
+server setblock 0 -60 10 int16stone:sensor_pedestal
 server setblock 0 -59 10 simulated:gimbal_sensor
-server setblock 1 -60 10 aerostone:connector[facing=east]
-server setblock 6 -60 10 aerostone:reader
-server setblock 6 -59 10 aerostone:connector[facing=up]
-server setblock 0 -60 20 aerostone:sensor_pedestal
-server setblock 1 -60 20 aerostone:connector[facing=east]
-server setblock 6 -60 20 aerostone:reader
-server setblock 6 -59 20 aerostone:connector[facing=up]
+server setblock 1 -60 10 int16stone:connector[facing=east]
+server setblock 6 -60 10 int16stone:reader
+server setblock 6 -59 10 int16stone:connector[facing=up]
+server setblock 0 -60 20 int16stone:sensor_pedestal
+server setblock 1 -60 20 int16stone:connector[facing=east]
+server setblock 6 -60 20 int16stone:reader
+server setblock 6 -59 20 int16stone:connector[facing=up]
 server tick freeze
 server data merge block 1 -60 0 {uuid:[I\;1,0,0,1],links:[{uuid:[I\;2,0,0,2],channel:0}]}
 server data merge block 6 -59 0 {uuid:[I\;2,0,0,2],links:[{uuid:[I\;1,0,0,1],channel:0}]}
@@ -52,4 +52,4 @@ $B --timeout 60 quit > /dev/null 2>&1
 wait $G
 cat build/inworld.out
 # a WARN or ERROR naming an aerostone resource means a dangling model, texture or blockstate reference
-test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "aerostone:|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }
+test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }

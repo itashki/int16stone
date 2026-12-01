@@ -13,17 +13,20 @@ $B --wait-ready 300 "delete world aerostone-wires" > /dev/null 2>&1
 # C (10,-60,30) holds an open wire to an empty spot: it must stay open.
 SCRIPT=$(
 printf '%s\n' 'create world aerostone-wires flat'
-printf '%s\n' 'server setblock 10 -60 10 aerostone:connector' 'server setblock 13 -60 10 aerostone:connector' 'server setblock 10 -60 30 aerostone:connector'
+printf '%s\n' 'server setblock 10 -60 10 int16stone:connector' 'server setblock 13 -60 10 int16stone:connector' 'server setblock 10 -60 30 int16stone:connector'
 printf '%s\n' 'server tp @p 10 -59 7' 'wait 10t'
 printf '%s\n' 'server data merge block 10 -60 10 {pending:[{x:3,y:0,z:0,channel:0}]}' 'server data merge block 13 -60 10 {pending:[{x:-3,y:0,z:0,channel:0}]}'
 printf '%s\n' 'server data merge block 10 -60 30 {pending:[{x:3,y:0,z:0,channel:0}]}' 'wait 20t'
 printf '%s\n' 'server execute unless data block 10 -60 10 pending[0]' 'server execute unless data block 13 -60 10 pending[0]'
 printf '%s\n' 'server execute if data block 10 -60 10 links[0]' 'server execute if data block 13 -60 10 links[0]'
 printf '%s\n' 'server execute if data block 10 -60 30 pending[0]' 'server execute unless data block 10 -60 30 links[0]'
+# old ids still load: a block and a punch card component saved under aerostone: resolve to int16stone:
+printf '%s\n' 'server setblock 20 -60 10 aerostone:reader' 'server execute if block 20 -60 10 int16stone:reader'
+printf '%s\n' 'server give @p aerostone:punch_card[aerostone:circuit={signs:[I\;1,2,3,4,5,0]}]' 'server execute if data entity @p Inventory[{id:"int16stone:punch_card"}].components."int16stone:circuit"'
 )
 $B --timeout 300 "$(printf '%s' "$SCRIPT" | tr '\n' ';')" > build/inworld-wires.out 2>&1
 R=$?
 $B --timeout 60 quit > /dev/null 2>&1
 wait $G
 cat build/inworld-wires.out
-test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "aerostone:|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }
+test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }

@@ -16,7 +16,7 @@ lk() { printf '{uuid:%s,channel:14}' "$(u "$1")"; }
 # conn X Y Z ID LINKS: gives the connector at X Y Z its uuid and links (written under a freeze, as the other scripts do)
 conn() { printf 'server data merge block %s %s %s {uuid:%s,links:[%s]}\n' "$1" "$2" "$3" "$(u "$4")" "$5"; }
 # pc X Y Z FACING: a connector block
-pc() { printf 'server setblock %s %s %s aerostone:connector[facing=%s]\n' "$1" "$2" "$3" "$4"; }
+pc() { printf 'server setblock %s %s %s int16stone:connector[facing=%s]\n' "$1" "$2" "$3" "$4"; }
 # is X Z V: the output of the gate at X,-60,Z must read V
 is() { printf 'server execute store result score a n run data get block %s -60 %s output\nserver execute if score a n matches %s\n' "$1" "$2" "$3"; }
 
@@ -24,12 +24,12 @@ SCRIPT=$(
 printf '%s\n' 'create world aerostone-schemes flat' 'server tp @p 25 -58 10' 'server scoreboard objectives add n dummy' 'server tick freeze'
 
 # Full adder. Emitters: A at 20,-60,-4; B at 20,-60,14; carry-in at 30,-60,14. Each emitter has a connector on top.
-printf '%s\n' 'server setblock 20 -60 -4 aerostone:signal_emitter' 'server setblock 20 -60 14 aerostone:signal_emitter' 'server setblock 30 -60 14 aerostone:signal_emitter'
+printf '%s\n' 'server setblock 20 -60 -4 int16stone:signal_emitter' 'server setblock 20 -60 14 int16stone:signal_emitter' 'server setblock 30 -60 14 int16stone:signal_emitter'
 pc 20 -59 -4 up; pc 20 -59 14 up; pc 30 -59 14 up
 # G1 XOR(A,B) at 20,0; G2 XOR(G1,Cin) at 30,0 (sum); G3 AND(A,B) at 20,10; G4 AND(G1,Cin) at 30,10; G5 OR(G3,G4) at 40,5 (carry)
-printf '%s\n' 'server setblock 20 -60 0 aerostone:signal_xor[facing=east]' 'server setblock 30 -60 0 aerostone:signal_xor[facing=east]' \
-  'server setblock 20 -60 10 aerostone:signal_and[facing=east]' 'server setblock 30 -60 10 aerostone:signal_and[facing=east]' \
-  'server setblock 40 -60 5 aerostone:signal_or[facing=east]'
+printf '%s\n' 'server setblock 20 -60 0 int16stone:signal_xor[facing=east]' 'server setblock 30 -60 0 int16stone:signal_xor[facing=east]' \
+  'server setblock 20 -60 10 int16stone:signal_and[facing=east]' 'server setblock 30 -60 10 int16stone:signal_and[facing=east]' \
+  'server setblock 40 -60 5 int16stone:signal_or[facing=east]'
 pc 20 -60 -1 north; pc 20 -60 1 south
 pc 30 -60 -1 north; pc 30 -60 1 south
 pc 20 -60 9 north; pc 20 -60 11 south
@@ -38,7 +38,7 @@ pc 40 -60 4 north; pc 40 -60 6 south
 pc 21 -60 0 east; pc 21 -60 10 east; pc 31 -60 10 east
 
 # Divider. Timer at 60,-60,0 (default length 10, period 20) into a T flip-flop at 70,-60,0 through its back face.
-printf '%s\n' 'server setblock 60 -60 0 aerostone:signal_timer[facing=east]' 'server setblock 70 -60 0 aerostone:signal_t_flip_flop[facing=east]'
+printf '%s\n' 'server setblock 60 -60 0 int16stone:signal_timer[facing=east]' 'server setblock 70 -60 0 int16stone:signal_t_flip_flop[facing=east]'
 pc 61 -60 0 east; pc 69 -60 0 west
 
 # Wires (written under the freeze)
@@ -90,4 +90,4 @@ $B --timeout 60 quit > /dev/null 2>&1
 wait $G
 cat build/schemes.out
 # a WARN or ERROR naming an aerostone resource means a dangling model, texture or blockstate reference
-test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "aerostone:|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }
+test $R -eq 0 && test run/logs/latest.log -nt build/smoke-start && ! grep -E "/(ERROR|FATAL)\]" run/logs/latest.log && ! { grep -E "(aerostone|int16stone):|com\.aerostone" run/logs/latest.log | grep -E "/(WARN|ERROR)\]"; }

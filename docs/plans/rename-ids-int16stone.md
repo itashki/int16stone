@@ -28,7 +28,7 @@ In `scripts/inworld-wires.sh`, add an alias check that fails the script through 
 - `give` an `aerostone:punch_card` carrying an `aerostone:circuit` component, then assert that the player holds an `int16stone:punch_card` with `int16stone:circuit`. This proves that component aliases decode.
 The block entity type alias cannot be reached by command and stays unchecked.
 Done when: nix develop -c ./gradlew test && grep -q 'aerostone:reader' scripts/inworld-wires.sh && grep -q 'int16stone:connector' scripts/inworld-circuit.sh && scripts/inworld-wires.sh (Bash tool 10-minute timeout, no dev client already running)
-Status: todo
+Status: done
 
 ## Step 3: Art sources and architecture map
 Files: art/*.java, art/*.bbmodel, docs/architecture.md

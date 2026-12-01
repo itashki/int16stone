@@ -6,6 +6,8 @@ import com.aerostone.CircuitEditPayload;
 import com.aerostone.GateOp;
 import com.aerostone.SignalCircuitBlockEntity;
 import com.aerostone.SignalCircuitMenu;
+import com.aerostone.SignalNetwork;
+import java.util.Arrays;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
@@ -26,6 +28,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -47,6 +50,11 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     private int sel = -1; // selected node (settings panel)
     private final EditBox[] boxes = new EditBox[2];
     private boolean loading;
+    private int dragNode = -1, dragX, dragY;
+    private double dragDx, dragDy;
+    private boolean dragMoved;
+    private final int[][] liveIn = new int[6][16]; // live terminal inputs (NONE until the first payload)
+    private boolean[] hasLive = new boolean[0]; // per local node: a live entry with the same id exists
 
     public SignalCircuitScreen(SignalCircuitMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
@@ -208,7 +216,29 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         g.fill(Math.min(xm, x2), y2, Math.max(xm, x2) + 1, y2 + 1, color);
     }
 
+    /** Copies the menu's live arrays onto the local design: nodes by id (never by index), inputs from the 96 values. */
+    private void syncLive() {
+        for (int[] r : liveIn) Arrays.fill(r, SignalNetwork.NONE);
+        hasLive = new boolean[design.nodes.size()];
+        int[] ids = menu.liveIds;
+        for (int i = 0; i < hasLive.length; i++) {
+            Circuit.Node n = design.nodes.get(i);
+            n.output = SignalNetwork.NONE;
+            for (int k = 0; ids != null && k < ids.length; k++)
+                if (ids[k] == n.id) {
+                    n.output = menu.liveOutputs[k];
+                    hasLive[i] = true;
+                }
+        }
+        if (menu.liveInputs != null) for (int s = 0; s < 6; s++) System.arraycopy(menu.liveInputs, s * 16, liveIn[s], 0, 16);
+    }
+
+    private static String val(int v) {
+        return v == SignalNetwork.NONE ? "-" : Integer.toString(v);
+    }
+
     private void renderCircuit(GuiGraphics g, int mouseX, int mouseY) {
+        syncLive();
         List<Pin> pins = pins();
         for (int s = 0; s < 6; s++) {
             ResourceLocation tex = ResourceLocation.fromNamespaceAndPath("aerostone", "textures/block/circuit_sign_" + Circuit.CircuitSign.values()[s].name().toLowerCase() + ".png");
@@ -229,11 +259,20 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         }
         g.disableScissor();
         g.enableScissor(leftPos + 40, topPos + 40, leftPos + 280, topPos + 160);
-        for (Circuit.Node n : design.nodes) {
+        for (int i = 0; i < design.nodes.size(); i++) {
+            Circuit.Node n = design.nodes.get(i);
             int x = ox() + n.x, y = oy() + n.y;
-            g.fill(x, y, x + NW, y + nodeH(n), design.nodes.indexOf(n) == sel ? 0xFFFFFF55 : 0xFF888888);
+            g.fill(x, y, x + NW, y + nodeH(n), i == sel ? 0xFFFFFF55 : 0xFF888888);
             g.fill(x + 1, y + 1, x + NW - 1, y + nodeH(n) - 1, 0xFF333333);
             g.renderItem(new ItemStack(itemOf(n)), x + 10, y + (nodeH(n) - 16) / 2);
+            if (hasLive[i]) g.drawString(font, val(n.output), x + 2, y - 9, 0xFF55FF55, false);
+            if (n.op == GateOp.TIMER) {
+                int[] in = design.nodeInputs(i, liveIn), w = GateOp.timerWindow(in[0], in[1]);
+                int by = y + nodeH(n) + 1, mk = x + (int) (minecraft.level.getGameTime() % w[1]) * NW / w[1];
+                g.fill(x, by, x + NW, by + 3, 0xFF555555);
+                g.fill(x, by, x + NW * w[0] / w[1], by + 3, 0xFF55AA55);
+                if (hasLive[i]) g.fill(mk, by - 1, mk + 1, by + 4, 0xFFFFFFFF);
+            }
         }
         g.disableScissor();
         Pin hot = pinAt(mouseX, mouseY);
@@ -257,10 +296,16 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         if (p != null) {
             Component name = p.id < 0 ? Component.translatable("gui.aerostone.circuit.sign." + Circuit.CircuitSign.values()[-p.id - 1].name().toLowerCase())
                     : Component.translatable("gui.aerostone.gate.port." + (p.source ? "out" : design.nodes.get(p.id).op.port(p.port).toLowerCase()));
+            MutableComponent t = Component.empty().append(name);
+            String sep = ": ";
             if (p.id < 0)
                 for (Circuit.Wire w : design.wires)
-                    if (p.source ? w.from() == p.id : w.to() == p.id) return Component.empty().append(name).append(": ").append(chanName(w.channel()));
-            return name;
+                    if (p.source ? w.from() == p.id : w.to() == p.id) {
+                        t.append(sep).append(chanName(w.channel())).append(" = " + val(design.wireValue(w, liveIn)));
+                        sep = ", ";
+                    }
+            if (p.id >= 0 && !p.source) t.append(": " + val(design.nodeInputs(p.id, liveIn)[p.port]));
+            return t;
         }
         int n = nodeAt(mx, my);
         if (n >= 0) return itemOf(design.nodes.get(n)).getDescription();
@@ -288,7 +333,11 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
             int col = (int) (mx - leftPos - 8) / 18, i = col + (int) (my - topPos - 166) / 18 * 16;
             if (mx >= leftPos + 8 && my >= topPos + 166 && col < 16 && i >= 0 && i < pal.size()) selected = pal.get(i) == selected ? -1 : pal.get(i);
             else if (nodeAt(mx, my) >= 0) {
-                sel = nodeAt(mx, my);
+                sel = dragNode = nodeAt(mx, my);
+                dragX = design.nodes.get(sel).x;
+                dragY = design.nodes.get(sel).y;
+                dragDx = dragDy = 0;
+                dragMoved = false;
                 updateBoxes();
             } else if (selected >= 0 && inField(mx, my)
                     && design.addNode(selected == PAL ? null : GateOp.values()[selected], (int) mx - ox() - NW / 2, (int) my - oy() - 8) >= 0) send();
@@ -365,6 +414,13 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
             panY += dy;
             return true;
         }
+        if (button == 0 && dragNode >= 0 && dragNode < design.nodes.size()) {
+            dragDx += dx;
+            dragDy += dy;
+            dragMoved = true;
+            design.moveNode(dragNode, dragX + (int) Math.round(dragDx), dragY + (int) Math.round(dragDy));
+            return true;
+        }
         if (!pressed) return super.mouseDragged(x, y, button, dx, dy);
         dragged += Math.abs(dx) + Math.abs(dy);
         yaw += dx * 0.8;
@@ -378,6 +434,11 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
             wiring = false;
             Pin to = pinAt(x, y);
             if (to != null && !to.source && design.connect(wireFrom, to.id, to.port, channel)) send();
+            return true;
+        }
+        if (dragNode >= 0 && button == 0) {
+            if (dragMoved) send();
+            dragNode = -1;
             return true;
         }
         if (pressed && button == 0) {

@@ -54,7 +54,7 @@ Do:
 - Draw each node's live output and the timer bar, and add live values to pin tooltips (Decisions). Build the live input grid from the menu's arrays and match nodes by id, so a local copy that is one edit ahead never shows another node's value.
 - If the lang file needs a new key for "no signal" or the tooltip wording, add it.
 Done when: `nix develop -c ./gradlew test` and `grep -q moveNode src/main/java/com/aerostone/client/SignalCircuitScreen.java` and `grep -q nodeInputs src/main/java/com/aerostone/client/SignalCircuitScreen.java`
-Status: todo
+Status: done
 
 ## Step 5: Load grace and the unload and restart check
 Files: src/main/java/com/aerostone/SignalCircuitBlockEntity.java, scripts/inworld-circuit.sh

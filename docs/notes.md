@@ -9,6 +9,8 @@
 - `BlockEntity.onLoad()` runs from `Level.tickBlockEntities` (the `freshBlockEntities` list) on the first block entity tick pass after the chunk adds it, i.e. when the chunk loads, not when it starts ticking (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`).
 - `/execute if loaded <pos>` is true only for an ENTITY_TICKING chunk with entities loaded (`ExecuteCommand.isChunkLoaded`), so `unless loaded` can pass while the chunk is still in memory (same jar).
 - `/tick freeze` stops block entity ticking: `Level.tickBlockEntities` reads `tickRateManager().runsNormally()` before ticking them (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`). Useful for writing both ends of a connector link by `data merge` in a test before `serverTick` sees a half-written link.
+- `Level.getBlockEntity` and `getBlockState` on the server thread go through `ServerChunkCache.getChunk(x, z, FULL, true)`. On a miss of its 4-entry cache that adds a `TicketType.UNKNOWN` ticket (level 33, timeout 1 tick) to the chunk; `Level.isLoaded` / `hasChunk` add none. Touching a block entity every tick therefore keeps its chunk loaded (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`, `ServerChunkCache.java` and `TicketType.java`; measured in game: at render distance 12 an untouched chunk unloads past 14 chunks from the player, while a wire chain searched every tick stayed loaded at 15 to 18).
+- `/clone` copies block entity NBT, so a cloned connector carries the original's `uuid` and `links` (observed in game).
 
 ## Vanilla blocks and models (1.21.1)
 - `MultifaceBlock` keys its faces with `PipeBlock.PROPERTY_BY_DIRECTION`: property `d` true means a face on the cell's `d` side, attached to `pos.relative(d)`. Its `canBeReplaced` is `hasAnyVacantFace`, and `getStateForPlacement` takes the first valid face along `ctx.getNearestLookingDirections()`, adding it to the state already in the cell (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`).
@@ -23,10 +25,14 @@
 - Blockpilot `leave` saves and quits singleplayer to the title screen (a full integrated server stop); `join world <folder>` opens a world again. `save`/`restore` copy a world folder by name (strings in `Help.class` of blockpilot-neoforge-1.4.2.jar in ~/.gradle; arguments not run).
 - Blockpilot `use <target> sneak` right-clicks while sneaking (`InteractCommands` strings in blockpilot-neoforge-1.4.2.jar; example `use ~1,0,0 sneak`); `sneak on`/`sneak off` holds it (`MovementCommands`). Not run.
 - Blockpilot held items: `server give @p <item>[components]`, `select <item>`, then `use <x,y,z> at u,v,w` right-clicks a block with it. `place` refuses an occupied position, so use `use` to add a face to an existing wire cell. An action that errs stops the script unless it starts with `?`.
+- `perf <duration> <name>` prints `server be <type> <n>ms/t`, `change <block> <n>/s` and `in|out <packet> <n>/s` lines and saves `run/blockpilot/perf/<name>.json`, which also has bytes per packet type (run on 2026-12-01).
+- `server execute if block <pos> <block>` answers `That position is not loaded` for a chunk that is not fully loaded and does not load it, so it tells loaded from unloaded without side effects (run). Keep such tests away from x/z 0: spawn chunks stay loaded.
+- One running client can run several in-world scripts in a row: start each with `?leave; ?delete world <name>` and leave out the launch and `quit` lines (run).
 
 ## Menu sync (1.21.1)
 - `ClientboundContainerSetDataPacket` writes each `ContainerData` value with `writeShort`, so a data slot syncs exactly -32768..32767 (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`).
 - `ServerboundContainerButtonClickPacket` sends `buttonId` as a VarInt, and `ServerGamePacketListenerImpl.handleContainerButtonClick` passes it to `clickMenuButton` unchecked, so negative button ids arrive intact; the menu must range-check it (same jar).
+- `EditBox.setValue` always calls the responder, also when the text is unchanged, so a screen that sets a box every tick sends its responder's packet every tick (same jar, `EditBox.java`).
 
 ## Client input (1.21.1, NeoForge 21.1.268)
 - `Minecraft.pickBlock()` returns before firing `ClientHooks.onClickInput` (`InputEvent.InteractionKeyMappingTriggered`) when `hitResult` is MISS, so a middle-click at something in open air never reaches that event (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`).
@@ -54,12 +60,15 @@
 
 - Schematicannon NBT: `BlockHelper.prepareBlockEntityData` writes a block entity's data only when its type has a `SafeNbtWriterRegistry` entry, its block is in the block tag `create:safe_nbt` (full `saveWithFullMetadata`), or the entity implements `PartialSafeNBT`; the result then goes through catnip `NBTProcessors.process`. Otherwise the cannon places the block with no data.
 - Schematic rotation: `SchematicInstances.loadWorld` calls `StructureTransform.apply(BlockEntity)` on every block entity of the placed schematic; that runs the `MovedBlockTransformerRegistries.BLOCK_ENTITY_TRANSFORMERS` entry for the entity's type, else `TransformableBlockEntity.transform` if implemented. Vanilla template rotation touches block states only, never block entity data. `StructureTransform` has `rotateFacing(Direction)` and `mirrorFacing(Direction)`.
+- Schematic and Quill saves from the client: `SchematicAndQuillHandler.saveSchematic` passes `Minecraft.getInstance().level` to `SchematicExport.saveSchematic`, so a schematic holds what the client block entity has (javap on the create-1.21.1-6.0.10-280 jar). Vanilla creative pick-with-data (`Minecraft.addCustomNbtData`) also saves the client copy. An update tag must therefore keep everything a schematic or a picked item should carry.
 
 ## Flywheel 1.0.6
 - `flywheel-neoforge-1.21.1-1.0.6.jar` holds both the API and lib classes (`dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer.builder(type).factory(...).apply()`), so it alone suffices as a `compileOnly` dependency.
 
 ## Tooling
 - The system has no `unzip` and Python has no PIL; list or extract jar entries with `python3 -I -c 'import zipfile ...'`, and run `javap` through `nix develop -c`.
+- `./gradlew test` can be served from the build cache (`:test FROM-CACHE`); `cleanTest test --no-build-cache` really runs the tests.
+- `runServer` and `runGameTestServer` fail in this dev setup during mod construction of Simulated 1.3.2 (`SimBlocks.register` loads the client `Screen` class on the dedicated-server dist). With a Gradle init script that excludes the groups `dev.simulated_team.simulated` and `dev.eriksonn.aeronautics` from the runtime configurations (plus `--no-configuration-cache`), all mods construct and `runGameTestServer` stops at `No test functions were given!`, because the project registers no GameTests (run on 2026-12-01).
 
 ## Menus and config (NeoForge 21.1.268)
 - `IPlayerExtension.openMenu(MenuProvider, BlockPos)` writes the pos as extra open data (`openMenu(provider, buf -> buf.writeBlockPos(pos))`); the client side reads it through a menu type made with `IMenuTypeExtension.create(IContainerFactory)` (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`).
@@ -79,3 +88,4 @@
 - `RegisterPayloadHandlersEvent.registrar(String version)` returns a `PayloadRegistrar` with `playToServer(CustomPacketPayload.Type<T>, StreamCodec<? super RegistryFriendlyByteBuf, T>, IPayloadHandler<T>)`; the client sends with `PacketDistributor.sendToServer(payload)` (verified in `build/moddev/artifacts/neoforge-21.1.268-sources.jar`). Handler thread not checked.
 - `PayloadRegistrar.playToClient(Type<T>, StreamCodec<? super RegistryFriendlyByteBuf, T>, IPayloadHandler<T>)` exists alongside `playToServer` (same jar).
 - `ServerPlayer.tick` calls `containerMenu.broadcastChanges()` every tick, so an open menu can push per-tick data from `broadcastChanges` (same jar).
+- The 32767-byte serverbound limit sits only in `DiscardedPayload.codec` (unregistered payloads). A registered payload is read by its own codec (`CustomPacketPayload.codec` asks `NetworkRegistry.getCodec`), so a `ByteBufCodecs.COMPOUND_TAG` field is bounded only by its 2 MB `NbtAccounter` quota, where an empty compound in a list costs 52 bytes (same jar).

@@ -35,7 +35,7 @@ Status: done
 Files: src/main/java/com/aerostone/client/SignalCircuitScreen.java, src/main/resources/assets/aerostone/lang/en_us.json
 Do: Remove `channelButton`. In the Circuit tab only, draw 17 swatches where it was: 16 dye colours (`DyeColor.byId(c).getTextColor()`), then a rainbow one for "all" (-1). Frame the selected one. A left click on a swatch sets `channel` (handled in `clickCircuit` before the pin and palette logic), and hovering one shows `chanName` in `tip`. Add `private static int wireColor(boolean terminalEnd, int channel)`, which returns the ARGB colour or a `RAINBOW` sentinel for a terminal end on -1, and a drawer `wire(g, x1, y1, x2, y2, color)` that draws `line` or, for `RAINBOW`, dashes along the same three-segment path. Committed wires use them per Decisions: terminal end with channel >= 0 is the dye colour, terminal end with -1 is the rainbow, node to node is white. Drop the `gui.aerostone.circuit.wire_channel` lang key if nothing uses it any more.
 Done when: `nix develop -c ./gradlew test` and `! grep -q channelButton src/main/java/com/aerostone/client/SignalCircuitScreen.java` and `grep -q wireColor src/main/java/com/aerostone/client/SignalCircuitScreen.java`
-Status: todo
+Status: done
 
 ## Step 5: Wire from either end, previews coloured like the result
 Files: src/main/java/com/aerostone/client/SignalCircuitScreen.java

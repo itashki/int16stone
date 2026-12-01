@@ -28,6 +28,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.level.block.state.BlockState;
@@ -47,7 +48,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     private record Pin(boolean source, int id, int port, int x, int y) {}
     private int panX, panY, channel = -1, selected = -1, wireFrom;
     private boolean wiring;
-    private Button channelButton;
+    private static final int RAINBOW = 0; // wireColor sentinel: real colours always have alpha FF
     private int sel = -1; // selected node (settings panel)
     private final EditBox[] boxes = new EditBox[2];
     private boolean loading;
@@ -77,10 +78,6 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
                 .bounds(leftPos + 8, topPos + 18, 60, 16).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.aerostone.circuit.tab.circuit"), b -> setTab(false))
                 .bounds(leftPos + 72, topPos + 18, 60, 16).build());
-        channelButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
-            channel = channel == 15 ? -1 : channel + 1;
-            setTab(false);
-        }).bounds(leftPos + 140, topPos + 18, 172, 16).build());
         for (int f = 0; f < 2; f++) {
             int field = f;
             EditBox box = new EditBox(font, leftPos + 50 + f * 130, topPos + 203, 50, 14, title);
@@ -120,9 +117,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
 
     private void setTab(boolean sides) {
         sidesTab = sides;
-        channelButton.visible = !sides;
         updateBoxes();
-        channelButton.setMessage(Component.translatable("gui.aerostone.circuit.wire_channel", chanName(channel)));
     }
 
     @Override
@@ -217,6 +212,35 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         return -1;
     }
 
+    /** ARGB of a wire: dye colour or rainbow on a terminal end, white node to node. */
+    private static int wireColor(boolean terminalEnd, int channel) {
+        return !terminalEnd ? 0xFFFFFFFF : channel < 0 ? RAINBOW : 0xFF000000 | DyeColor.byId(channel).getTextColor();
+    }
+
+    private static void wire(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
+        if (color != RAINBOW) {
+            line(g, x1, y1, x2, y2, color);
+            return;
+        }
+        int xm = (x1 + x2) / 2, i = 0;
+        int[][] seg = {{x1, y1, xm, y1}, {xm, y1, xm, y2}, {xm, y2, x2, y2}};
+        for (int[] s : seg)
+            for (int x = s[0], y = s[1], dx = Integer.signum(s[2] - x), dy = Integer.signum(s[3] - y);; x += dx, y += dy, i++) {
+                if (i / 3 % 2 == 0) g.fill(x, y, x + 1, y + 1, 0xFF000000 | Mth.hsvToRgb(i / 6 % 8 / 8f, 1, 1));
+                if (x == s[2] && y == s[3]) break;
+            }
+    }
+
+    /** Left edge of channel swatch {@code i}; they sit where the old channel button was. */
+    private int swatchX(int i) {
+        return leftPos + 140 + i * 10;
+    }
+
+    private int swatchAt(double mx, double my) {
+        int i = ((int) mx - leftPos - 140) / 10;
+        return !sidesTab && mx >= leftPos + 140 && i < 17 && my >= topPos + 18 && my < topPos + 34 ? (i == 16 ? -1 : i) : -2;
+    }
+
     private static void line(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
         int xm = (x1 + x2) / 2;
         g.fill(Math.min(x1, xm), y1, Math.max(x1, xm) + 1, y1 + 1, color);
@@ -259,7 +283,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
             Pin a = pins.stream().filter(p -> p.source && p.id == w.from()).findFirst().orElse(null);
             Pin b = pins.stream().filter(p -> !p.source && p.id == w.to() && p.port == w.port()).findFirst().orElse(null);
             if (a != null && b != null)
-                line(g, a.x, a.y, b.x, b.y, w.channel() >= 0 && (w.from() < 0 || w.to() < 0) ? 0xFF000000 | DyeColor.byId(w.channel()).getTextColor() : 0xFFCCCCCC);
+                wire(g, a.x, a.y, b.x, b.y, wireColor(w.from() < 0 || w.to() < 0, w.channel()));
         }
         if (wiring) {
             Pin a = pins.stream().filter(p -> p.source && p.id == wireFrom).findFirst().orElse(null);
@@ -283,6 +307,12 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
             }
         }
         g.disableScissor();
+        for (int i = 0; i < 17; i++) {
+            int x = swatchX(i), c = i == 16 ? -1 : i;
+            if (c == channel) g.fill(x - 1, topPos + 22, x + 9, topPos + 32, 0xFFFFFFFF);
+            if (c < 0) for (int k = 0; k < 8; k++) g.fill(x + k, topPos + 23, x + k + 1, topPos + 31, 0xFF000000 | Mth.hsvToRgb(k / 8f, 1, 1));
+            else g.fill(x, topPos + 23, x + 8, topPos + 31, 0xFF000000 | DyeColor.byId(c).getTextColor());
+        }
         Pin hot = pinAt(mouseX, mouseY);
         for (Pin p : pins) g.fill(p.x - 2, p.y - 2, p.x + 3, p.y + 3, p.equals(hot) ? 0xFFFFFF55 : 0xFFFFFFFF);
         if (boxes[0].visible) {
@@ -300,6 +330,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
 
     /** Hover text for a pin, a node or a palette item. */
     private Component tip(int mx, int my) {
+        if (swatchAt(mx, my) > -2) return chanName(swatchAt(mx, my));
         Pin p = pinAt(mx, my);
         if (p != null) {
             Component name = p.id < 0 ? Component.translatable("gui.aerostone.circuit.sign." + Circuit.CircuitSign.values()[-p.id - 1].name().toLowerCase())
@@ -325,7 +356,8 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
 
     private boolean clickCircuit(double mx, double my, int button) {
         Pin p = pinAt(mx, my);
-        if (button == 0 && p != null && p.source) {
+        if (button == 0 && swatchAt(mx, my) > -2) channel = swatchAt(mx, my);
+        else if (button == 0 && p != null && p.source) {
             wiring = true;
             wireFrom = p.id;
         } else if (button == 1) {

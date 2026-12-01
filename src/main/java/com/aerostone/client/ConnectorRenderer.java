@@ -96,7 +96,8 @@ public class ConnectorRenderer implements BlockEntityRenderer<ConnectorBlockEnti
         float half = channel == SignalNetwork.BIG ? 0.07f : 0.045f;
         int light = LightTexture.FULL_BRIGHT;
         ribbon(vc, m, (float) d.x, (float) d.y, (float) d.z, len, 0, half, 0, down, light, channel);
-        ribbon(vc, m, (float) d.x, (float) d.y, (float) d.z, len, px * half, 0, pz * half, down, light, channel);
+        // leash is a connected strip: fetch again so the second ribbon does not join the first with a stray band
+        ribbon(buffers.getBuffer(RenderType.leash()), m, (float) d.x, (float) d.y, (float) d.z, len, px * half, 0, pz * half, down, light, channel);
         buffers.endBatch(RenderType.leash());
         pose.popPose();
     }

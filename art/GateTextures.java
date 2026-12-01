@@ -11,7 +11,7 @@ public class GateTextures {
     static final String OUT = "src/main/resources/assets/int16stone/textures/block/";
     static final int EDGE = 0x24242a, RIM = 0x6e6e78, PANEL = 0x18181c, BLUE = 0x285abe, LETTER = 0x9ac0ff;
     static final int[] CASING = {0x34343a, 0x35353b, 0x38383e, 0x32323a, 0x3a3a40, 0x37373d, 0x3b3b41};
-    static final int ARITH = 0xe8962a, LOGIC = 0x3cc8e0, BITWISE = 0x58d058, MEMORY = 0xb070e8, TIMER = 0xf0e040;
+    static final int ARITH = 0xe8962a, LOGIC = 0x3cc8e0, BITWISE = 0x58d058, MEMORY = 0xb070e8, TIMER = 0xf0e040, RANDOM = 0xe85a9a;
 
     static final Map<String, String[]> G = new HashMap<>();
     static {
@@ -25,6 +25,7 @@ public class GateTextures {
         G.put("R", new String[]{"##.", "#.#", "##.", "#.#", "#.#"});
         G.put("S", new String[]{".##", "#..", ".#.", "..#", "##."});
         G.put("T", new String[]{"###", ".#.", ".#.", ".#.", ".#."});
+        G.put("?", new String[]{"###", "..#", ".##", "...", ".#."});
         G.put("+", new String[]{"..#..", "..#..", "#####", "..#..", "..#.."});
         G.put("-", new String[]{"#####"});
         G.put("x", new String[]{"#...#", ".#.#.", "..#..", ".#.#.", "#...#"});
@@ -72,7 +73,7 @@ public class GateTextures {
         {"signal_bit_and", BITWISE, "&"}, {"signal_bit_or", BITWISE, "|"}, {"signal_bit_xor", BITWISE, "^"},
         {"signal_bit_not", BITWISE, "~"}, {"signal_shift_left", BITWISE, "<3", "<3"}, {"signal_shift_right", BITWISE, ">3", ">3"},
         {"signal_sr_latch", MEMORY, "S", "R"}, {"signal_d_flip_flop", MEMORY, "D"}, {"signal_t_flip_flop", MEMORY, "T"},
-        {"signal_timer", TIMER, "clock"},
+        {"signal_timer", TIMER, "clock"}, {"signal_random", RANDOM, "?"},
     };
     static final Object[][] INPUTS = {
         {"a", "A"}, {"b", "B"}, {"s", "S"}, {"r", "R"}, {"d", "D"}, {"clock", "tri"}, {"t", "T"}, {"length", "L"}, {"period", "P"},

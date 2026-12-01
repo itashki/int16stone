@@ -17,7 +17,7 @@ Status: done
 Files: art/GateTextures.java, src/main/resources/assets/int16stone/textures/block/signal_random.png, src/main/resources/assets/int16stone/blockstates/signal_random.json, src/main/resources/assets/int16stone/models/block/signal_random.json, src/main/resources/assets/int16stone/models/item/signal_random.json
 Do: Add a `signal_random` entry to `TOPS` in `GateTextures`. Give it a new glyph (e.g. "?" or a die face) and its own family colour. Regenerate with `nix develop -c java art/GateTextures.java` from the repo root. Commit only `signal_random.png` and whatever the run rewrites identically; check `git status` for unintended changes to other PNGs. Copy the blockstate and item model from `signal_timer`. The block model takes `up` = `signal_random`, `north` = `signal_gate_output`, `down` = `signal_gate_bottom`, and `signal_gate_side` on the west, east, south and particle faces.
 Done when: nix develop -c ./gradlew test && test -f src/main/resources/assets/int16stone/textures/block/signal_random.png && grep -q signal_gate_output src/main/resources/assets/int16stone/models/block/signal_random.json
-Status: todo
+Status: done
 
 ## Step 3: Data, lang, docs, in-world list
 Files: src/main/resources/data/int16stone/loot_table/blocks/signal_random.json, src/main/resources/data/int16stone/recipe/stonecutting/signal_random.json, src/main/resources/data/minecraft/tags/block/mineable/pickaxe.json, src/main/resources/assets/int16stone/lang/en_us.json, scripts/inworld-gates.sh, docs/architecture.md

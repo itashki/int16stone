@@ -81,8 +81,7 @@ public class WireCoilItem extends Item {
             say(player, "invalid");
         } else if (start.pos().equals(pos)) {
             say(player, "cancelled");
-        // Either end may sit on a Sable sub-level, whose blocks live far away in its plot; Companion measures in world space.
-        } else if (SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(start.pos()), Vec3.atCenterOf(pos)) >= (big ? BIG_MAX_LENGTH * BIG_MAX_LENGTH : MAX_LENGTH * MAX_LENGTH)) {
+        } else if (tooFar(level, start.pos(), pos)) {
             say(player, big ? "too_far_big" : "too_far");
         } else if (blocked(level, start.pos(), pos)) {
             say(player, "blocked");
@@ -92,7 +91,7 @@ public class WireCoilItem extends Item {
                 || a.links().containsKey(b.uuid())) {
             say(player, "invalid");
         } else {
-            int channel = big ? SignalNetwork.BIG : color == null ? SignalNetwork.MULTI : color.getId();
+            int channel = channel();
             a.link(b.uuid(), channel);
             b.link(a.uuid(), channel);
             stack.consume(1, player);
@@ -101,8 +100,17 @@ public class WireCoilItem extends Item {
         return InteractionResult.CONSUME;
     }
 
+    public int channel() {
+        return big ? SignalNetwork.BIG : color == null ? SignalNetwork.MULTI : color.getId();
+    }
+
+    public boolean tooFar(Level level, BlockPos a, BlockPos b) {
+        // Either end may sit on a Sable sub-level, whose blocks live far away in its plot; Companion measures in world space.
+        return SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(a), Vec3.atCenterOf(b)) >= (big ? BIG_MAX_LENGTH * BIG_MAX_LENGTH : MAX_LENGTH * MAX_LENGTH);
+    }
+
     // shortcut: tests the straight line in this level's own coordinates, so wires between two sub-levels (or one and the world) are not checked; the sag is ignored
-    private static boolean blocked(Level level, BlockPos a, BlockPos b) {
+    public static boolean blocked(Level level, BlockPos a, BlockPos b) {
         if (a.distSqr(b) > 40 * 40) return false;
         return BlockGetter.traverseBlocks(Vec3.atCenterOf(a), Vec3.atCenterOf(b), null,
                 (c, p) -> !p.equals(a) && !p.equals(b) && !level.getBlockState(p).getCollisionShape(level, p).isEmpty(), c -> false);

@@ -63,6 +63,11 @@ public class AerostoneClient {
     }
 
     @SubscribeEvent
+    public static void previewWire(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
+        if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_PARTICLES) WirePreview.render(event);
+    }
+
+    @SubscribeEvent
     public static void drawReader(RenderGuiEvent.Post event) {
         ReaderHud.onRender(event);
     }

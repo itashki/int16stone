@@ -46,8 +46,8 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     // Circuit tab state (all client-only)
     private static final int NW = 36, PAL = 28; // node width; palette index of the emitter
     private record Pin(boolean source, int id, int port, int x, int y) {}
-    private int panX, panY, channel = -1, selected = -1, wireFrom;
-    private boolean wiring;
+    private int panX, panY, channel = -1, selected = -1;
+    private Pin wireStart; // pin a wire drag began on; null when not wiring
     private static final int RAINBOW = 0; // wireColor sentinel: real colours always have alpha FF
     private int sel = -1; // selected node (settings panel)
     private final EditBox[] boxes = new EditBox[2];
@@ -285,9 +285,10 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
             if (a != null && b != null)
                 wire(g, a.x, a.y, b.x, b.y, wireColor(w.from() < 0 || w.to() < 0, w.channel()));
         }
-        if (wiring) {
-            Pin a = pins.stream().filter(p -> p.source && p.id == wireFrom).findFirst().orElse(null);
-            if (a != null) line(g, a.x, a.y, mouseX, mouseY, 0xFFFFFF55);
+        if (wireStart != null) {
+            Pin end = pinAt(mouseX, mouseY);
+            boolean term = wireStart.id < 0 || end != null && end.source != wireStart.source && end.id < 0;
+            wire(g, wireStart.x, wireStart.y, mouseX, mouseY, wireColor(term, channel));
         }
         g.disableScissor();
         g.enableScissor(leftPos + 40, topPos + 40, leftPos + 280, topPos + 160);
@@ -357,10 +358,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     private boolean clickCircuit(double mx, double my, int button) {
         Pin p = pinAt(mx, my);
         if (button == 0 && swatchAt(mx, my) > -2) channel = swatchAt(mx, my);
-        else if (button == 0 && p != null && p.source) {
-            wiring = true;
-            wireFrom = p.id;
-        } else if (button == 1) {
+        else if (button == 0 && p != null) wireStart = p; else if (button == 1) {
             int n = nodeAt(mx, my);
             if (p != null) design.clearPin(p.source, p.id, p.port);
             else if (n >= 0) design.removeNode(n);
@@ -492,10 +490,13 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
 
     @Override
     public boolean mouseReleased(double x, double y, int button) {
-        if (wiring && button == 0) {
-            wiring = false;
-            Pin to = pinAt(x, y);
-            if (to != null && !to.source && design.connect(wireFrom, to.id, to.port, channel)) send();
+        if (wireStart != null && button == 0) {
+            Pin to = pinAt(x, y), a = wireStart;
+            wireStart = null;
+            if (to != null && to.source != a.source) {
+                Pin src = a.source ? a : to, snk = a.source ? to : a;
+                if (design.connect(src.id, snk.id, snk.port, channel)) send();
+            }
             return true;
         }
         if (dragNode >= 0 && button == 0) {

@@ -41,7 +41,7 @@ Status: done
 Files: src/main/java/com/aerostone/client/SignalCircuitScreen.java
 Do: A left press on any pin starts wiring and remembers that pin (`Pin wireStart`, which replaces `wireFrom`). On release over a pin of the opposite kind, call `design.connect` with the source and sink sides worked out from the two pins, then `send()`. Otherwise cancel. Right-click clearing is unchanged. The preview line runs from the start pin to the cursor. It uses the Step 4 colour rule, treating the hovered opposite-kind pin (if any) as the other end: white for node to node, otherwise the current channel's colour or the rainbow. A start pin that is a terminal fixes the channel colour at once. The model already replaces a same-pair wire (Step 1), so the screen adds no checks of its own.
 Done when: `nix develop -c ./gradlew test` and `grep -q wireStart src/main/java/com/aerostone/client/SignalCircuitScreen.java` and `! grep -q wireFrom src/main/java/com/aerostone/client/SignalCircuitScreen.java`
-Status: todo
+Status: done
 
 ## Step 6: Drag nodes in from the palette
 Files: src/main/java/com/aerostone/client/SignalCircuitScreen.java

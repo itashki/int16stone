@@ -31,6 +31,12 @@ public final class CircuitFacePick {
         return axis == 0 ? (pos ? 5 : 4) : axis == 1 ? (pos ? 1 : 0) : (pos ? 3 : 2);
     }
 
+    /** True when {@code face} points toward the viewer, so the signs behind the cube are not drawn over the front ones. */
+    public static boolean faces(double yawDeg, double pitchDeg, net.minecraft.core.Direction face) {
+        double[] d = back(yawDeg, pitchDeg, 0, 0, 1);
+        return d[0] * face.getStepX() + d[1] * face.getStepY() + d[2] * face.getStepZ() > 0;
+    }
+
     private static double[] back(double yaw, double pitch, double x, double y, double z) {
         double p = Math.toRadians(-pitch), w = Math.toRadians(-yaw);
         double y1 = y * Math.cos(p) - z * Math.sin(p), z1 = y * Math.sin(p) + z * Math.cos(p);

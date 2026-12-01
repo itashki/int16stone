@@ -283,7 +283,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
             g.blit(tex, leftPos + 296, topPos + 40 + s * 20, 0, 0, 16, 16, 16, 16);
         }
         g.fill(leftPos + 40, topPos + 40, leftPos + 280, topPos + 160, 0xFF111111);
-        g.enableScissor(leftPos + 8, topPos + 40, leftPos + 312, topPos + 160);
+        g.enableScissor(leftPos + 26, topPos + 40, leftPos + 294, topPos + 160); // between the sign columns
         for (Circuit.Wire w : design.wires) {
             Pin a = pins.stream().filter(p -> p.source && p.id == w.from()).findFirst().orElse(null);
             Pin b = pins.stream().filter(p -> !p.source && p.id == w.to() && p.port == w.port()).findFirst().orElse(null);
@@ -320,7 +320,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
             else g.fill(x, topPos + 23, x + 8, topPos + 31, 0xFF000000 | DyeColor.byId(c).getTextColor());
         }
         Pin hot = pinAt(mouseX, mouseY);
-        for (Pin p : pins) g.fill(p.x - 2, p.y - 2, p.x + 3, p.y + 3, p.equals(hot) ? 0xFFFFFF55 : 0xFFFFFFFF);
+        for (Pin p : pins) if (p.id < 0 || inField(p.x, p.y)) g.fill(p.x - 2, p.y - 2, p.x + 3, p.y + 3, p.equals(hot) ? 0xFFFFFF55 : 0xFFFFFFFF);
         if (boxes[0].visible) {
             Circuit.Node n = design.nodes.get(sel);
             g.drawString(font, Component.translatable(n.emitter ? "gui.aerostone.circuit.value" : "gui.aerostone.gate.port.length"), leftPos + 8, topPos + 206, 0xFFFFFF, false);
@@ -432,7 +432,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         drawNeighbours(g, pose, buffers, hovered >= 0);
         RenderSystem.disableDepthTest(); // signs and the highlight stay readable through the neighbours
         for (Direction d : Direction.values())
-            CircuitRenderer.drawSign(pose, buffers, design.signs[d.ordinal()], d, 0xF000F0);
+            if (CircuitFacePick.faces(yaw, pitch, d)) CircuitRenderer.drawSign(pose, buffers, design.signs[d.ordinal()], d, 0xF000F0);
         if (hovered >= 0) {
             Direction d = Direction.values()[hovered];
             // flat square on the face plane, just outside the centre block (which spans 0..1 here)
@@ -464,7 +464,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
                 return true;
             }
         if (!sidesTab) return clickCircuit(x, y, button);
-        pressed = button == 0;
+        pressed = button == 0 || button == 1;
         dragged = 0;
         return pressed;
     }
@@ -511,10 +511,11 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
             dragNode = -1;
             return true;
         }
-        if (pressed && button == 0) {
+        if (pressed && (button == 0 || button == 1)) {
             pressed = false;
             if (dragged < 3 && hovered >= 0) {
-                design.setSign(hovered, (design.signs[hovered] + 1) % Circuit.CircuitSign.values().length);
+                int n = Circuit.CircuitSign.values().length; // right button cycles back
+                design.setSign(hovered, (design.signs[hovered] + (button == 0 ? 1 : n - 1)) % n);
                 send();
             }
             return true;

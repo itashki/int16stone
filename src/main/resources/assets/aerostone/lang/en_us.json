@@ -19,6 +19,7 @@
   "block.aerostone.reader": "Reader",
   "block.aerostone.signal_decoder": "Signal Decoder",
   "block.aerostone.signal_gearbox": "Signal Gearbox",
+  "block.aerostone.sensor_pedestal": "Sensor Pedestal",
   "item.aerostone.portable_signal_reader": "Portable Signal Reader",
   "message.aerostone.signal.none": "No signal",
   "message.aerostone.signal": "Signal: %s",

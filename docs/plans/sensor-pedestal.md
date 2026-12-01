@@ -34,7 +34,7 @@ Status: done
 Files: src/main/java/com/aerostone/aeronautics/AeronauticsIntegration.java, src/main/java/com/aerostone/Aerostone.java, src/main/resources/assets/aerostone/blockstates/sensor_pedestal.json, src/main/resources/assets/aerostone/models/block/sensor_pedestal.json, src/main/resources/assets/aerostone/models/item/sensor_pedestal.json, src/main/resources/data/aerostone/loot_table/blocks/sensor_pedestal.json, src/main/resources/data/aerostone/recipe/sensor_pedestal.json, src/main/resources/assets/aerostone/lang/en_us.json
 Do: Register block + item `sensor_pedestal` ("Sensor Pedestal") in `AeronauticsIntegration`, shaped like `create/CreateIntegration` (own DeferredRegisters, joins the `aerostone` tab via the tab event), registered from `Aerostone` behind `ModList.get().isLoaded("simulated")`, using `SensorPedestalBlock` from step 2. Assets, loot and recipe per Decisions.
 Done when: `nix develop -c ./gradlew test` and `test -f src/main/resources/data/aerostone/recipe/sensor_pedestal.json`
-Status: todo
+Status: done
 
 ## Step 4: Pedestal connectors output the sensor reading
 Files: src/main/java/com/aerostone/aeronautics/SensorReadings.java, src/main/java/com/aerostone/ConnectorBlockEntity.java

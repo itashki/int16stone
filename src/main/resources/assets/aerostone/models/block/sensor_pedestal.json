@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/cube_column", "textures": {"end": "aerostone:block/reader_top", "side": "create:block/andesite_casing"}}

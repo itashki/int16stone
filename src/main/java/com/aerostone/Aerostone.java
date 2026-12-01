@@ -151,6 +151,8 @@ public final class Aerostone {
         MENUS.register(bus);
         // the signal gearbox needs Create; without it the block, item and entity type do not exist
         if (ModList.get().isLoaded("create")) com.aerostone.create.CreateIntegration.register(bus);
+        // the sensor pedestal needs Simulated (Create Aeronautics)
+        if (ModList.get().isLoaded("simulated")) com.aerostone.aeronautics.AeronauticsIntegration.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey().equals(TAB.getKey())) {
                 event.accept(CONNECTOR_ITEM.get());

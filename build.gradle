@@ -5,7 +5,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.149'
 }
 
-version = '1.0.1'
+version = '1.1.0'
 group = 'com.int16stone'
 
 // Mojang ships Java 21 to end users in 1.20.5+, so your mod should target Java 21.

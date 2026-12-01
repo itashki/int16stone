@@ -1,0 +1,275 @@
+package com.int16stone;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The Signal Circuit's design and runtime state. Pure logic with no Minecraft types; see docs/plans/signal-circuit.md.
+ * A wire end is a node index (>= 0) or a terminal: -s-1 for the terminal of sign s (input terminal as a source,
+ * output terminal as a sink).
+ */
+public final class Circuit {
+    public enum CircuitSign { SPIRAL, EYE, CROWN, KEY, FLAME, WAVE }
+
+    public static final int MAX_NODES = 64, MAX_WIRES = 256, LIMIT = 2048, MAX_TIMER = Short.MAX_VALUE;
+    private static final int NONE = SignalNetwork.NONE, SIGNS = CircuitSign.values().length, CH = SignalNetwork.CHANNELS;
+    private static final long LONG_AGO = Long.MIN_VALUE / 2;
+
+    /** A gate ({@code op}) or an emitter. A node with neither came from an unknown kind and is dropped by {@link #sanitize}. */
+    public static final class Node {
+        public GateOp op;
+        public boolean emitter;
+        public int id = -1, x, y, value, length = 10, period = 20;
+        public int output = NONE;
+        public long last = LONG_AGO;
+        public GateOp.State st = new GateOp.State();
+
+        /** From an NBT kind: a {@link GateOp} name or EMITTER; anything else gives a node that sanitize drops. */
+        public static Node of(String kind) {
+            Node n = new Node();
+            if ("EMITTER".equals(kind)) n.emitter = true;
+            else for (GateOp o : GateOp.values()) if (o.name().equals(kind)) n.op = o;
+            return n;
+        }
+
+        public String kind() { return emitter ? "EMITTER" : op.name(); }
+
+        void reset() {
+            output = NONE;
+            last = LONG_AGO;
+            st = new GateOp.State();
+        }
+    }
+
+    public record Wire(int from, int to, int port, int channel) {}
+
+    /** Face ({@code Direction} ordinal) to sign ordinal; several faces may share a sign. */
+    public final int[] signs = {0, 1, 2, 3, 4, 5};
+    public final List<Node> nodes = new ArrayList<>();
+    /** The next node id; never goes back, so a deleted node's id is not reused. */
+    public int nextId;
+    public List<Wire> wires = new ArrayList<>();
+    /** Runtime output per sign and channel (NONE = no signal). */
+    final int[][] out = new int[SIGNS][CH];
+
+    public Circuit() {
+        for (int[] o : out) Arrays.fill(o, NONE);
+    }
+
+    public int[][] outputs() {
+        int[][] c = new int[SIGNS][];
+        for (int s = 0; s < SIGNS; s++) c[s] = out[s].clone();
+        return c;
+    }
+
+    /** Clears all runtime state (outputs, memory, hold timers). */
+    public void reset() {
+        nodes.forEach(Node::reset);
+        for (int[] o : out) Arrays.fill(o, NONE);
+    }
+
+    /** Copies the runtime state of every node that has the same id and kind in {@code old}, and its terminal outputs. */
+    public void keepRuntime(Circuit old) {
+        for (Node n : nodes)
+            for (Node o : old.nodes)
+                if (o.id == n.id && o.kind().equals(n.kind())) {
+                    n.output = o.output;
+                    n.last = o.last;
+                    n.st = o.st;
+                }
+        for (int s = 0; s < SIGNS; s++) out[s] = old.out[s].clone();
+    }
+
+    /**
+     * Settles the circuit for this game time. {@code inputs[sign][channel]} is what each input terminal reads.
+     * Returns true if a DIVIDE or MODULO has a real 0 on its divisor (the block must explode).
+     */
+    public boolean tick(int[][] inputs, long time, GateOp.Overflow mode) {
+        boolean changed = true;
+        // every node changes at most once per time, so this ends; the bound is a safety net
+        for (int pass = 0; changed && pass <= nodes.size() + 1; pass++) {
+            changed = false;
+            for (int i = 0; i < nodes.size(); i++) {
+                Node n = nodes.get(i);
+                int out;
+                if (n.emitter) out = n.value;
+                else {
+                    int[] in = nodeInputs(i, inputs);
+                    if (n.op.explodes(in)) return true;
+                    out = n.op.eval(in, n.st, time, mode);
+                }
+                if (out == n.output || time - n.last < 2) continue;
+                n.output = out;
+                n.last = time;
+                changed = true;
+            }
+        }
+        for (int[] o : out) Arrays.fill(o, NONE);
+        for (Wire w : wires) {
+            if (w.to >= 0) continue;
+            int v = wireValue(w, inputs), s = -w.to - 1;
+            for (int c = 0; c < CH; c++) if (w.channel < 0 || w.channel == c) out[s][c] = Math.max(out[s][c], v);
+        }
+        return false;
+    }
+
+    /** The port values node {@code i} reads (gates only); a timer's NONE ports are replaced by its settings. */
+    public int[] nodeInputs(int i, int[][] inputs) {
+        Node n = nodes.get(i);
+        int[] in = new int[n.op.inputs()];
+        Arrays.fill(in, NONE);
+        for (Wire w : wires) if (w.to == i) in[w.port] = wireValue(w, inputs);
+        if (n.op == GateOp.TIMER) { // its inputs only override the settings
+            if (in[0] == NONE) in[0] = n.length;
+            if (in[1] == NONE) in[1] = n.period;
+        }
+        return in;
+    }
+
+    public int wireValue(Wire w, int[][] inputs) {
+        if (w.from >= 0) return nodes.get(w.from).output;
+        int[] in = inputs[-w.from - 1];
+        return w.channel < 0 ? SignalNetwork.max(in) : in[w.channel];
+    }
+
+    // ---- editing ----
+
+    /** Adds a gate, or an emitter when {@code op} is null. Returns its index, or -1 when full. */
+    public int addNode(GateOp op, int x, int y) {
+        if (nodes.size() >= MAX_NODES) return -1;
+        Node n = new Node();
+        n.id = nextId++;
+        n.op = op;
+        n.emitter = op == null;
+        n.x = Math.max(-LIMIT, Math.min(LIMIT, x));
+        n.y = Math.max(-LIMIT, Math.min(LIMIT, y));
+        nodes.add(n);
+        return nodes.size() - 1;
+    }
+
+    public void moveNode(int i, int x, int y) {
+        if (i < 0 || i >= nodes.size()) return;
+        nodes.get(i).x = Math.max(-LIMIT, Math.min(LIMIT, x));
+        nodes.get(i).y = Math.max(-LIMIT, Math.min(LIMIT, y));
+    }
+
+    /** Removes a node and its wires; later nodes shift down and wires follow. */
+    public void removeNode(int i) {
+        if (i < 0 || i >= nodes.size()) return;
+        nodes.remove(i);
+        List<Wire> kept = new ArrayList<>();
+        for (Wire w : wires) {
+            if (w.from == i || w.to == i) continue;
+            kept.add(new Wire(w.from > i ? w.from - 1 : w.from, w.to > i ? w.to - 1 : w.to, w.port, w.channel));
+        }
+        wires = kept;
+    }
+
+    /** Wires a source to a sink, replacing the wire already in a node input port. Returns false if it is not allowed. */
+    public boolean connect(int from, int to, int port, int channel) {
+        Wire w = normalize(new Wire(from, to, port, channel));
+        if (!valid(w) || (wires.stream().noneMatch(o -> samePair(o, w)) && wires.size() >= MAX_WIRES)) return false;
+        wires.removeIf(o -> samePair(o, w) || (w.to >= 0 && o.to == w.to && o.port == w.port));
+        wires.add(w);
+        return true;
+    }
+
+    /** Removes the wires at one pin: a source ({@code id} node or terminal) or a sink (node input {@code port}, or terminal). */
+    public void clearPin(boolean source, int id, int port) {
+        wires.removeIf(w -> source ? w.from == id : w.to == id && (id < 0 || w.port == port));
+    }
+
+    public void setEmitter(int i, int value) {
+        if (i >= 0 && i < nodes.size() && nodes.get(i).emitter) nodes.get(i).value = int16(value);
+    }
+
+    public void setTimer(int i, int length, int period) {
+        if (i < 0 || i >= nodes.size() || nodes.get(i).op != GateOp.TIMER) return;
+        nodes.get(i).length = Math.max(0, Math.min(MAX_TIMER, length));
+        nodes.get(i).period = Math.max(0, Math.min(MAX_TIMER, period));
+    }
+
+    /** Gives only {@code face} this sign; other faces may already carry it. */
+    public void setSign(int face, int sign) {
+        if (face < 0 || face >= SIGNS || sign < 0 || sign >= SIGNS) return;
+        signs[face] = sign;
+    }
+
+    /** Moves each face's sign to a new face: the sign on face f ends up on face {@code to(f)} (Direction ordinals); {@code to} must be a permutation. */
+    public void remapFaces(java.util.function.IntUnaryOperator to) {
+        int[] old = signs.clone();
+        for (int f = 0; f < SIGNS; f++) signs[to.applyAsInt(f)] = old[f];
+    }
+
+    /** Sign-indexed input rows from face-indexed ones (null = all NONE): per channel the max over every face with that sign, fresh arrays. */
+    public int[][] signInputs(int[][] byFace) {
+        int[][] in = new int[SIGNS][CH];
+        for (int[] r : in) Arrays.fill(r, NONE);
+        for (int f = 0; f < SIGNS; f++) {
+            if (byFace[f] == null) continue;
+            for (int c = 0; c < CH; c++) in[signs[f]][c] = Math.max(in[signs[f]][c], byFace[f][c]);
+        }
+        return in;
+    }
+
+    // ---- validation ----
+
+    /** Brings anything loaded from NBT or the network into range. Idempotent. */
+    public void sanitize() {
+        for (int i = 0; i < SIGNS; i++) if (signs[i] < 0 || signs[i] >= SIGNS) signs[i] = i;
+        for (int i = nodes.size() - 1; i >= 0; i--) {
+            Node n = nodes.get(i);
+            if (i >= MAX_NODES || (!n.emitter && n.op == null)) removeNode(i);
+        }
+        // ids: keep valid unique ones, give the rest fresh ones above everything seen (a huge id counts as invalid)
+        Set<Integer> ids = new HashSet<>();
+        for (Node n : nodes) {
+            if (n.id < 0 || n.id >= 1 << 24 || !ids.add(n.id)) n.id = -1;
+            else nextId = Math.max(nextId, n.id + 1);
+        }
+        nextId = Math.max(0, Math.min(nextId, 1 << 24));
+        for (Node n : nodes) if (n.id < 0) n.id = nextId++;
+        for (Node n : nodes) {
+            if (n.emitter) n.op = null;
+            n.x = Math.max(-LIMIT, Math.min(LIMIT, n.x));
+            n.y = Math.max(-LIMIT, Math.min(LIMIT, n.y));
+            n.value = int16(n.value);
+            n.length = Math.max(0, Math.min(MAX_TIMER, n.length));
+            n.period = Math.max(0, Math.min(MAX_TIMER, n.period));
+            n.output = n.output == NONE ? NONE : int16(n.output);
+            n.st.q = int16(n.st.q);
+        }
+        Set<Long> ports = new HashSet<>();
+        List<Wire> kept = new ArrayList<>();
+        for (Wire raw : wires) {
+            Wire w = normalize(raw);
+            if (kept.size() >= MAX_WIRES || !valid(w) || kept.stream().anyMatch(o -> samePair(o, w))) continue;
+            if (w.to >= 0 && !ports.add(w.to * 16L + w.port)) continue;
+            kept.add(w);
+        }
+        wires = kept;
+    }
+
+    private static int int16(int v) {
+        return Math.max(SignalNetwork.MIN_SIGNAL, Math.min(SignalNetwork.MAX_SIGNAL, v));
+    }
+
+    /** The channel only matters at a terminal end, and a terminal sink has no port. */
+    private static Wire normalize(Wire w) {
+        return new Wire(w.from, w.to, w.to < 0 ? 0 : w.port, w.from < 0 || w.to < 0 ? w.channel : -1);
+    }
+
+    private static boolean samePair(Wire a, Wire b) {
+        return a.from == b.from && a.to == b.to && a.port == b.port;
+    }
+
+    private boolean valid(Wire w) {
+        if (w.channel < -1 || w.channel >= CH || w.from < -SIGNS || w.from >= nodes.size() || w.to < -SIGNS || w.to >= nodes.size()) return false;
+        if (w.to < 0) return true;
+        Node sink = nodes.get(w.to);
+        return !sink.emitter && sink.op != null && w.port >= 0 && w.port < sink.op.inputs();
+    }
+}

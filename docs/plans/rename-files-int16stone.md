@@ -11,7 +11,7 @@ Decisions:
 Files: src/main/java/com/aerostone -> src/main/java/com/int16stone, src/test/java/com/aerostone -> src/test/java/com/int16stone, Aerostone.java -> Int16stone.java, AerostoneConfig.java -> Int16stoneConfig.java, client/AerostoneClient.java -> client/Int16stoneClient.java, build.gradle
 Do: This step is mechanical and stays atomic (about 60 files), because a half-moved package does not compile. `git mv` both source trees to `com/int16stone`, then `git mv` the three class files. Across `src/`, replace `com.aerostone` with `com.int16stone` (package, imports, static imports and the fully qualified `com.aerostone.create...`/`com.aerostone.aeronautics...` calls), and replace the identifier `Aerostone` with `Int16stone` (this also covers `AerostoneConfig` and `AerostoneClient`). Only identifiers start with a capital `Aerostone` in `src/` (checked), so this replace is safe there. Do not run it outside `src/`, where `/home/ktrd/Projects/Aerostone` paths live. Set `group = 'com.int16stone'` in `build.gradle`. Keep `OLD_MODID = "aerostone"` as it is.
 Done when: nix develop -c ./gradlew test && test -f src/main/java/com/int16stone/Int16stone.java && test -f src/main/java/com/int16stone/client/Int16stoneClient.java && test -z "$(git ls-files | grep -i aerostone | grep -v '^docs/plans/')" && test -z "$(grep -rn -i aerostone src build.gradle | grep -v OLD_MODID)"
-Status: todo
+Status: done
 
 ## Step 2: Point the in-world scripts at the new names
 Files: scripts/inworld-*.sh

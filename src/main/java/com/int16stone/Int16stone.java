@@ -4,7 +4,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -52,9 +51,9 @@ public final class Int16stone {
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, MODID);
 
     // A runtime index of loaded connectors per Level, on both sides; no serializer, so it lives and dies with its Level.
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Map<UUID, ConnectorBlockEntity>>> LOADED_CONNECTORS =
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<ConnectorIndex<ConnectorBlockEntity>>> LOADED_CONNECTORS =
             ATTACHMENTS.register("loaded_connectors",
-                    () -> AttachmentType.<Map<UUID, ConnectorBlockEntity>>builder(() -> new ConcurrentHashMap<>()).build());
+                    () -> AttachmentType.<ConnectorIndex<ConnectorBlockEntity>>builder(() -> new ConnectorIndex<>()).build());
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> LINK_START = COMPONENTS.register("link_start",
             () -> DataComponentType.<GlobalPos>builder().persistent(GlobalPos.CODEC)
@@ -188,6 +187,9 @@ public final class Int16stone {
     public Int16stone(IEventBus bus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, Int16stoneConfig.SPEC);
         NeoForge.EVENT_BUS.addListener(ConnectorBlockEntity::useOnWire);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
+            if (!e.getLevel().isClientSide) ConnectorBlockEntity.tickShadows(e.getLevel());
+        });
         ITEMS.addAlias(ResourceLocation.fromNamespaceAndPath(OLD_MODID, "wire_coil"),
                 ResourceLocation.fromNamespaceAndPath(MODID, "black_wire_coil"));
         aliasOldIds(BLOCKS);

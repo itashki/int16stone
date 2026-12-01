@@ -170,7 +170,8 @@ public class ConnectorBlockEntity extends BlockEntity {
         Hit hit = null;
         Vector3d onRay = new Vector3d(), onWire = new Vector3d();
         // shortcut: only wires with both ends loaded on the server can be picked; fine for wires up to 16 blocks long
-        for (ConnectorBlockEntity be : List.copyOf(level.getData(Int16stone.LOADED_CONNECTORS).values())) {
+        for (ConnectorBlockEntity be : level.getData(Int16stone.LOADED_CONNECTORS).all()) {
+            if (be.isShadow()) continue;
             Vec3 p = world(level, be.worldPosition);
             if (p.distanceTo(eye) > range + be.snapLength()) continue;
             for (UUID id : be.links.keySet()) {
@@ -226,19 +227,58 @@ public class ConnectorBlockEntity extends BlockEntity {
 
     /** The loaded connector with this id, or null. */
     public static ConnectorBlockEntity find(Level level, UUID id) {
-        ConnectorBlockEntity be = level.getData(Int16stone.LOADED_CONNECTORS).get(id);
-        return be != null && !be.isRemoved() ? be : null;
+        return level.getData(Int16stone.LOADED_CONNECTORS).find(id, be -> !be.isRemoved());
     }
 
-    // NeoForge calls this on both sides once the block entity is in the level; a moved copy overwrites the entry.
+    /** A connector whose UUID an earlier one owns: a copy, which acts as unlinked until it takes a fresh UUID. */
+    private boolean isShadow() {
+        return level != null && find(level, uuid) != this;
+    }
+
+    private static final int SHADOW_TICKS = 20;
+    // Transient: ticks this connector has been a shadow.
+    private int shadowTicks;
+
+    /** Counts each shadow's ticks and turns one that lasted {@link #SHADOW_TICKS} into an independent copy. */
+    public static void tickShadows(Level level) {
+        ConnectorIndex<ConnectorBlockEntity> index = level.getData(Int16stone.LOADED_CONNECTORS);
+        Set<ConnectorBlockEntity> shadows = new HashSet<>(index.shadows(be -> !be.isRemoved()));
+        for (ConnectorBlockEntity be : index.all()) {
+            if (!shadows.contains(be)) be.shadowTicks = 0;
+            else if (++be.shadowTicks >= SHADOW_TICKS) be.becomeCopy();
+        }
+    }
+
+    // Its links turn into open wires by offset, so copied pairs re-link among themselves; the far ends and coils are untouched.
+    private void becomeCopy() {
+        invalidate();
+        links.forEach((id, channel) -> {
+            BlockPos off = farOffset.get(id);
+            if (off != null) pending.put(off, channel);
+        });
+        links.clear();
+        farOffset.clear();
+        reels.clear();
+        shadowTicks = 0;
+        rekey(UUID.randomUUID());
+        changed();
+    }
+
+    private void rekey(UUID id) {
+        boolean indexed = level != null && level.getData(Int16stone.LOADED_CONNECTORS).remove(uuid, this);
+        uuid = id;
+        if (indexed) level.getData(Int16stone.LOADED_CONNECTORS).add(uuid, this);
+    }
+
+    // NeoForge calls this on both sides once the block entity is in the level; a second entry for a UUID is a shadow.
     @Override
     public void onLoad() {
         super.onLoad();
         invalidate();
-        level.getData(Int16stone.LOADED_CONNECTORS).put(uuid, this);
+        level.getData(Int16stone.LOADED_CONNECTORS).add(uuid, this);
     }
 
-    // Only its own entry, so an old copy going away can't evict its moved replacement.
+    // Only its own entry, so an old copy going away can't evict the entry that owns the UUID.
     @Override
     public void setRemoved() {
         super.setRemoved();
@@ -249,6 +289,7 @@ public class ConnectorBlockEntity extends BlockEntity {
     // Both ends run this, and whichever ticks first snaps the wire for both, so exactly one coil drops.
     // A drop at a plot position is fine because Sable moves entities spawned in a plot out to the world.
     public void serverTick() {
+        if (isShadow()) return;
         resolvePending();
         double reelSum = 0;
         int reelCount = 0;
@@ -296,7 +337,7 @@ public class ConnectorBlockEntity extends BlockEntity {
 
     /** Recomputes a receiver's signals; on a change, tells the block it sits on (e.g. a decoder) to re-read them if {@code notify}. */
     private void refresh(boolean notify) {
-        if (!receiver()) return;
+        if (!receiver() || isShadow()) return;
         int[] s = networkSignals();
         if (Arrays.equals(s, signals)) return;
         signals = s;
@@ -360,6 +401,7 @@ public class ConnectorBlockEntity extends BlockEntity {
 
     /** Cuts every wire on this connector: one coil per wire, in that wire's colour. */
     public boolean cutWires() {
+        if (isShadow()) return false; // a copy must not cut the original's wires
         boolean any = !links.isEmpty();
         for (UUID other : List.copyOf(links.keySet())) cut(other);
         return any;
@@ -389,7 +431,7 @@ public class ConnectorBlockEntity extends BlockEntity {
     private static List<SignalNetwork.Wire<BlockPos>> wires(Level level, BlockPos pos) {
         List<SignalNetwork.Wire<BlockPos>> out = new ArrayList<>();
         if (!level.isLoaded(pos)) return out;
-        if (!(level.getBlockEntity(pos) instanceof ConnectorBlockEntity be)) return out;
+        if (!(level.getBlockEntity(pos) instanceof ConnectorBlockEntity be) || be.isShadow()) return out;
         for (Map.Entry<UUID, Integer> link : be.links.entrySet()) {
             ConnectorBlockEntity far = find(level, link.getKey());
             if (far != null) out.add(new SignalNetwork.Wire<>(far.getBlockPos(), link.getValue()));
@@ -489,7 +531,7 @@ public class ConnectorBlockEntity extends BlockEntity {
         tag.putUUID("uuid", uuid);
         ListTag list = new ListTag();
         links.forEach((id, channel) -> {
-            if (level != null) {
+            if (level != null && !isShadow()) { // a shadow's far ends belong to the original
                 ConnectorBlockEntity far = find(level, id);
                 if (far != null) farOffset.put(id, far.worldPosition.subtract(worldPosition));
             }
@@ -539,9 +581,7 @@ public class ConnectorBlockEntity extends BlockEntity {
         }
         // the UUID can arrive after onLoad, from a client update packet or a mod that places the block and then loads its NBT
         if (tag.hasUUID("uuid") && !tag.getUUID("uuid").equals(uuid)) {
-            boolean indexed = level != null && level.getData(Int16stone.LOADED_CONNECTORS).remove(uuid, this);
-            uuid = tag.getUUID("uuid");
-            if (indexed) level.getData(Int16stone.LOADED_CONNECTORS).put(uuid, this);
+            rekey(tag.getUUID("uuid"));
         }
     }
 

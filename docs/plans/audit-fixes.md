@@ -49,7 +49,7 @@ Do:
   - Remove the clone: B still reads 7.
   - `clone 4 -60 40 7 -59 40 4 -60 80`, wait 80 ticks: the copied Reader connector at 7 -59 80 has one link and reads 7 on channel 14 through its own copied wire, the originals are unchanged and no item entity exists.
 Done when: `nix develop -c ./gradlew test --tests com.int16stone.ConnectorIndexTest` and `nix develop -c ./gradlew test` and `sh scripts/inworld-copy.sh`
-Status: todo
+Status: done
 
 ## Step 4: Coil accounting and open-wire checks
 Files: src/main/java/com/int16stone/ConnectorBlockEntity.java, scripts/inworld-wires.sh

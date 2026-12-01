@@ -37,7 +37,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Signal Circuit editor shell: a local design copy and two tabs; the tab bodies come in later steps. */
 public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMenu> {
-    protected final Circuit design;
+    protected Circuit design = new Circuit();
+    private net.minecraft.nbt.CompoundTag applied; // the menu design this screen last took
     protected boolean sidesTab = true;
     private static final int VIEW_SCALE = 40;
     private double yaw = 30, pitch = 25, dragged;
@@ -63,11 +64,26 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         imageWidth = 320;
         imageHeight = 220;
         inventoryLabelY = -100;
-        design = inv.player.level().getBlockEntity(menu.pos) instanceof SignalCircuitBlockEntity be ? be.design() : new Circuit();
+    }
+
+    /** Takes each design the server sends (the first one makes the editor live): drops a drag or wire in progress, keeps the selection if its node survives. */
+    @Override
+    protected void containerTick() {
+        if (menu.design == null || menu.design == applied) return;
+        int selId = sel >= 0 && sel < design.nodes.size() ? design.nodes.get(sel).id : -1;
+        applied = menu.design;
+        design = SignalCircuitBlockEntity.read(applied);
+        dragNode = -1;
+        wireStart = null;
+        paletteDrag = -1;
+        sel = -1;
+        for (int i = 0; selId >= 0 && i < design.nodes.size(); i++) if (design.nodes.get(i).id == selId) sel = i;
+        updateBoxes();
     }
 
     /** Posts the whole local design to the server. */
     protected void send() {
+        if (applied == null) return;
         PacketDistributor.sendToServer(new CircuitEditPayload(menu.pos, SignalCircuitBlockEntity.write(design)));
     }
 
@@ -463,6 +479,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
                 setFocused(c);
                 return true;
             }
+        if (applied == null) return false;
         if (!sidesTab) return clickCircuit(x, y, button);
         pressed = button == 0 || button == 1;
         dragged = 0;

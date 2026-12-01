@@ -96,7 +96,7 @@ Do:
 - `SignalCircuitScreen` takes its design only from that payload. Until the first one arrives it sends nothing and ignores edits. When one arrives it replaces the local design, drops a drag or wire in progress and keeps the selection only if a node with that id still exists.
 - Extend the live editor part of `scripts/inworld-circuit.sh`: with the timer circuit's editor open, switch to the Circuit tab, drag the first palette icon into the field (take the positions from `screen`), then assert the block has both `nodes[{kind:TIMER}]` and `nodes[{kind:ADD}]`. That proves the editor started from the server's design.
 Done when: `nix develop -c ./gradlew test` and `sh scripts/inworld-circuit.sh`
-Status: todo
+Status: done
 
 ## Step 8: Small GUI and data fixes
 Files: src/main/java/com/int16stone/client/SignalCircuitScreen.java, src/main/java/com/int16stone/client/PunchCardTableScreen.java, src/main/java/com/int16stone/PunchCardItem.java, src/main/resources/assets/int16stone/lang/en_us.json, src/main/resources/data/minecraft/tags/block/mineable/pickaxe.json

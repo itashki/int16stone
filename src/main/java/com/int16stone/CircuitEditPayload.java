@@ -30,7 +30,10 @@ public record CircuitEditPayload(BlockPos pos, CompoundTag design) implements Cu
         context.enqueueWork(() -> {
             var player = context.player();
             if (player.containerMenu instanceof SignalCircuitMenu menu && menu.pos.equals(pos) && menu.stillValid(player)
-                    && player.level().getBlockEntity(pos) instanceof SignalCircuitBlockEntity be) be.applyDesign(design, player);
+                    && player.level().getBlockEntity(pos) instanceof SignalCircuitBlockEntity be) {
+                be.applyDesign(design, player);
+                menu.sentRevision = be.designRevision(); // the author already has this design
+            }
         });
     }
 }

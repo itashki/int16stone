@@ -107,10 +107,18 @@ sig 12 -60 70 3 1
 printf '%s\n' 'server execute store result score a n run data get block 10 -60 70 nodes[0].q' 'server execute if score a n matches 1'
 sig 10 -58 10 3 12
 # live editor smoke: open the timer circuit with a wrench and look at it
-printf '%s\n' 'wait 20t' 'server tp @p 10 -59 107' 'server give @p int16stone:wrench' 'select int16stone:wrench' 'use 10,-60,110' 'wait 20t' screenshot
+printf '%s\n' 'wait 20t' 'server tp @p 10 -59 107' 'server give @p int16stone:wrench' 'select int16stone:wrench' 'use 10,-60,110' 'wait 20t' screenshot screen
 )
 $B --timeout 400 "$(printf '%s' "$SCRIPT" | tr '\n' ';')" > build/inworld.out 2>&1
 R=$?
+if [ $R -eq 0 ]; then
+  # The editor starts from the server's design: drag the first palette icon into the field of the open timer circuit; both nodes must reach the block.
+  # The panel's corner comes from the Circuit tab button (w1) that `screen` listed: it sits at left+72, top+18; the first icon at left+16, top+174; the field's lower middle at left+160, top+130.
+  XY=$(sed -n 's/.*w1:button "Circuit" @\([0-9]*\),\([0-9]*\),.*/\1 \2/p' build/inworld.out | tail -1)
+  L=$(( ${XY% *} - 72 )); T=$(( ${XY#* } - 18 ))
+  $B --timeout 60 "click w1;wait 5t;drag left $((L + 16)),$((T + 174)) $((L + 160)),$((T + 130)) 10t;wait 20t;server execute if data block 10 -60 110 nodes[{kind:TIMER}];server execute if data block 10 -60 110 nodes[{kind:ADD}]" >> build/inworld.out 2>&1
+  R=$?
+fi
 $B --timeout 60 quit > /dev/null 2>&1
 wait $G
 cat build/inworld.out

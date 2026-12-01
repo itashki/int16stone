@@ -65,9 +65,17 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
     /** True until a full tag went out: the design or the signs changed (a load, {@link #applyDesign}, a face remap). */
     private boolean designChanged = true;
 
+    private int designRevision;
+
+    /** Rises with every change to the design or the signs; not saved, so a menu compares it with the one it last sent. */
+    public int designRevision() {
+        return designRevision;
+    }
+
     /** {@link #sync} after a change to the design or the signs, so the next packet carries all of it. */
     public void syncDesign() {
         designChanged = true;
+        designRevision++;
         sync();
     }
 
@@ -183,6 +191,7 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
             return;
         }
         designChanged = true;
+        designRevision++;
         circuit = read(tag);
     }
 
@@ -228,11 +237,6 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
         return new SignalCircuitMenu(id, ContainerLevelAccess.create(level, worldPosition), worldPosition, player);
-    }
-
-    /** The design as the client sees it, for the editor's local copy. */
-    public Circuit design() {
-        return read(write(circuit));
     }
 
     /**

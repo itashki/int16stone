@@ -205,6 +205,7 @@ public final class Int16stone {
         MENUS.register(bus);
         bus.addListener(CircuitEditPayload::register);
         bus.addListener(CircuitLivePayload::register);
+        bus.addListener(CircuitDesignPayload::register);
         bus.addListener(PunchCardUploadPayload::register);
         // the signal gearbox needs Create; without it the block, item and entity type do not exist
         if (ModList.get().isLoaded("create")) com.int16stone.create.CreateIntegration.register(bus);

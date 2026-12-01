@@ -17,6 +17,10 @@ public class SignalCircuitMenu extends AbstractContainerMenu {
     /** Client side: the last live values received (see {@link CircuitLivePayload}); null until the first. */
     public int[] liveIds, liveOutputs, liveInputs;
     private CircuitLivePayload sent;
+    /** Client side: the server's design, null until the first {@link CircuitDesignPayload}. */
+    public net.minecraft.nbt.CompoundTag design;
+    /** Server side: the {@link SignalCircuitBlockEntity#designRevision} this viewer last got or authored. */
+    public int sentRevision = -1;
 
     public SignalCircuitMenu(int id, ContainerLevelAccess access, BlockPos pos, Player player) {
         super(Int16stone.SIGNAL_CIRCUIT_MENU.get(), id);
@@ -31,6 +35,10 @@ public class SignalCircuitMenu extends AbstractContainerMenu {
         super.broadcastChanges();
         if (!(player instanceof ServerPlayer sp)) return;
         access.evaluate((level, p) -> level.getBlockEntity(p) instanceof SignalCircuitBlockEntity be ? be : null).ifPresent(be -> {
+            if (sentRevision != be.designRevision()) {
+                sentRevision = be.designRevision();
+                PacketDistributor.sendToPlayer(sp, new CircuitDesignPayload(containerId, SignalCircuitBlockEntity.write(be.circuit())));
+            }
             var nodes = be.circuit().nodes;
             int[] ids = new int[nodes.size()], outs = new int[nodes.size()], in = new int[96];
             for (int i = 0; i < ids.length; i++) {

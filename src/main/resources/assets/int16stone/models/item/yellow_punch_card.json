@@ -1,1 +1,0 @@
-{"parent": "minecraft:item/generated", "textures": {"layer0": "int16stone:item/punch_card", "layer1": "int16stone:item/punch_card_overlay"}}

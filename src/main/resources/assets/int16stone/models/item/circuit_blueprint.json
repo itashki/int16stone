@@ -1,0 +1,1 @@
+{"parent": "minecraft:item/generated", "textures": {"layer0": "int16stone:item/circuit_blueprint_plain", "layer1": "int16stone:item/circuit_blueprint_overlay"}}

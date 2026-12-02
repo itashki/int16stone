@@ -149,7 +149,7 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.merge(write(circuit));
-        // A delay's history goes to disk only: write() is also what the editor and the punch cards send.
+        // A delay's history goes to disk only: write() is also what the editor and the blueprints send.
         ListTag nodes = tag.getList("nodes", Tag.TAG_COMPOUND);
         for (int i = 0; i < nodes.size(); i++) {
             GateOp.State st = circuit.nodes.get(i).st;
@@ -275,16 +275,16 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
     }
 
     /** The design only: no sides and no live outputs. */
-    public static CompoundTag card(Circuit c) {
+    public static CompoundTag blueprint(Circuit c) {
         CompoundTag tag = write(c);
         tag.remove("signs");
         tag.remove("outputs");
         return tag;
     }
 
-    /** Loads a card's design, keeping this circuit's own signs. */
-    public void applyCard(CompoundTag card, Player player) {
-        CompoundTag tag = card.copy();
+    /** Loads a blueprint's design, keeping this circuit's own signs. */
+    public void applyBlueprint(CompoundTag blueprint, Player player) {
+        CompoundTag tag = blueprint.copy();
         tag.putIntArray("signs", circuit.signs);
         applyDesign(tag, player);
     }

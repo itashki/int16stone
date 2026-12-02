@@ -176,13 +176,16 @@ an output, and signs on a face are shared by all faces carrying them. Its editor
 Live values are shown while the editor is open. Circuits keep their memory
 (flip-flops, timers) across edits.
 
-### Punch Cards
+### Circuit Blueprints
 
-- **Punch Card** (`punch_card`): stores a circuit design. It can be dyed.
-  Right-click an empty card on a circuit to save the design. Sneak-right-click a
-  filled card to load it.
-- **Punch Card Table** (`punch_card_table`): imports and exports punch cards
-  as `.nbt` files in `<game directory>/punchcards/`.
+- **Circuit Blueprint** (`circuit_blueprint`): stores a circuit design. It can be
+  dyed. Right-click an empty blueprint on a circuit to save the design.
+  Sneak-right-click a filled blueprint to load it. (Formerly the Punch Card; old
+  cards load as blueprints.)
+- **Drafting Table** (`drafting_table`): imports and exports blueprints as `.nbt`
+  files in `<game directory>/blueprints/`.
+- **Punch Card Table** (`punch_card_table`): disabled for now and kept for a later
+  use. It has no recipe and does nothing.
 
 Schematicannon support is included. Circuits and connectors print with their
 wires as open ends, which link up once both ends are placed. Printing
@@ -224,7 +227,7 @@ charges the connector's item and one wire coil per wire.
   while a receiver ticks. Long wires depend on this, so changing it needs a
   decision first.
 - **Breaking a Signal Circuit with a plain tool loses its design.** Use the
-  wrench to keep it, or save it to a Punch Card first.
+  wrench to keep it, or save it to a Circuit Blueprint first.
 - **Gate glitch.** When two inputs of one gate change in the same tick from
   different gates, the first change applies alone and the correct value follows
   one redstone tick later.
@@ -254,7 +257,8 @@ Without Nix, install JDK 21 and run `./gradlew build` directly.
   a test.
 - Textures are drawn by `java art/Textures.java`. The models built from boxes
   (plates, connector, reel stand, Punch Card Table), with the plates'
-  blockstates, are written by `java art/Models.java`.
+  blockstates, are written by `java art/Models.java`; the Circuit Blueprint item
+  by `java art/BlueprintTextures.java`.
   Other editable Blockbench models are in `art/` (`.bbmodel`). The outputs are
   under `src/main/resources/`.
 

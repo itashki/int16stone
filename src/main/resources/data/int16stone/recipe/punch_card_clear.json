@@ -1,6 +1,0 @@
-{
-  "type": "minecraft:crafting_shapeless",
-  "category": "redstone",
-  "ingredients": [{"tag": "int16stone:punch_cards"}],
-  "result": {"id": "int16stone:punch_card", "count": 1}
-}

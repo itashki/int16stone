@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [{"item": "minecraft:paper"}, {"item": "minecraft:redstone"}],
+  "result": {"id": "int16stone:circuit_blueprint", "count": 1}
+}

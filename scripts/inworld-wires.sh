@@ -42,9 +42,9 @@ printf '%s\n' 'server forceload remove 400 340' 'server tp @p 12 -59 338' 'wait 
 printf '%s\n' 'server setblock 10 -60 340 air destroy' 'wait 10t' "server execute unless entity @e[type=item,nbt={Item:{id:'int16stone:big_wire_coil'}}]"
 printf '%s\n' 'server setblock 10 -60 340 int16stone:big_wire_connector' 'server data merge block 10 -60 340 {uuid:[I\;9,0,0,19]}' 'server tp @p 398 -59 338' 'wait 60t'
 printf '%s\n' 'server execute unless data block 400 -60 340 links[0]' "server execute store result score c n if entity @e[type=item,nbt={Item:{id:'int16stone:big_wire_coil'}}]" 'server execute if score c n matches 1'
-# old ids still load: a block and a punch card component saved under aerostone: resolve to int16stone:
+# old ids still load: a block and a blueprint component saved under aerostone: resolve to int16stone:
 printf '%s\n' 'server setblock 20 -60 10 aerostone:reader' 'server execute if block 20 -60 10 int16stone:reader'
-printf '%s\n' 'server give @p aerostone:punch_card[aerostone:circuit={signs:[I\;1,2,3,4,5,0]}]' 'server execute if data entity @p Inventory[{id:"int16stone:punch_card"}].components."int16stone:circuit"'
+printf '%s\n' 'server give @p aerostone:circuit_blueprint[aerostone:circuit={signs:[I\;1,2,3,4,5,0]}]' 'server execute if data entity @p Inventory[{id:"int16stone:circuit_blueprint"}].components."int16stone:circuit"'
 )
 $B --timeout 300 "$(printf '%s' "$SCRIPT" | tr '\n' ';')" > build/inworld-wires.out 2>&1
 R=$?

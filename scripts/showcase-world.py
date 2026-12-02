@@ -104,7 +104,7 @@ def lamp(x, z, source):
 
 
 # --- 0: welcome and the tool chest
-kit = ["int16stone:wrench", "int16stone:wire_cutter", "int16stone:portable_signal_reader", "int16stone:punch_card",
+kit = ["int16stone:wrench", "int16stone:wire_cutter", "int16stone:portable_signal_reader", "int16stone:circuit_blueprint",
        "int16stone:connector", "int16stone:big_wire_connector", "int16stone:red_wire_coil", "int16stone:blue_wire_coil",
        "int16stone:multi_wire_coil", "int16stone:big_wire_coil", "int16stone:signal_emitter", "int16stone:reader",
        "int16stone:signal_gate", "minecraft:stonecutter", "minecraft:red_dye", "minecraft:lime_dye"]
@@ -240,13 +240,13 @@ block(x + 3, Y, -6, "int16stone:signal_circuit{nodes:[{kind:ADD,x:0,y:0,value:0}
 wire(emitter(x, -9, 12), conn(x + 3, Y, -7, "north"))
 wire(emitter(x, -3, 30), conn(x + 3, Y, -5, "south"))
 wire(conn(x + 4, Y, -6, "east"), reader(x + 6, -6), MULTI)
-block(x + 6, Y, -9, "int16stone:punch_card_table[facing=south]")
+block(x + 6, Y, -9, "int16stone:drafting_table[facing=south]")
 signs(x,
       ["*Circuit", "A whole gate", "network in one", "block"],
       ["Its 6 faces", "take connectors", "(named in the", "Sides tab)"],
       ["The Circuit tab", "wires gates.", "Here 12 + 30", "= 42 goes east"],
-      ["*Punch Card", "Click a circuit", "to save it,", "sneak to load"],
-      ["*Card Table", "Exports and", "imports cards", "as files"],
+      ["*Blueprint", "Click a circuit", "to save it,", "sneak to load"],
+      ["*Drafting Table", "Exports and", "imports blue-", "prints as files"],
       ["Only the wrench", "(sneak-click)", "picks a circuit", "up with design"],
       ["Divide by a", "zero signal", "and the gate", "explodes!"])
 

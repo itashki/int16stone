@@ -47,12 +47,12 @@ public class Int16stoneClient {
                 Int16stone.WIRE_COILS.stream().map(h -> h.get()).toArray(net.minecraft.world.item.Item[]::new));
     }
 
-    // Tint only the grayscale body (layer 0) with the card's dye colour; the undyed card keeps its texture.
+    // Tint only the grayscale body (layer 0) with the blueprint's dye colour; the undyed blueprint keeps its texture.
     @SubscribeEvent
-    public static void registerCardColors(RegisterColorHandlersEvent.Item event) {
-        event.register((stack, layer) -> layer == 0 && stack.getItem() instanceof com.int16stone.PunchCardItem card
-                ? FastColor.ARGB32.opaque(card.color().getTextureDiffuseColor()) : -1,
-                Int16stone.DYED_PUNCH_CARDS.stream().map(h -> h.get()).toArray(net.minecraft.world.item.Item[]::new));
+    public static void registerBlueprintColors(RegisterColorHandlersEvent.Item event) {
+        event.register((stack, layer) -> layer == 0 && stack.getItem() instanceof com.int16stone.CircuitBlueprintItem blueprint
+                ? FastColor.ARGB32.opaque(blueprint.color().getTextureDiffuseColor()) : -1,
+                Int16stone.DYED_BLUEPRINTS.stream().map(h -> h.get()).toArray(net.minecraft.world.item.Item[]::new));
     }
 
     // the lamp's five full sides (tintindex 0) take the colour its pins read
@@ -108,7 +108,7 @@ public class Int16stoneClient {
         event.register(Int16stone.SIGNAL_MENU.get(), SignalScreen::new);
         event.register(Int16stone.SIGNAL_GATE_MENU.get(), SignalGateScreen::new);
         event.register(Int16stone.SIGNAL_CIRCUIT_MENU.get(), SignalCircuitScreen::new);
-        event.register(Int16stone.PUNCH_CARD_TABLE_MENU.get(), PunchCardTableScreen::new);
+        event.register(Int16stone.DRAFTING_TABLE_MENU.get(), DraftingTableScreen::new);
         event.register(Int16stone.SIGNAL_LAMP_MENU.get(), SignalLampScreen::new);
     }
 }

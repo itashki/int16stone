@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -63,7 +64,7 @@ public final class Int16stone {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> LINK_PORT = COMPONENTS.register("link_port",
             () -> DataComponentType.<Integer>builder().persistent(com.mojang.serialization.Codec.intRange(0, 15))
                     .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT).build());
-    /** A punch card's saved circuit design (see SignalCircuitBlockEntity.card); absent on an empty card. */
+    /** A blueprint's saved circuit design (see SignalCircuitBlockEntity.card); absent on an empty blueprint. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.nbt.CompoundTag>> CIRCUIT_DESIGN = COMPONENTS.register("circuit",
             () -> DataComponentType.<net.minecraft.nbt.CompoundTag>builder().persistent(net.minecraft.nbt.CompoundTag.CODEC)
                     .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.COMPOUND_TAG).build());
@@ -83,16 +84,23 @@ public final class Int16stone {
             () -> new WireCutterItem(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<Item, Item> WRENCH = ITEMS.register("wrench",
             () -> new WrenchItem(new Item.Properties().stacksTo(1)));
-    public static final DeferredHolder<Item, Item> PUNCH_CARD = ITEMS.register("punch_card",
-            () -> new PunchCardItem(null, new Item.Properties()));
-    // 16 dyed cards, indexed by DyeColor.getId(); the dye recipes (KeepCardRecipe) keep a saved design
-    public static final List<DeferredHolder<Item, Item>> DYED_PUNCH_CARDS = Arrays.stream(DyeColor.values())
-            .map(c -> ITEMS.<Item>register(c.getName() + "_punch_card", () -> new PunchCardItem(c, new Item.Properties())))
+    public static final DeferredHolder<Item, Item> CIRCUIT_BLUEPRINT = ITEMS.register("circuit_blueprint",
+            () -> new CircuitBlueprintItem(null, new Item.Properties()));
+    // 16 dyed blueprints, indexed by DyeColor.getId(); the dye recipes (KeepBlueprintRecipe) keep a saved design
+    public static final List<DeferredHolder<Item, Item>> DYED_BLUEPRINTS = Arrays.stream(DyeColor.values())
+            .map(c -> ITEMS.<Item>register(c.getName() + "_circuit_blueprint", () -> new CircuitBlueprintItem(c, new Item.Properties())))
             .toList();
+    static {
+        // Circuit Blueprints were Punch Cards; old items keep loading
+        ITEMS.addAlias(ResourceLocation.fromNamespaceAndPath(MODID, "punch_card"), ResourceLocation.fromNamespaceAndPath(MODID, "circuit_blueprint"));
+        for (DyeColor c : DyeColor.values())
+            ITEMS.addAlias(ResourceLocation.fromNamespaceAndPath(MODID, c.getName() + "_punch_card"),
+                    ResourceLocation.fromNamespaceAndPath(MODID, c.getName() + "_circuit_blueprint"));
+    }
     private static final DeferredRegister<net.minecraft.world.item.crafting.RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, MODID);
     static {
-        RECIPE_SERIALIZERS.register("keep_card", () -> KeepCardRecipe.SERIALIZER);
+        RECIPE_SERIALIZERS.register("keep_blueprint", () -> KeepBlueprintRecipe.SERIALIZER);
     }
     public static final DeferredHolder<Item, Item> PORTABLE_READER = ITEMS.register("portable_signal_reader",
             () -> new PortableReaderItem(new Item.Properties().stacksTo(1)));
@@ -190,12 +198,17 @@ public final class Int16stone {
     public static final DeferredHolder<MenuType<?>, MenuType<SignalCircuitMenu>> SIGNAL_CIRCUIT_MENU = MENUS.register("signal_circuit",
             () -> IMenuTypeExtension.create((id, inv, buf) -> new SignalCircuitMenu(id, ContainerLevelAccess.NULL, buf.readBlockPos(), inv.player)));
 
+    // disabled: kept for a later use, so it has no recipe, no creative tab entry and no GUI
     public static final DeferredHolder<Block, PunchCardTableBlock> PUNCH_CARD_TABLE = BLOCKS.register("punch_card_table",
             () -> new PunchCardTableBlock(BlockBehaviour.Properties.of().strength(2.5f).noOcclusion()));
     public static final DeferredHolder<Item, Item> PUNCH_CARD_TABLE_ITEM = ITEMS.register("punch_card_table",
             () -> new BlockItem(PUNCH_CARD_TABLE.get(), new Item.Properties()));
-    public static final DeferredHolder<MenuType<?>, MenuType<PunchCardTableMenu>> PUNCH_CARD_TABLE_MENU = MENUS.register("punch_card_table",
-            () -> IMenuTypeExtension.create((id, inv, buf) -> new PunchCardTableMenu(id, ContainerLevelAccess.NULL, buf.readBlockPos())));
+    public static final DeferredHolder<Block, DraftingTableBlock> DRAFTING_TABLE = BLOCKS.register("drafting_table",
+            () -> new DraftingTableBlock(BlockBehaviour.Properties.of().strength(2.5f).sound(SoundType.WOOD).noOcclusion()));
+    public static final DeferredHolder<Item, Item> DRAFTING_TABLE_ITEM = ITEMS.register("drafting_table",
+            () -> new BlockItem(DRAFTING_TABLE.get(), new Item.Properties()));
+    public static final DeferredHolder<MenuType<?>, MenuType<DraftingTableMenu>> DRAFTING_TABLE_MENU = MENUS.register("drafting_table",
+            () -> IMenuTypeExtension.create((id, inv, buf) -> new DraftingTableMenu(id, ContainerLevelAccess.NULL, buf.readBlockPos())));
 
     public static final DeferredHolder<MenuType<?>, MenuType<SignalLampMenu>> SIGNAL_LAMP_MENU = MENUS.register("signal_lamp",
             () -> new MenuType<>(SignalLampMenu::new, FeatureFlags.DEFAULT_FLAGS));
@@ -239,7 +252,7 @@ public final class Int16stone {
         bus.addListener(CircuitEditPayload::register);
         bus.addListener(CircuitLivePayload::register);
         bus.addListener(CircuitDesignPayload::register);
-        bus.addListener(PunchCardUploadPayload::register);
+        bus.addListener(BlueprintUploadPayload::register);
         // the signal gearbox needs Create; without it the block, item and entity type do not exist
         if (ModList.get().isLoaded("create")) com.int16stone.create.CreateIntegration.register(bus);
         // the sensor pedestal needs Simulated (Create Aeronautics)
@@ -253,9 +266,9 @@ public final class Int16stone {
                 event.accept(BIG_WIRE_COIL.get());
                 event.accept(WIRE_CUTTER.get());
                 event.accept(WRENCH.get());
-                event.accept(PUNCH_CARD.get());
-                for (var card : DYED_PUNCH_CARDS) event.accept(card.get());
-                event.accept(PUNCH_CARD_TABLE_ITEM.get());
+                event.accept(CIRCUIT_BLUEPRINT.get());
+                for (var blueprint : DYED_BLUEPRINTS) event.accept(blueprint.get());
+                event.accept(DRAFTING_TABLE_ITEM.get());
                 event.accept(SIGNAL_EMITTER_ITEM.get());
                 event.accept(READER_ITEM.get());
                 event.accept(PORTABLE_READER.get());

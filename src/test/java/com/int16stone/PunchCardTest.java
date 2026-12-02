@@ -34,19 +34,19 @@ class PunchCardTest {
     void readerPlaysOneSignalPerPeriod() {
         short[] card = {10, 20, 30};
         PunchCard.Player p = new PunchCard.Player();
-        assertEquals(NONE, p.output(card));
+        assertEquals(NONE, p.output(card, 1, 0));
         p.tick(true, false, false, 1, card.length); // rising Start
-        assertEquals(10, p.output(card));
+        assertEquals(10, p.output(card, 1, 0));
         p.tick(true, false, false, 1, card.length); // period 1 = 2 game ticks
-        assertEquals(20, p.output(card));
+        assertEquals(20, p.output(card, 1, 0));
         p.tick(false, false, false, 1, card.length);
-        assertEquals(20, p.output(card));
+        assertEquals(20, p.output(card, 1, 0));
         p.tick(false, false, false, 1, card.length);
-        assertEquals(30, p.output(card));
+        assertEquals(30, p.output(card, 1, 0));
         p.tick(false, false, false, 1, card.length);
         p.tick(false, false, false, 1, card.length);
         assertEquals(PunchCard.Player.Mode.FINISHED, p.mode);
-        assertEquals(NONE, p.output(card));
+        assertEquals(NONE, p.output(card, 1, 0));
     }
 
     @Test
@@ -67,18 +67,18 @@ class PunchCardTest {
         PunchCard.Player p = new PunchCard.Player();
         p.start(card.length, 1);
         for (int i = 0; i < 10; i++) p.tick(false, false, true, 1, card.length); // Pause pin high
-        assertEquals(1, p.output(card));
+        assertEquals(1, p.output(card, 1, 0));
         assertTrue(p.paused(true));
         p.pause(); // from the GUI
         for (int i = 0; i < 10; i++) p.tick(false, false, false, 1, card.length);
-        assertEquals(1, p.output(card));
+        assertEquals(1, p.output(card, 1, 0));
         p.resume();
         p.tick(false, false, false, 1, card.length);
         p.tick(false, false, false, 1, card.length);
-        assertEquals(2, p.output(card));
+        assertEquals(2, p.output(card, 1, 0));
         p.tick(false, true, false, 1, card.length); // rising Stop
         assertEquals(PunchCard.Player.Mode.STOPPED, p.mode);
-        assertEquals(NONE, p.output(card));
+        assertEquals(NONE, p.output(card, 1, 0));
     }
 
     @Test
@@ -89,7 +89,7 @@ class PunchCardTest {
         p.start(card.length, 2); // 4 game ticks per signal
         for (int i = 0; i < 8; i++) p.tick(false, false, false, 2, card.length);
         assertEquals(PunchCard.Player.Mode.PLAYING, p.mode);
-        assertEquals(7, p.output(card));
+        assertEquals(7, p.output(card, 1, 0));
     }
 
     @Test
@@ -104,15 +104,15 @@ class PunchCardTest {
         PunchCard.Recorder r = new PunchCard.Recorder();
         r.load(new short[] {9});
         r.resume();
-        for (int i = 0; i < 4; i++) r.tick(false, false, i == 0 ? NONE : i, 100);
+        for (int i = 0; i < 4; i++) r.tick(false, false, new int[] {i == 0 ? NONE : i}, 100);
         assertArrayEquals(new short[] {9, 0, 2}, r.values()); // no signal records 0
-        r.tick(true, false, 5, 100); // rising Start clears
+        r.tick(true, false, new int[] {5}, 100); // rising Start clears
         assertArrayEquals(new short[] {5}, r.values());
-        r.tick(true, true, 6, 100); // Pause pin holds
-        r.tick(true, true, 6, 100);
+        r.tick(true, true, new int[] {6}, 100); // Pause pin holds
+        r.tick(true, true, new int[] {6}, 100);
         assertArrayEquals(new short[] {5}, r.values());
         r.pause();
-        r.tick(false, false, 7, 100);
+        r.tick(false, false, new int[] {7}, 100);
         assertArrayEquals(new short[] {5}, r.values());
     }
 
@@ -120,7 +120,7 @@ class PunchCardTest {
     void writerStopsWhenFull() {
         PunchCard.Recorder r = new PunchCard.Recorder();
         r.start();
-        for (int i = 0; i < 20; i++) r.tick(false, false, 1, 3);
+        for (int i = 0; i < 20; i++) r.tick(false, false, new int[] {1}, 3);
         assertEquals(3, r.size());
         assertFalse(r.recording);
     }
@@ -132,5 +132,45 @@ class PunchCardTest {
         assertThrows(IllegalArgumentException.class, () -> PunchCard.keep(11, 22, 10, true)); // an upload past it is refused
         assertThrows(IllegalArgumentException.class, () -> PunchCard.keep(Integer.MAX_VALUE, 2, 10, false)); // more than arrived
         assertThrows(IllegalArgumentException.class, () -> PunchCard.keep(-1, 2, 10, false));
+    }
+
+    @Test
+    void tapeParsesOneStepPerLine() {
+        short[] t = PunchCard.parseTape("1 2 3\n# skipped\n\n0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -5 # last channel\n", 10);
+        assertEquals(2 * 16, t.length);
+        assertEquals(3, t[2]);
+        assertEquals(0, t[3]); // missing channels are 0
+        assertEquals(-5, t[31]);
+        assertThrows(IllegalArgumentException.class, () -> PunchCard.parseTape("1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17", 10));
+        assertThrows(IllegalArgumentException.class, () -> PunchCard.parseTape("1\n2\n3", 2));
+        short[] v = new short[48];
+        for (int i = 0; i < v.length; i++) v[i] = (short) (i - 20);
+        assertArrayEquals(v, PunchCard.parseTape(PunchCard.format(v), 10));
+    }
+
+    @Test
+    void tapeRecordsAndPlaysEveryChannel() {
+        PunchCard.Recorder r = new PunchCard.Recorder();
+        r.start();
+        int[] in = new int[16];
+        java.util.Arrays.fill(in, NONE);
+        in[3] = 7;
+        r.tick(false, false, in, 40); // 16 signals, no signal as 0
+        in[3] = 8;
+        r.tick(false, false, in, 40);
+        r.tick(false, false, in, 40);
+        assertEquals(32, r.size());
+        assertFalse(r.recording); // a third step would not fit in 40
+        short[] tape = r.values();
+        assertEquals(0, tape[0]);
+        assertEquals(7, tape[3]);
+        assertEquals(8, tape[19]);
+        PunchCard.Player p = new PunchCard.Player();
+        p.start(tape.length / 16, 1);
+        assertEquals(7, p.output(tape, 16, 3));
+        assertEquals(0, p.output(tape, 16, 4));
+        p.tick(false, false, false, 1, 2);
+        p.tick(false, false, false, 1, 2);
+        assertEquals(8, p.output(tape, 16, 3));
     }
 }

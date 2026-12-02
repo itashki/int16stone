@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "int16stone:signal_punch_card"
+    },
+    {
+      "item": "int16stone:signal_punch_card"
+    },
+    {
+      "item": "int16stone:signal_punch_card"
+    },
+    {
+      "item": "int16stone:signal_punch_card"
+    },
+    {
+      "item": "minecraft:iron_nugget"
+    }
+  ],
+  "result": {
+    "id": "int16stone:punch_tape",
+    "count": 1
+  }
+}

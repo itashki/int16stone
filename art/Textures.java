@@ -790,6 +790,43 @@ public class Textures {
         return t;
     }
 
+    /** The Punch Tape's punched rows, one word each; the gap is the feed track. */
+    static final String[] TAPE = {
+        "o.oo .o.oo",
+        ".oo. o.o.o",
+        "oo.o .oo.o",
+        "o.o. oo.o.",
+    };
+
+    /**
+     * The Punch Tape item: a roll across the top with a wide strip hanging from it. {@code overlay} false gives layer 0,
+     * the paper in light greys that the game tints with the tape's colour; true gives layer 1, never tinted: the roll's
+     * core, the feed holes down the middle and the punched holes in the tracks either side.
+     */
+    static Tex punchTape(boolean overlay) {
+        Tex t = new Tex();
+        int[] roll = {0xff, 0xf4, 0xe6, 0xd4, 0xba};
+        if (overlay) {
+            t.set(2, 3, SL2); // the core, seen in the roll's end
+            for (int y = 7; y <= 14; y++) for (int x = 3; x <= 12; x++) {
+                if (y % 2 == 0) continue;
+                if (x == 7) t.set(x, y, SL4); // the feed track, a small hole on every row
+                else if (TAPE[y / 2 - 3].charAt(x - 3) == 'o') t.set(x, y, SL2);
+            }
+            return t;
+        }
+        for (int r = 0; r < 5; r++) for (int x = 1; x <= 14; x++) {
+            if ((x == 1 || x == 14) && (r == 0 || r == 4)) continue;
+            t.set(x, 1 + r, grey(x <= 3 ? Math.min(0xff, roll[r] + 8) - (x == 3 ? 0x24 : 0) : x == 14 ? roll[r] - 0x16 : roll[r]));
+        }
+        for (int y = 6; y <= 15; y++) for (int x = 2; x <= 13; x++) {
+            if (y == 15 && x % 4 == 0) continue; // torn end
+            boolean end = y == 15 || y == 14 && x % 4 == 0;
+            t.set(x, y, grey(y == 6 ? 0xc4 : end ? 0xbe : x == 13 ? 0xcc : x == 2 ? 0xf6 : 0xea - (y % 2) * 5));
+        }
+        return t;
+    }
+
     /** A wooden panel: boards running down it, lit along the top and left edges, shaded along the bottom and right ones. */
     static void panel(Tex t, int x0, int y0, int w, int h, int seed) {
         wood(t, x0, y0, w, h, 4, seed);
@@ -1130,6 +1167,10 @@ public class Textures {
         // the card as the game shows it: manila when it is not dyed, then a few dyes
         put("preview/punch_card_manila", stack(tinted(punchCard(false), 0xe8d8a8), punchCard(true)));
         for (int dye : new int[] {14, 3, 5, 15}) put("preview/punch_card_" + dye, stack(tinted(punchCard(false), DYE[dye]), punchCard(true)));
+        put("item/punch_tape", punchTape(false));
+        put("item/punch_tape_overlay", punchTape(true));
+        put("preview/punch_tape_manila", stack(tinted(punchTape(false), 0xe8d8a8), punchTape(true)));
+        for (int dye : new int[] {14, 3, 15}) put("preview/punch_tape_" + dye, stack(tinted(punchTape(false), DYE[dye]), punchTape(true)));
 
         for (int dye : new int[] {14, 0, 15, 11}) put("preview/coil_" + dye, stack(spool(0), tinted(spoolWire(null, 0), muted(DYE[dye]))));
         put("preview/coil_multi", stack(spool(0), spoolWire(MULTI_STRANDS, 0)));

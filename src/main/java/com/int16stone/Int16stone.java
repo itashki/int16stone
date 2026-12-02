@@ -203,7 +203,9 @@ public final class Int16stone {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CardSignals>> CARD_SIGNALS = COMPONENTS.register("card_signals",
             () -> DataComponentType.<CardSignals>builder().persistent(CardSignals.CODEC).networkSynchronized(CardSignals.STREAM_CODEC).build());
     public static final DeferredHolder<Item, Item> PUNCH_CARD = ITEMS.register("signal_punch_card",
-            () -> new PunchCardItem(new Item.Properties()));
+            () -> new PunchCardItem(PunchCard.CARD, new Item.Properties()));
+    public static final DeferredHolder<Item, Item> PUNCH_TAPE = ITEMS.register("punch_tape",
+            () -> new PunchCardItem(PunchCard.TAPE, new Item.Properties()));
     public static final DeferredHolder<MenuType<?>, MenuType<HeldCardMenu>> PUNCH_CARD_TABLE_MENU = MENUS.register("punch_card_table",
             () -> IMenuTypeExtension.create((id, inv, buf) -> new HeldCardMenu(Int16stone.PUNCH_CARD_TABLE_MENU.get(), id, ContainerLevelAccess.NULL, Int16stone.PUNCH_CARD_TABLE)));
     public static final DeferredHolder<MenuType<?>, MenuType<HeldCardMenu>> PUNCH_CARD_ARCHIVE_MENU = MENUS.register("punch_card_archive",
@@ -297,6 +299,7 @@ public final class Int16stone {
                 for (var blueprint : DYED_BLUEPRINTS) event.accept(blueprint.get());
                 event.accept(DRAFTING_TABLE_ITEM.get());
                 event.accept(PUNCH_CARD.get());
+                event.accept(PUNCH_TAPE.get());
                 event.accept(PUNCH_CARD_TABLE_ITEM.get());
                 event.accept(PUNCH_CARD_ARCHIVE_ITEM.get());
                 event.accept(PUNCH_CARD_WRITER_ITEM.get());

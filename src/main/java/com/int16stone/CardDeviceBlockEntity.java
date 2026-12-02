@@ -49,9 +49,19 @@ public abstract class CardDeviceBlockEntity extends BlockEntity implements MenuP
 
     /** What pin {@code port} reads now: the most over its channels. */
     protected int pin(int port) {
+        return SignalNetwork.max(pins(port));
+    }
+
+    /** What post {@code port} reads now on each channel (shared: read it only). */
+    protected int[] pins(int port) {
         WireEnd e = ends.get(port);
         e.refresh(false);
-        return SignalNetwork.max(e.signals());
+        return e.signals();
+    }
+
+    /** Signals to a step of the card in it. */
+    protected int width() {
+        return PunchCardItem.width(card);
     }
 
     @Override

@@ -7,7 +7,8 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The Punch Card Writer: records its input onto its card once per redstone tick. Posts: the input, Start, Pause. See
+ * The Punch Card Writer: records its input onto its card once per redstone tick: on a Punch Card the most over the
+ * channels, on a Punch Tape every channel (no signal as 0). Posts: the input, Start, Pause. See
  * {@link PunchCard.Recorder}. It records into a buffer and puts it on the card when recording stops, the world saves or
  * the card comes out, so the card (up to the size limit) is not copied every tick. A recording writer keeps its card.
  */
@@ -38,7 +39,8 @@ public class CardWriterBlockEntity extends CardDeviceBlockEntity {
 
     @Override
     protected void cardChanged() {
-        rec.load(PunchCardItem.signals(card).values());
+        short[] v = PunchCardItem.signals(card).values();
+        rec.load(v.length % width() == 0 ? v : java.util.Arrays.copyOf(v, v.length - v.length % width())); // whole steps only
         dirty = false;
     }
 
@@ -47,6 +49,11 @@ public class CardWriterBlockEntity extends CardDeviceBlockEntity {
         if (!dirty || card.isEmpty()) return;
         PunchCardItem.set(card, CardSignals.of(rec.values()));
         dirty = false;
+    }
+
+    /** Whether another step no longer fits. */
+    private boolean full() {
+        return rec.size() + width() > Int16stoneConfig.maxCardSteps();
     }
 
     @Override
@@ -63,7 +70,9 @@ public class CardWriterBlockEntity extends CardDeviceBlockEntity {
         if (fresh) rec.seePin(start);
         fresh = false;
         boolean was = rec.recording;
-        if (rec.tick(start, pausePin, pin(IN), Int16stoneConfig.maxCardSteps())) {
+        // a card records the most over the channels; a tape every channel, no signal as 0
+        int[] in = width() == 1 ? new int[] {pin(IN)} : pins(IN).clone();
+        if (rec.tick(start, pausePin, in, Int16stoneConfig.maxCardSteps())) {
             dirty = true;
             setChanged();
         }
@@ -79,7 +88,7 @@ public class CardWriterBlockEntity extends CardDeviceBlockEntity {
                 dirty = true;
             }
             case CardDeviceMenu.RESUME -> {
-                if (rec.size() < Int16stoneConfig.maxCardSteps()) rec.resume();
+                if (!full()) rec.resume();
             }
             case CardDeviceMenu.PAUSE, CardDeviceMenu.STOP -> {
                 rec.pause();
@@ -97,10 +106,10 @@ public class CardWriterBlockEntity extends CardDeviceBlockEntity {
         public int get(int i) {
             return switch (i) {
                 case CardDeviceMenu.STATUS -> rec.recording ? pausePin ? CardDeviceMenu.HELD : CardDeviceMenu.RUNNING
-                        : !card.isEmpty() && rec.size() >= Int16stoneConfig.maxCardSteps() ? CardDeviceMenu.DONE : CardDeviceMenu.IDLE;
+                        : !card.isEmpty() && full() ? CardDeviceMenu.DONE : CardDeviceMenu.IDLE;
                 case CardDeviceMenu.POS, CardDeviceMenu.POS + 1, CardDeviceMenu.SIZE, CardDeviceMenu.SIZE + 1 ->
-                        CardDeviceMenu.half(rec.size(), (i - CardDeviceMenu.POS) % 2);
-                case CardDeviceMenu.MAX, CardDeviceMenu.MAX + 1 -> CardDeviceMenu.half(Int16stoneConfig.maxCardSteps(), i - CardDeviceMenu.MAX);
+                        CardDeviceMenu.half(rec.size() / width(), (i - CardDeviceMenu.POS) % 2);
+                case CardDeviceMenu.MAX, CardDeviceMenu.MAX + 1 -> CardDeviceMenu.half(Int16stoneConfig.maxCardSteps() / width(), i - CardDeviceMenu.MAX);
                 default -> 0;
             };
         }

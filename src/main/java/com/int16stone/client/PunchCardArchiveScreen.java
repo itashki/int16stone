@@ -24,7 +24,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The Punch Card Archive: lists the {@code punch_cards/*.txt} files in the game folder, imports one onto the held card
- * or exports the held card. A file is plain text, signals separated by spaces, commas or new lines ({@link PunchCard#parse}).
+ * or exports the held card. A file is plain text, signals separated by spaces, commas or new lines ({@link PunchCard#parse});
+ * for a Punch Tape, one step per line with a signal per channel ({@link PunchCard#parseTape}).
  */
 public class PunchCardArchiveScreen extends AbstractContainerScreen<HeldCardMenu> {
     private static final int ROWS = 6, ROW_H = 12;
@@ -88,9 +89,12 @@ public class PunchCardArchiveScreen extends AbstractContainerScreen<HeldCardMenu
         try {
             // "-32768, " is the longest a signal gets, plus room for comments; anything bigger cannot fit on a card
             if (Files.size(file) > max * 8L + 65536) throw new IllegalArgumentException(Component.translatable("gui.int16stone.card_archive.too_big", max).getString());
-            short[] values = PunchCard.parse(Files.readString(file, StandardCharsets.UTF_8), max);
+            // a card takes the signals in order; a tape one step per line, a signal per channel
+            String text = Files.readString(file, StandardCharsets.UTF_8);
+            int width = PunchCardItem.width(held());
+            short[] values = width == 1 ? PunchCard.parse(text, max) : PunchCard.parseTape(text, max / width);
             PacketDistributor.sendToServer(new CardUploadPayload(CardSignals.of(values)));
-            ok(Component.translatable("gui.int16stone.card_archive.imported", values.length));
+            ok(Component.translatable("gui.int16stone.card_archive.imported", values.length / width));
         } catch (IOException | RuntimeException e) {
             fail(String.valueOf(e.getMessage()));
         }

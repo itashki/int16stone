@@ -9,7 +9,8 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The Punch Card Reader: plays its card's signals in order on its output post, one per period. Posts: Start, Stop,
+ * The Punch Card Reader: plays its card's signals in order on its output post, one step per period: a Punch Card's
+ * signal on every channel, a Punch Tape's 16 signals one per channel. Posts: Start, Stop,
  * Pause, Period (redstone ticks per signal; without a signal, the GUI's period), then the output. See {@link PunchCard.Player}.
  */
 public class CardReaderBlockEntity extends CardDeviceBlockEntity {
@@ -19,7 +20,14 @@ public class CardReaderBlockEntity extends CardDeviceBlockEntity {
     private final PunchCard.Player player = new PunchCard.Player();
     private short[] values = new short[0];
     private int period = 1; // the GUI's, in redstone ticks
-    private int output = SignalNetwork.NONE;
+    private int width = PunchCard.CARD;
+    private final int[] output = filled(); // per channel: a card's signal on all of them, a tape's on each
+
+    private static int[] filled() {
+        int[] a = new int[SignalNetwork.CHANNELS];
+        Arrays.fill(a, SignalNetwork.NONE);
+        return a;
+    }
     private boolean pausePin, fresh = true; // fresh: a pin already high when the reader loads is no edge
 
     public CardReaderBlockEntity(BlockPos pos, BlockState state) {
@@ -33,7 +41,7 @@ public class CardReaderBlockEntity extends CardDeviceBlockEntity {
 
     @Override
     public void sources(WireEnd end, int[] out) {
-        if (end.port == OUT) Arrays.fill(out, output);
+        if (end.port == OUT) System.arraycopy(output, 0, out, 0, out.length);
     }
 
     @Override
@@ -43,7 +51,7 @@ public class CardReaderBlockEntity extends CardDeviceBlockEntity {
 
     @Override
     public int reading(int port) {
-        return port == OUT ? output : super.reading(port);
+        return port == OUT ? SignalNetwork.max(output) : super.reading(port);
     }
 
     /** Redstone ticks per signal: the Period pin's signal, else the GUI's. */
@@ -55,6 +63,7 @@ public class CardReaderBlockEntity extends CardDeviceBlockEntity {
     @Override
     protected void cardChanged() {
         values = PunchCardItem.signals(card).values();
+        width = width();
         player.stop();
     }
 
@@ -65,15 +74,20 @@ public class CardReaderBlockEntity extends CardDeviceBlockEntity {
         boolean start = PunchCard.high(pin(START)), stop = PunchCard.high(pin(STOP));
         if (fresh) player.seePins(start, stop);
         fresh = false;
-        if (player.tick(start, stop, pausePin, period(), values.length)) setChanged();
+        if (player.tick(start, stop, pausePin, period(), steps())) setChanged();
         emit();
     }
 
-    /** Puts the player's current signal on the output post when it changed. */
+    private int steps() {
+        return values.length / width;
+    }
+
+    /** Puts the player's current step on the output post when it changed. */
     private void emit() {
-        int out = player.output(values);
-        if (out == output || level == null) return;
-        output = out;
+        int[] out = new int[SignalNetwork.CHANNELS];
+        for (int k = 0; k < out.length; k++) out[k] = player.output(values, width, k);
+        if (Arrays.equals(out, output) || level == null) return;
+        System.arraycopy(out, 0, output, 0, out.length);
         setChanged();
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS); // the portable reader shows it
         WireEnd.propagate(level, ends.get(OUT).node());
@@ -81,18 +95,24 @@ public class CardReaderBlockEntity extends CardDeviceBlockEntity {
 
     @Override
     protected void writeClient(CompoundTag tag) {
-        tag.putInt("output", output);
+        tag.putIntArray("output", output);
     }
 
     @Override
     protected void readClient(CompoundTag tag) {
-        output = tag.getInt("output");
+        readOutput(tag.getIntArray("output"));
+    }
+
+    private void readOutput(int[] saved) {
+        for (int k = 0; k < output.length; k++)
+            output[k] = k >= saved.length || saved[k] == SignalNetwork.NONE ? SignalNetwork.NONE
+                    : Mth.clamp(saved[k], SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
     }
 
     @Override
     protected void button(int id) {
         switch (id) {
-            case CardDeviceMenu.START -> player.start(values.length, period());
+            case CardDeviceMenu.START -> player.start(steps(), period());
             case CardDeviceMenu.STOP -> player.stop();
             case CardDeviceMenu.PAUSE -> player.pause();
             case CardDeviceMenu.RESUME -> player.resume();
@@ -115,8 +135,8 @@ public class CardReaderBlockEntity extends CardDeviceBlockEntity {
                 case CardDeviceMenu.PERIOD -> period;
                 case CardDeviceMenu.LOOP -> player.loop ? 1 : 0;
                 case CardDeviceMenu.POS, CardDeviceMenu.POS + 1 -> CardDeviceMenu.half(player.pos, i - CardDeviceMenu.POS);
-                case CardDeviceMenu.SIZE, CardDeviceMenu.SIZE + 1 -> CardDeviceMenu.half(values.length, i - CardDeviceMenu.SIZE);
-                default -> CardDeviceMenu.half(Int16stoneConfig.maxCardSteps(), i - CardDeviceMenu.MAX);
+                case CardDeviceMenu.SIZE, CardDeviceMenu.SIZE + 1 -> CardDeviceMenu.half(steps(), i - CardDeviceMenu.SIZE);
+                default -> CardDeviceMenu.half(Int16stoneConfig.maxCardSteps() / width, i - CardDeviceMenu.MAX);
             };
         }
 
@@ -145,7 +165,7 @@ public class CardReaderBlockEntity extends CardDeviceBlockEntity {
         s.putInt("pos", player.pos);
         s.putInt("wait", player.wait);
         s.putInt("period", period);
-        s.putInt("output", output);
+        s.putIntArray("output", output);
         tag.put("state", s);
     }
 
@@ -157,10 +177,9 @@ public class CardReaderBlockEntity extends CardDeviceBlockEntity {
         player.mode = modes[Mth.clamp(s.getInt("mode"), 0, modes.length - 1)];
         player.held = s.getBoolean("held");
         player.loop = s.getBoolean("loop");
-        player.pos = Mth.clamp(s.getInt("pos"), 0, Math.max(0, values.length - 1));
+        player.pos = Mth.clamp(s.getInt("pos"), 0, Math.max(0, steps() - 1));
         player.wait = s.getInt("wait");
         period = s.contains("period") ? Mth.clamp(s.getInt("period"), 1, PunchCard.MAX_PERIOD) : 1;
-        output = s.contains("output") ? s.getInt("output") : SignalNetwork.NONE;
-        if (output != SignalNetwork.NONE) output = Mth.clamp(output, SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
+        readOutput(s.getIntArray("output"));
     }
 }

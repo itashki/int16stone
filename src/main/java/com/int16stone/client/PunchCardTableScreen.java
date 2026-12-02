@@ -18,8 +18,9 @@ import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The Punch Card Table's editor: a list of the held card's signals, edited here and written onto the card by Save.
- * Scroll with the wheel (shift for a page) or drag the bar.
+ * The Punch Card Table's editor: a list of the held card's steps, edited here and written onto the card by Save. A
+ * Punch Tape shows one channel's column at a time (the channel button picks it); Insert, Add and Delete act on whole
+ * steps, a new step being 0 on the other channels. Scroll with the wheel (shift for a page) or drag the bar.
  */
 public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> {
     private static final int ROWS = 10, ROW_H = 11, LIST_X = 8, LIST_Y = 18, LIST_W = 150, BAR_X = LIST_X + LIST_W + 2;
@@ -30,7 +31,8 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
     private Component status = Component.empty();
     private int statusColor = 0xFFFFFF;
     private EditBox value;
-    private Button set, insert, add, delete, clear, save;
+    private Button set, insert, add, delete, clear, save, channelButton;
+    private int width = 1, channel; // signals to a step of the held card, and the tape channel shown
 
     public PunchCardTableScreen(HeldCardMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
@@ -55,7 +57,27 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
         delete = addRenderableWidget(Button.builder(text("delete"), b -> delete()).bounds(leftPos + 8, y + 22, 58, 20).build());
         clear = addRenderableWidget(Button.builder(text("clear"), b -> clear()).bounds(leftPos + 70, y + 22, 58, 20).build());
         save = addRenderableWidget(Button.builder(text("save"), b -> save()).bounds(leftPos + 132, y + 22, 60, 20).build());
+        channelButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
+            channel = (channel + (Screen.hasShiftDown() ? 15 : 1)) % 16;
+            if (selected >= 0) value.setValue(String.valueOf(cell(selected)));
+        }).bounds(leftPos + imageWidth - 60, topPos + 3, 52, 12).build());
         setInitialFocus(value);
+    }
+
+    private int rows() {
+        return values.size() / width;
+    }
+
+    /** The signal shown for step {@code i}. */
+    private short cell(int i) {
+        return values.getShort(i * width + (width == 1 ? 0 : channel));
+    }
+
+    /** Puts a step of {@code v} on the shown channel (0 on the others) at step {@code at}. */
+    private void addStep(int at, short v) {
+        short[] step = new short[width];
+        step[width == 1 ? 0 : channel] = v;
+        values.addElements(at * width, step);
     }
 
     /** The value in the box, or null (with a message) when it is not an int16. */
@@ -71,14 +93,14 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
     }
 
     private boolean room() {
-        if (values.size() < Int16stoneConfig.maxCardSteps()) return true;
-        say(text("full", Int16stoneConfig.maxCardSteps()), 0xFF5555);
+        if (values.size() + width <= Int16stoneConfig.maxCardSteps()) return true;
+        say(text("full", Int16stoneConfig.maxCardSteps() / width), 0xFF5555);
         return false;
     }
 
     private void edited(int select) {
         dirty = true;
-        selected = values.isEmpty() ? -1 : Mth.clamp(select, -1, values.size() - 1);
+        selected = values.isEmpty() ? -1 : Mth.clamp(select, -1, rows() - 1);
         if (selected >= 0) show(selected);
         say(text("unsaved"), 0xFFFF55);
     }
@@ -86,29 +108,29 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
     private void set() {
         Short v = typed();
         if (v == null || selected < 0) return;
-        values.set(selected, (short) v);
+        values.set(selected * width + (width == 1 ? 0 : channel), (short) v);
         edited(selected);
     }
 
     private void insert() {
         Short v = typed();
         if (v == null || !room()) return;
-        int at = selected < 0 ? values.size() : selected;
-        values.add(at, (short) v);
-        edited(at + 1 < values.size() && selected >= 0 ? at + 1 : at); // keep inserting before the same signal
+        int at = selected < 0 ? rows() : selected;
+        addStep(at, v);
+        edited(at + 1 < rows() && selected >= 0 ? at + 1 : at); // keep inserting before the same step
     }
 
     private void add() {
         Short v = typed();
         if (v == null || !room()) return;
-        values.add((short) v);
-        edited(values.size() - 1);
+        addStep(rows(), v);
+        edited(rows() - 1);
     }
 
     private void delete() {
         if (selected < 0) return;
-        values.removeShort(selected);
-        edited(Math.min(selected, values.size() - 1));
+        values.removeElements(selected * width, (selected + 1) * width);
+        edited(Math.min(selected, rows() - 1));
     }
 
     private void clear() {
@@ -121,7 +143,7 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
         PacketDistributor.sendToServer(new CardUploadPayload(card));
         dirty = false;
         loaded = card; // the held card catches up when the server has written it; until then keep the list
-        say(text("saved", values.size()), 0xFFFFFF);
+        say(text("saved", rows()), 0xFFFFFF);
     }
 
     private void say(Component text, int color) {
@@ -136,7 +158,7 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
     }
 
     private int maxScroll() {
-        return Math.max(0, values.size() - ROWS);
+        return Math.max(0, rows() - ROWS);
     }
 
     @Override
@@ -144,11 +166,12 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
         var held = minecraft.player.getMainHandItem();
         boolean card = held.getItem() instanceof PunchCardItem;
         CardSignals now = card ? PunchCardItem.signals(held) : null;
-        if (!dirty && card && !now.equals(loaded)) {
+        if (!dirty && card && (!now.equals(loaded) || width != PunchCardItem.width(held))) {
+            width = PunchCardItem.width(held);
             values.clear();
-            values.addElements(0, now.values());
+            values.addElements(0, now.values(), 0, now.size() - now.size() % width); // whole steps only
             loaded = now;
-            selected = Math.min(selected, values.size() - 1);
+            selected = Math.min(selected, rows() - 1);
             scroll = Math.min(scroll, maxScroll());
         }
         if (!card && !dirty) say(text("hold"), 0xAAAAAA);
@@ -156,6 +179,9 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
         save.active = card && dirty;
         clear.active = !values.isEmpty();
         insert.active = add.active = true;
+        channelButton.visible = width > 1;
+        channelButton.setMessage(Component.translatable("gui.int16stone.card_table.channel", channel)
+                .withColor(net.minecraft.world.item.DyeColor.byId(channel).getTextColor()));
     }
 
     @Override
@@ -163,9 +189,9 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
         int x = leftPos + LIST_X, y = topPos + LIST_Y;
         if (mx >= x && mx < x + LIST_W && my >= y && my < y + ROWS * ROW_H) {
             int i = scroll + (int) (my - y) / ROW_H;
-            if (i < values.size()) {
+            if (i < rows()) {
                 selected = i == selected ? -1 : i;
-                if (selected >= 0) value.setValue(String.valueOf(values.getShort(selected)));
+                if (selected >= 0) value.setValue(String.valueOf(cell(selected)));
             }
             return true;
         }
@@ -221,16 +247,16 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
         int x = leftPos + LIST_X, y = topPos + LIST_Y, h = ROWS * ROW_H;
         g.fill(x, y, x + LIST_W, y + h, 0xFF000000);
         if (values.isEmpty()) g.drawWordWrap(font, text("empty"), x + 4, y + 4, LIST_W - 8, 0x888888);
-        for (int r = 0; r < ROWS && scroll + r < values.size(); r++) {
+        for (int r = 0; r < ROWS && scroll + r < rows(); r++) {
             int i = scroll + r, ry = y + r * ROW_H;
             if (i == selected) g.fill(x, ry, x + LIST_W, ry + ROW_H, 0xFF555555);
             g.drawString(font, "#" + (i + 1), x + 4, ry + 2, 0x888888, false);
-            String v = String.valueOf(values.getShort(i));
+            String v = String.valueOf(cell(i));
             g.drawString(font, v, x + LIST_W - 4 - font.width(v), ry + 2, 0xFFFFFF, false);
         }
         // the scroll bar
         g.fill(leftPos + BAR_X, y, leftPos + BAR_X + 6, y + h, 0xFF000000);
-        int knob = Math.max(8, values.size() <= ROWS ? h : h * ROWS / values.size());
+        int knob = Math.max(8, rows() <= ROWS ? h : h * ROWS / rows());
         int ky = y + (maxScroll() == 0 ? 0 : (h - knob) * scroll / maxScroll());
         g.fill(leftPos + BAR_X + 1, ky, leftPos + BAR_X + 5, ky + knob, 0xFF888888);
     }
@@ -238,8 +264,9 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         g.drawString(font, title, titleLabelX, titleLabelY, 0xFFFFFF, false);
-        String count = values.size() + " / " + Int16stoneConfig.maxCardSteps();
-        g.drawString(font, count, imageWidth - 8 - font.width(count), titleLabelY, 0xAAAAAA, false);
-        g.drawString(font, font.substrByWidth(status, imageWidth - 16).getString(), 8, imageHeight - 12, statusColor, false);
+        String count = rows() + " / " + Int16stoneConfig.maxCardSteps() / width;
+        // the count shares the bottom line with the status, since a tape's channel button takes the top right
+        g.drawString(font, count, imageWidth - 8 - font.width(count), imageHeight - 12, 0xAAAAAA, false);
+        g.drawString(font, font.substrByWidth(status, imageWidth - 24 - font.width(count)).getString(), 8, imageHeight - 12, statusColor, false);
     }
 }

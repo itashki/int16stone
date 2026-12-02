@@ -33,7 +33,7 @@ public record CardUploadPayload(CardSignals card) implements CustomPacketPayload
             var player = context.player();
             var stack = player.getMainHandItem();
             if (player.containerMenu instanceof HeldCardMenu menu && menu.stillValid(player) && stack.getItem() instanceof PunchCardItem
-                    && card.size() <= Int16stoneConfig.maxCardSteps())
+                    && card.size() <= Int16stoneConfig.maxCardSteps() && card.size() % PunchCardItem.width(stack) == 0)
                 PunchCardItem.write(stack, InteractionHand.MAIN_HAND, player, card);
         });
     }

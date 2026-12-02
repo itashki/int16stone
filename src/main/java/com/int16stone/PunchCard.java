@@ -55,7 +55,35 @@ public final class PunchCard {
         return s.length() > 16 ? s.substring(0, 16) + "..." : s;
     }
 
-    /** A card file: 16 signals per line, so parse(format(v)) gives v back. */
+    /** Signals to a step: 1 on a Punch Card, one per channel on a Punch Tape. */
+    public static final int CARD = 1, TAPE = SignalNetwork.CHANNELS;
+
+    /**
+     * A tape file: one step per line, up to 16 signals (channels 0 to 15, missing ones are 0), in the card format's
+     * syntax. Lines with nothing but a comment or blanks are skipped. At most {@code maxSteps} steps.
+     */
+    public static short[] parseTape(String text, int maxSteps) {
+        String[] lines = text.split("\n", -1);
+        short[] out = new short[0];
+        int n = 0;
+        for (int l = 0; l < lines.length; l++) {
+            short[] step;
+            try {
+                step = parse(lines[l], TAPE);
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException(e.getMessage().replaceFirst("^line 1", "line " + (l + 1))
+                        .replace("more than " + TAPE + " signals", "line " + (l + 1) + " has more than " + TAPE + " signals"));
+            }
+            if (step.length == 0) continue;
+            if (n == maxSteps) throw new IllegalArgumentException("more than " + maxSteps + " steps");
+            if ((n + 1) * TAPE > out.length) out = Arrays.copyOf(out, Math.max(TAPE * 16, out.length * 2));
+            System.arraycopy(step, 0, out, n * TAPE, step.length);
+            n++;
+        }
+        return Arrays.copyOf(out, n * TAPE);
+    }
+
+    /** A card file: 16 signals per line, so parse(format(v)) gives v back; for a tape that is one step per line, so parseTape(format(v)) does too. */
     public static String format(short[] values) {
         StringBuilder b = new StringBuilder(values.length * 4);
         for (int i = 0; i < values.length; i++) {
@@ -151,9 +179,10 @@ public final class PunchCard {
             return mode == Mode.PLAYING && (held || pausePin);
         }
 
-        /** What the output post carries. */
-        public int output(short[] values) {
-            return mode == Mode.PLAYING && pos < values.length ? values[pos] : SignalNetwork.NONE;
+        /** What the output post carries on {@code channel}, for signals {@code width} to a step (a card 1, every channel the same; a tape 16, one per channel). */
+        public int output(short[] values, int width, int channel) {
+            int i = pos * width + (width == 1 ? 0 : channel);
+            return mode == Mode.PLAYING && i < values.length ? values[i] : SignalNetwork.NONE;
         }
     }
 
@@ -204,8 +233,11 @@ public final class PunchCard {
             return Arrays.copyOf(buf, size);
         }
 
-        /** One game tick. Returns whether the recorded signals changed. */
-        public boolean tick(boolean start, boolean pause, int input, int maxSteps) {
+        /**
+         * One game tick, recording {@code input} as one step (one signal on a card, 16 on a tape; no signal records 0)
+         * onto at most {@code maxValues} signals. Returns whether the recorded signals changed.
+         */
+        public boolean tick(boolean start, boolean pause, int[] input, int maxValues) {
             boolean changed = false;
             if (start && !startPin) {
                 changed = size > 0;
@@ -218,13 +250,14 @@ public final class PunchCard {
                 return changed;
             }
             if (phase++ % REDSTONE_TICK != 0) return changed;
-            if (size >= maxSteps) {
+            int w = input.length;
+            if (size + w > maxValues) {
                 recording = false;
                 return changed;
             }
-            if (size == buf.length) buf = Arrays.copyOf(buf, Math.min(maxSteps, Math.max(64, buf.length * 2)));
-            buf[size++] = (short) (input == SignalNetwork.NONE ? 0 : input);
-            if (size >= maxSteps) recording = false;
+            if (size + w > buf.length) buf = Arrays.copyOf(buf, Math.min(maxValues, Math.max(64, buf.length * 2)));
+            for (int v : input) buf[size++] = (short) (v == SignalNetwork.NONE ? 0 : v);
+            if (size + w > maxValues) recording = false;
             return true;
         }
     }

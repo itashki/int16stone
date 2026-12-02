@@ -33,3 +33,6 @@ runclient.log
 docs/plans/
 
 .env
+
+# showcase world archive, built by scripts/showcase-world.py
+int16stone-showcase.zip

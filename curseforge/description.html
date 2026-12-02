@@ -1,0 +1,76 @@
+<h1>int16stone</h1>
+<p><strong>Redstone, but with numbers.</strong> int16stone adds a signal network that carries 16-bit signed integers (<code>-32768</code> to <code>32767</code>) over hanging wires, on sixteen colour-coded channels, with the gates to compute on them.</p>
+<p>Everything is built the way redstone is: gates and devices are thin plates that lie on the floor, like repeaters and comparators, with their connectors built in. Join them with wire coils.</p>
+<p><!-- insert image 02_adder.png here --><em>[IMAGE: 02_adder.png — Two Signal Emitters feed an Adder; a Reader shows the sum]</em></p>
+<h2>What you can do with it</h2>
+<ul>
+  <li>Send exact numbers across your base instead of 0–15 redstone levels.</li>
+  <li>Add, compare, shift and store values with <strong>29 gates</strong>: arithmetic, logic, bitwise, comparison, flip-flops, a timer and a random generator.</li>
+  <li>Run sixteen independent signals through one cable.</li>
+  <li>Turn redstone power, the contents of a chest or a comparator reading into a number, and a number back into redstone.</li>
+  <li>Pack a whole gate network into one programmable block, the <strong>Signal Circuit</strong>, and copy its design with punch cards.</li>
+  <li>With Create installed, drive a shaft at an exact RPM from a signal.</li>
+</ul>
+<h2>Signals, channels and wires</h2>
+<p>A signal is a whole number from <code>-32768</code> to <code>32767</code>, or <em>no signal</em>. There are sixteen channels, one per dye colour. Where several sources meet on a channel, <strong>the largest value wins</strong>.</p>
+<p>A <strong>Wire Coil</strong> links two posts. Its colour picks the channel the wire carries:</p>
+<table>
+  <tr><th>Coil</th><th>Carries</th><th>Reach</th></tr>
+  <tr><td>16 coloured coils</td><td>the channel of its colour</td><td>12 blocks</td></tr>
+  <tr><td>Multi Wire Coil</td><td>all 16 channels</td><td>12 blocks</td></tr>
+  <tr><td>Big Wire Coil</td><td>all 16 channels, between Big Wire Connectors</td><td>400 blocks</td></tr>
+</table>
+<p>Wires hang between their ends, and multi and big wires are drawn as twisted bundles. Dye a wire by clicking it with a dye. Cut it with the Wire Cutter.</p>
+<p><!-- insert image 03_channels.png here --><em>[IMAGE: 03_channels.png — Red and blue wires meet in a relay; a multi wire carries both channels on to a Reader]</em></p>
+<h2>The plates</h2>
+<p>Every gate and device is a plate with <strong>posts</strong>. Right-click a post with a wire coil, then a second post, and the wire is in. A gate's output post is at the front, its inputs A and B are in the back corners.</p>
+<ul>
+  <li><strong>Signal Emitter</strong>: holds a number you type into its GUI and sends it on every channel.</li>
+  <li><strong>Reader</strong>: shows all sixteen channels on its plate.</li>
+  <li><strong>Signal Decoder</strong>: turns the strongest signal into redstone power (0–15) and lights up while it does.</li>
+  <li><strong>Redstone Encoder</strong>: turns the redstone power around it into a signal.</li>
+  <li><strong>Block Encoder</strong>: reads the block in front of it like a comparator. For inventories it counts items, with a full stack always worth 64.</li>
+  <li><strong>Gates</strong>: cut any of the 29 from an Empty Gate in a stonecutter. Open a gate with an empty hand to choose the channel of each port.</li>
+</ul>
+<p><!-- insert image 12_all_gates.png here --><em>[IMAGE: 12_all_gates.png — Some of the 29 gates]</em></p>
+<p><!-- insert image 06_redstone.png here --><em>[IMAGE: 06_redstone.png — A lever drives a Redstone Encoder; a Signal Decoder lights the lamp]</em></p>
+<h2>Gates</h2>
+<ul>
+  <li><strong>Arithmetic</strong>: add, subtract, multiply, divide, modulo. Results saturate at the int16 limits, or wrap if you set <code>overflow = WRAP</code> in the config. Dividing by a zero signal makes the gate explode.</li>
+  <li><strong>Logic</strong>: AND, OR, XOR, NOT, NOR, NAND, implies. Zero is false, everything else is true.</li>
+  <li><strong>Comparison</strong>: equal, not equal, greater, less, and the "or equal" pair.</li>
+  <li><strong>Bitwise</strong>: AND, OR, XOR, NOT, shift left, shift right.</li>
+  <li><strong>Memory and timing</strong>: SR latch, D flip-flop, T flip-flop, a timer with settable length and period, and a random signal generator.</li>
+</ul>
+<p>Gates react within the tick, and change their output at most once every two game ticks.</p>
+<p><!-- insert image 16_timer_gui.png here --><em>[IMAGE: 16_timer_gui.png — The Timer&#x27;s settings]</em></p>
+<h2>Signal Circuit and punch cards</h2>
+<p>The <strong>Signal Circuit</strong> is a programmable block. Mount Connectors on its faces, then open it to name the faces and wire up gates in its editor, with live values while you work.</p>
+<p>A <strong>Punch Card</strong> saves a circuit's design and loads it into another circuit. The <strong>Punch Card Table</strong> exports cards to files and imports them, so designs can be shared.</p>
+<p><!-- insert image 15_circuit_editor.png here --><em>[IMAGE: 15_circuit_editor.png — The circuit editor: two inputs, an adder, one output]</em></p>
+<p><!-- insert image 09_circuit.png here --><em>[IMAGE: 09_circuit.png — A Signal Circuit with connectors on its faces, and the Punch Card Table]</em></p>
+<h2>Tools</h2>
+<ul>
+  <li><strong>Wrench</strong>: turns a plate (its wires stay on) and picks blocks up together with their wire coils. A Signal Circuit picked up with the wrench keeps its design.</li>
+  <li><strong>Wire Cutter</strong>: cuts every wire of a post, or the single wire you aim at.</li>
+  <li><strong>Portable Signal Reader</strong>: hold it and look at a wire to see every channel on it.</li>
+  <li><strong>Connector</strong> and <strong>Big Wire Connector</strong>: posts for block faces, used as relays, on the Signal Circuit, and for long big-wire runs.</li>
+</ul>
+<p><!-- insert image 19_portable_reader.png here --><em>[IMAGE: 19_portable_reader.png — The Portable Signal Reader shows what a wire carries]</em></p>
+<h2>Works with</h2>
+<p>All optional. Without them, only the block they add is missing.</p>
+<ul>
+  <li><strong>Create</strong>: the <strong>Signal Gearbox</strong> turns its output shaft at the signal's value in RPM, from -256 to 256.</li>
+  <li><strong>Sable</strong>: wires keep working, and keep drawing, between moving sub-levels and the world.</li>
+  <li><strong>Create Aeronautics (Simulated)</strong>: the <strong>Sensor Pedestal</strong> reports a gimbal, velocity, altitude or optical sensor as a full-range signal.</li>
+</ul>
+<p><!-- insert image 11_gearbox.png here --><em>[IMAGE: 11_gearbox.png — A Signal Gearbox driven at 64 RPM]</em></p>
+<h2>Requirements</h2>
+<ul>
+  <li>Minecraft 1.21.1</li>
+  <li>NeoForge 21.1.268 or newer</li>
+</ul>
+<h2>Updating from 1.0.x</h2>
+<p>Version 1.1.0 changed gates and devices from full blocks with separate connectors into plates with built-in posts. Builds from 1.0.x load without their wires and need rewiring.</p>
+<h2>Source and issues</h2>
+<p>int16stone is free software under the GNU GPL v3.0. Source code, a showcase world and the issue tracker are on <a href="https://github.com/itashki/int16stone">GitHub</a>.</p>

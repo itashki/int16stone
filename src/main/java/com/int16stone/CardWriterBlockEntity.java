@@ -7,7 +7,8 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The Punch Card Writer: records its input onto its card once per redstone tick: on a Punch Card the most over the
+ * The Punch Card Writer: records its input onto its card once per redstone tick (on the game ticks {@link SignalClock}
+ * reads on, as it reads its pins): on a Punch Card the most over the
  * channels, on a Punch Tape every channel (no signal as 0). Posts: the input, Start, Pause. See
  * {@link PunchCard.Recorder}. It records into a buffer and puts it on the card when recording stops, the world saves or
  * the card comes out, so the card (up to the size limit) is not copied every tick. A recording writer keeps its card.
@@ -64,7 +65,7 @@ public class CardWriterBlockEntity extends CardDeviceBlockEntity {
     @Override
     public void serverTick() {
         super.serverTick();
-        if (card.isEmpty()) return;
+        if (card.isEmpty() || !SignalClock.samples(level.getGameTime())) return;
         boolean start = PunchCard.high(pin(START));
         pausePin = PunchCard.high(pin(PAUSE));
         if (fresh) rec.seePin(start);

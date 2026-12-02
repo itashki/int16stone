@@ -86,7 +86,10 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
     private void importFile() {
         try {
             CompoundTag tag = NbtIo.readCompressed(dir.resolve(files.get(selected)), NbtAccounter.create(2_000_000L));
-            PacketDistributor.sendToServer(new BlueprintUploadPayload(SignalCircuitBlockEntity.blueprint(SignalCircuitBlockEntity.read(tag))));
+            CompoundTag design = SignalCircuitBlockEntity.blueprint(SignalCircuitBlockEntity.read(tag));
+            long wait = com.int16stone.Uploads.hold(com.int16stone.Uploads.wireBytes(design));
+            if (wait > 0) throw new IllegalStateException(com.int16stone.Uploads.waitMessage(wait).getString());
+            PacketDistributor.sendToServer(new BlueprintUploadPayload(design));
             ok(Component.translatable("gui.int16stone.drafting_table.imported"));
         } catch (IOException | RuntimeException e) {
             fail(e);

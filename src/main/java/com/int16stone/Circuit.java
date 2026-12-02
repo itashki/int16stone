@@ -33,7 +33,7 @@ public final class Circuit {
         public static Node of(String kind) {
             Node n = new Node();
             if ("EMITTER".equals(kind)) n.emitter = true;
-            else for (GateOp o : GateOp.values()) if (o.name().equals(kind)) n.op = o;
+            else for (GateOp o : GateOp.values()) if (o.inCircuit() && o.name().equals(kind)) n.op = o;
             if (n.op != null) n.settings = n.op.defaults();
             return n;
         }
@@ -192,7 +192,7 @@ public final class Circuit {
 
     /** Adds a gate, or an emitter when {@code op} is null. Returns its index, or -1 when full. */
     public int addNode(GateOp op, int x, int y) {
-        if (nodes.size() >= MAX_NODES) return -1;
+        if (nodes.size() >= MAX_NODES || op != null && !op.inCircuit()) return -1;
         Node n = new Node();
         n.id = nextId++;
         n.op = op;
@@ -304,7 +304,7 @@ public final class Circuit {
             for (int p = 0; p < def.length; p++) if (n.op.hasSetting(p) && set != null && p < set.length) def[p] = n.op.clampSetting(p, set[p]);
             n.settings = def;
             n.output = n.output == NONE ? NONE : int16(n.output);
-            n.st.q = int16(n.st.q);
+            n.st.q = n.st.q == NONE ? NONE : int16(n.st.q); // NONE: a flip-flop that has stored nothing yet
             if (n.last < LONG_AGO) n.last = LONG_AGO; // an older stamp overflows the hold check in tick and freezes the node
         }
         Set<Long> ports = new HashSet<>();

@@ -10,7 +10,7 @@ import java.util.Arrays;
 public final class PunchCard {
     private PunchCard() {}
 
-    /** Game ticks per redstone tick: the writer records once per redstone tick and the reader's period counts them. */
+    /** Game ticks per redstone tick: the writer records once per redstone tick (see {@link SignalClock}) and the reader's period counts them. */
     public static final int REDSTONE_TICK = 2;
     public static final int MAX_PERIOD = SignalNetwork.MAX_SIGNAL;
 
@@ -189,12 +189,12 @@ public final class PunchCard {
     /**
      * The Writer's recording. Start (GUI or a rising Start pin) clears the card and records; Resume records on after
      * what the card holds; Pause stops recording, and the Pause pin holds it while high. While recording it appends
-     * the input once per redstone tick (no signal records 0) and stops when the card is full.
+     * the input on every {@link #tick}, which the writer runs once per redstone tick (no signal records 0), and stops
+     * when the card is full.
      */
     public static final class Recorder {
         public boolean recording;
         private boolean startPin;
-        private int phase;
         private short[] buf = new short[0];
         private int size;
 
@@ -203,18 +203,15 @@ public final class PunchCard {
             buf = values.clone();
             size = values.length;
             recording = false;
-            phase = 0;
         }
 
         public void start() {
             size = 0;
             recording = true;
-            phase = 0;
         }
 
         public void resume() {
             recording = true;
-            phase = 0;
         }
 
         public void pause() {
@@ -234,7 +231,7 @@ public final class PunchCard {
         }
 
         /**
-         * One game tick, recording {@code input} as one step (one signal on a card, 16 on a tape; no signal records 0)
+         * One redstone tick, recording {@code input} as one step (one signal on a card, 16 on a tape; no signal records 0)
          * onto at most {@code maxValues} signals. Returns whether the recorded signals changed.
          */
         public boolean tick(boolean start, boolean pause, int[] input, int maxValues) {
@@ -244,12 +241,7 @@ public final class PunchCard {
                 start();
             }
             startPin = start;
-            if (!recording) return changed;
-            if (pause) {
-                phase = 0; // a resumed recording writes at once
-                return changed;
-            }
-            if (phase++ % REDSTONE_TICK != 0) return changed;
+            if (!recording || pause) return changed;
             int w = input.length;
             if (size + w > maxValues) {
                 recording = false;

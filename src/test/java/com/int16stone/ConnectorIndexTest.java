@@ -52,4 +52,22 @@ class ConnectorIndexTest {
         assertEquals(List.of("c"), index.shadows(t -> !t.equals("a")));
         assertEquals(4, index.all().size());
     }
+
+    @Test
+    void theShadowPassRunsWhileAUuidIsSharedAndOnceAfter() {
+        ConnectorIndex<String> index = new ConnectorIndex<>();
+        java.util.UUID id = java.util.UUID.randomUUID();
+        index.add(id, "a");
+        index.add(id, "a"); // the same entry again is no copy
+        index.add(java.util.UUID.randomUUID(), "x");
+        org.junit.jupiter.api.Assertions.assertFalse(index.anyShared());
+        org.junit.jupiter.api.Assertions.assertFalse(index.shadowPassDue());
+        index.add(id, "b");
+        org.junit.jupiter.api.Assertions.assertTrue(index.anyShared());
+        org.junit.jupiter.api.Assertions.assertTrue(index.shadowPassDue());
+        index.remove(id, "a");
+        org.junit.jupiter.api.Assertions.assertFalse(index.anyShared());
+        org.junit.jupiter.api.Assertions.assertTrue(index.shadowPassDue()); // once more, to reset the counts
+        org.junit.jupiter.api.Assertions.assertFalse(index.shadowPassDue());
+    }
 }

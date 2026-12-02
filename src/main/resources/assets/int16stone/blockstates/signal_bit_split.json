@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "int16stone:block/signal_bit_split"},
+    "facing=east": {"model": "int16stone:block/signal_bit_split", "y": 90},
+    "facing=south": {"model": "int16stone:block/signal_bit_split", "y": 180},
+    "facing=west": {"model": "int16stone:block/signal_bit_split", "y": 270}
+  }
+}

@@ -14,9 +14,25 @@ class GateOpTest {
 
     @Test void ids() {
         assertEquals("signal_shift_left", SHIFT_LEFT.id());
-        assertEquals(30, values().length);
+        assertEquals(31, values().length);
         assertEquals(1, NOT.inputs());
         assertEquals("Clock", D_FLIP_FLOP.port(1));
+    }
+
+    @Test void bitSplitterSpreadsBits() {
+        assertEquals(1, BIT_SPLIT.defaults()[1]);
+        assertEquals(0b1010, e(BIT_SPLIT, 0b1010, 255)); // the gate keeps the value; bit() spreads it
+        assertEquals(NONE, e(BIT_SPLIT, NONE, 255));
+        assertEquals(255, bit(0b1010, 1, 255));
+        assertEquals(0, bit(0b1010, 2, 255));
+        assertEquals(-7, bit(-32768, 15, -7)); // the sign bit is bit 15
+        assertEquals(0, bit(32767, 15, 1));
+        assertEquals(1, bit(-1, 0, 1));
+        assertEquals(NONE, bit(NONE, 3, 1));
+        assertFalse(BIT_SPLIT.inCircuit());
+        assertTrue(BIT_AND.inCircuit());
+        assertEquals(-1, new Circuit().addNode(BIT_SPLIT, 0, 0));
+        assertNull(Circuit.Node.of("BIT_SPLIT").op);
     }
 
     @Test void randomStaysInRange() {

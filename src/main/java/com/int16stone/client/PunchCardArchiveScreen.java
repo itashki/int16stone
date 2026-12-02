@@ -93,6 +93,8 @@ public class PunchCardArchiveScreen extends AbstractContainerScreen<HeldCardMenu
             String text = Files.readString(file, StandardCharsets.UTF_8);
             int width = PunchCardItem.width(held());
             short[] values = width == 1 ? PunchCard.parse(text, max) : PunchCard.parseTape(text, max / width);
+            long wait = com.int16stone.Uploads.hold(values.length * 2L);
+            if (wait > 0) throw new IllegalArgumentException(com.int16stone.Uploads.waitMessage(wait).getString());
             PacketDistributor.sendToServer(new CardUploadPayload(CardSignals.of(values)));
             ok(Component.translatable("gui.int16stone.card_archive.imported", values.length / width));
         } catch (IOException | RuntimeException e) {

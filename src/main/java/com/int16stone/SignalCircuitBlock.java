@@ -30,7 +30,7 @@ public class SignalCircuitBlock extends Block implements EntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide ? null : (l, p, s, be) -> {
-            if (be instanceof SignalCircuitBlockEntity c) c.evaluate();
+            if (be instanceof SignalCircuitBlockEntity c) c.serverTick();
         };
     }
 
@@ -49,10 +49,5 @@ public class SignalCircuitBlock extends Block implements EntityBlock {
                 && params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof SignalCircuitBlockEntity be)
             drops.stream().filter(d -> d.is(asItem())).forEach(d -> be.saveToItem(d, params.getLevel().registryAccess()));
         return drops;
-    }
-
-    @Override
-    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moved) {
-        if (level.getBlockEntity(pos) instanceof SignalCircuitBlockEntity c) c.evaluate();
     }
 }

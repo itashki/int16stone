@@ -260,6 +260,7 @@ public final class Int16stone {
         container.registerConfig(ModConfig.Type.SERVER, Int16stoneConfig.SERVER_SPEC);
         NeoForge.EVENT_BUS.addListener(WireEnd::useOnWire);
         NeoForge.EVENT_BUS.addListener(WrenchItem::onItemJoin);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> Uploads.forget(e.getEntity()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
             if (!e.getLevel().isClientSide) WireEnd.tickShadows(e.getLevel());
         });

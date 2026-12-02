@@ -39,9 +39,15 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         return circuit.signs[face.ordinal()];
     }
 
+    /**
+     * What the faces emit, per sign and channel: the circuit's outputs as of the last publish tick. The circuit itself
+     * settles on {@link SignalClock}'s sample ticks, so like a gate the block takes one redstone tick.
+     */
+    private int[][] shown = circuit.outputs();
+
     /** What {@code face} emits on {@code channel}. */
     public int outputOn(Direction face, int channel) {
-        return circuit.out[sign(face)][channel];
+        return shown[sign(face)][channel];
     }
 
     /** The live runtime state, for the menu to read; do not modify. */
@@ -84,9 +90,14 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 
-    /** Reads each face's receiver, settles the circuit, and propagates from every face whose output changed. */
-    public void evaluate() {
+    public void serverTick() {
         if (level == null || level.isClientSide || level.getGameTime() < graceEnd) return;
+        if (SignalClock.samples(level.getGameTime())) sample();
+        else publish();
+    }
+
+    /** A sample tick: reads each face's receiver and settles the circuit. */
+    private void sample() {
         int[][] in = new int[Direction.values().length][];
         for (Direction d : Direction.values()) {
             int[] s = ConnectorBlockEntity.refreshFace(level, worldPosition, d);
@@ -94,17 +105,20 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         }
         in = circuit.signInputs(in);
         lastInputs = in;
-        int[][] before = circuit.outputs();
         if (circuit.tick(in, level.getGameTime(), Int16stoneConfig.OVERFLOW.get())) {
             level.removeBlock(worldPosition, false);
             level.explode(null, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, 2f, Level.ExplosionInteraction.BLOCK);
             return;
         }
-        // all state is committed in the circuit before any propagation can re-enter evaluate
         if (circuit.changed) setChanged(); // not every tick: that would keep the chunk dirty and rewrite it on every autosave
+    }
+
+    /** A publish tick: the faces take the circuit's new outputs, and every face whose output changed tells its network. */
+    private void publish() {
         Direction[] changed = Arrays.stream(Direction.values())
-                .filter(d -> !Arrays.equals(before[sign(d)], circuit.out[sign(d)])).toArray(Direction[]::new);
+                .filter(d -> !Arrays.equals(shown[sign(d)], circuit.out[sign(d)])).toArray(Direction[]::new);
         if (changed.length == 0) return;
+        shown = circuit.outputs();
         sync();
         // every face first: a network that touches two faces must not settle on one new and one old output
         ConnectorBlockEntity.sourceChanged(level, worldPosition);
@@ -202,11 +216,13 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
             boolean[] prev = new boolean[p.length];
             for (int i = 0; i < p.length; i++) prev[i] = p[i] != 0;
             circuit.applyRuntime(new Circuit.Runtime(tag.getIntArray("ids"), tag.getIntArray("output"), tag.getLongArray("last"), tag.getIntArray("q"), prev, tag.getIntArray("out")));
+            shown = circuit.outputs();
             return;
         }
         designChanged = true;
         designRevision++;
         circuit = read(tag);
+        shown = circuit.outputs();
     }
 
     public static Circuit read(CompoundTag tag) {
@@ -271,7 +287,6 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         // a reset or a sign move changes what faces emit without an output diff, so every face tells its network
         ConnectorBlockEntity.sourceChanged(level, worldPosition);
         for (Direction d : Direction.values()) ConnectorBlockEntity.propagate(level, worldPosition.relative(d));
-        evaluate();
     }
 
     /** The design only: no sides and no live outputs. */

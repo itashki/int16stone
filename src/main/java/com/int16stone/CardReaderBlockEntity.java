@@ -22,13 +22,15 @@ public class CardReaderBlockEntity extends CardDeviceBlockEntity {
     private int period = 1; // the GUI's, in redstone ticks
     private int width = PunchCard.CARD;
     private final int[] output = filled(); // per channel: a card's signal on all of them, a tape's on each
+    private final int[] next = filled(); // the step as of the last sample tick, which the publish tick shows
 
     private static int[] filled() {
         int[] a = new int[SignalNetwork.CHANNELS];
         Arrays.fill(a, SignalNetwork.NONE);
         return a;
     }
-    private boolean pausePin, fresh = true; // fresh: a pin already high when the reader loads is no edge
+    private boolean pausePin, startPin, stopPin, fresh = true; // fresh: a pin already high when the reader loads is no edge
+    private int periodNow = 1; // the period as last read
 
     public CardReaderBlockEntity(BlockPos pos, BlockState state) {
         super(Int16stone.CARD_READER_BE.get(), pos, state, PORTS.length);
@@ -70,24 +72,34 @@ public class CardReaderBlockEntity extends CardDeviceBlockEntity {
     @Override
     public void serverTick() {
         super.serverTick();
-        pausePin = PunchCard.high(pin(PAUSE));
-        boolean start = PunchCard.high(pin(START)), stop = PunchCard.high(pin(STOP));
-        if (fresh) player.seePins(start, stop);
+        // the pins are read and the output changes on SignalClock's ticks, so playback does not depend on what ticks first
+        if (SignalClock.samples(level.getGameTime()) || fresh) {
+            pausePin = PunchCard.high(pin(PAUSE));
+            startPin = PunchCard.high(pin(START));
+            stopPin = PunchCard.high(pin(STOP));
+            periodNow = period();
+        }
+        if (fresh) player.seePins(startPin, stopPin);
         fresh = false;
-        if (player.tick(start, stop, pausePin, period(), steps())) setChanged();
-        emit();
+        if (player.tick(startPin, stopPin, pausePin, periodNow, steps())) setChanged();
+        // the step is taken on the sample tick and shown on the next: shown straight away, a step that ends on a
+        // publish tick would be skipped
+        if (SignalClock.samples(level.getGameTime())) capture();
+        else emit();
     }
 
     private int steps() {
         return values.length / width;
     }
 
-    /** Puts the player's current step on the output post when it changed. */
+    private void capture() {
+        for (int k = 0; k < next.length; k++) next[k] = player.output(values, width, k);
+    }
+
+    /** Puts the captured step on the output post when it changed. */
     private void emit() {
-        int[] out = new int[SignalNetwork.CHANNELS];
-        for (int k = 0; k < out.length; k++) out[k] = player.output(values, width, k);
-        if (Arrays.equals(out, output) || level == null) return;
-        System.arraycopy(out, 0, output, 0, out.length);
+        if (Arrays.equals(next, output) || level == null) return;
+        System.arraycopy(next, 0, output, 0, next.length);
         setChanged();
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS); // the portable reader shows it
         WireEnd.propagate(level, ends.get(OUT).node());
@@ -120,6 +132,7 @@ public class CardReaderBlockEntity extends CardDeviceBlockEntity {
             default -> period = Mth.clamp(id - CardDeviceMenu.PERIOD_BASE, 1, PunchCard.MAX_PERIOD);
         }
         setChanged();
+        capture(); // a player's click is outside the block entity ticks, so it shows at once
         emit();
     }
 

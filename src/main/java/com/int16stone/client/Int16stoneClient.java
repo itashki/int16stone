@@ -79,10 +79,25 @@ public class Int16stoneClient {
                 ? FastColor.ARGB32.opaque(lamp.color()) : -1, Int16stone.SIGNAL_LAMP.get());
     }
 
+    private static boolean pickPressed;
+
+    @SubscribeEvent
+    public static void pickMouse(net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre event) {
+        if (event.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS && Minecraft.getInstance().options.keyPickItem.matchesMouse(event.getButton())) pickPressed = true;
+    }
+
+    @SubscribeEvent
+    public static void pickKey(net.neoforged.neoforge.client.event.InputEvent.Key event) {
+        if (event.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS && Minecraft.getInstance().options.keyPickItem.matches(event.getKey(), event.getScanCode())) pickPressed = true;
+    }
+
     // Vanilla's pickBlock never fires for a wire in open air, so take the middle-click before it does.
     @SubscribeEvent
     public static void pickWire(ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
+        // only after a press of the pick key: looking for the aimed wire goes through every loaded wire end
+        if (!pickPressed) return;
+        pickPressed = false;
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         WireEnd.Hit hit = WireEnd.pick(mc.player);
         if (hit == null) return;

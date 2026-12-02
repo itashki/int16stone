@@ -71,9 +71,9 @@ public class BlockEncoderBlockEntity extends BlockEntity implements PostHost {
         return signal;
     }
 
-    /** Server tick: recompute from the block read now, sync to clients only on a change. */
+    /** Server tick: recompute from the block read now, sync to clients only on a change. The post changes on {@link SignalClock}'s publish ticks. */
     void evaluate() {
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide || !SignalClock.publishes(level.getGameTime())) return;
         int value = read(level, worldPosition, getBlockState().getValue(BlockEncoderBlock.FACING));
         if (value == signal) return;
         signal = value;

@@ -82,10 +82,11 @@ wires 6 3 5
 ports 10 50 "$(port 501 "$(lk 502),$(lk 503)"),$(port 502 "$(lk 501)")"
 ports 9 46 "$(port 503 "$(lk 501)")"
 printf '%s\n' 'server tick unfreeze' 'wait 40t'
-# chain: both emitters change, one server tick later 7 + 5 = 12, times 3 = 36
+# chain: both emitters change; a gate takes one redstone tick, so 7 + 5 = 12 shows after 2 or 3 server ticks (not yet
+# times 3), and 36 two ticks after that
 printf '%s\n' 'server tick freeze'
 seta 0 7; setb 0 5
-printf '%s\n' 'server tick step 1' 'wait 5t'
+printf '%s\n' 'server tick step 1' 'wait 5t' 'server execute unless data block 14 -60 0 {output:36}' 'server tick step 4' 'wait 8t'
 is 14 0 36
 printf '%s\n' 'server tick unfreeze' 'wait 10t'
 is 10 10 32767

@@ -72,7 +72,7 @@ final class WireRenderer {
     /** The longest link limit among the host's wires. */
     static int snapLength(WireEnd.Host host) {
         int max = WireCoilItem.SNAP_LENGTH;
-        for (WireEnd e : host.ends()) max = Math.max(max, e.snapLength());
+        for (WireEnd e : host.ends()) if (e.big()) max = Math.max(max, e.snapLength()); // only a big end has longer wires
         return max;
     }
 
@@ -101,11 +101,18 @@ final class WireRenderer {
         ClientSubLevelAccess here = SableCompanion.INSTANCE.getContainingClient(pos);
         Vec3 down = here == null ? new Vec3(0, -1, 0) : here.renderPose(partialTick).transformNormalInverse(new Vec3(0, -1, 0));
         float wound = 0;
+        // screen pixels a block at this block's distance covers; a far wire's sag is a fraction of a pixel
+        Minecraft client = Minecraft.getInstance();
+        double dist = Math.sqrt(client.gameRenderer.getMainCamera().getPosition().distanceToSqr(Vec3.atCenterOf(pos)));
+        float scale = (float) (RenderSystem.getProjectionMatrix().m11() * client.getWindow().getHeight() / (2 * Math.max(1, dist)));
         for (WireEnd from : host.ends()) {
             Vec3 start = host.anchor(from);
             for (Map.Entry<UUID, Integer> link : from.links().entrySet()) {
                 UUID id = link.getKey();
-                WireEnd far = WireEnd.find(level, id);
+                // each wire is drawn once, from its lower-UUID end; the other end only needs it for a reel it holds
+                boolean draws = from.uuid().compareTo(id) < 0;
+                if (!draws && !from.holdsReel(id)) continue;
+                WireEnd far = from.far(id);
                 if (far == null) continue;
                 // far end in this block's frame: out of its sub-level, then into ours
                 Vec3 end = far.local();
@@ -116,27 +123,27 @@ final class WireRenderer {
                 float len = (float) d.length();
                 if (from.holdsReel(id)) wound += len;
                 // shortcut: a wire is drawn only while both ends are loaded on the client; fine for 16-block wires
-                if (from.uuid().compareTo(id) >= 0) continue;
+                if (!draws) continue;
                 // both ends in the world: every ring takes the light of the block it hangs in, so a wire darkens where it
                 // passes through shade. With an end on a sub-level the frames differ, so the light just runs from end to end.
                 boolean sample = here == null && farSub == null;
-                int farLight = LevelRenderer.getLightColor(level, far.pos());
+                int farLight = sample ? 0 : LevelRenderer.getLightColor(level, far.pos()); // only read when the rings are not sampled
                 int channel = link.getValue();
                 if (!ReaderHud.aims(from, id)) {
-                    tube(buffers, pose.last(), level, pos, start, d, len, down, channel, null, sample, packedLight, farLight);
+                    tube(buffers, pose.last(), level, pos, start, d, len, down, channel, null, sample, packedLight, farLight, here == null ? scale : 0);
                     continue;
                 }
                 // the wire a held tool aims at: lit up whatever light it hangs in, inside a white rim whose dark edge
                 // keeps it visible against snow and clouds; the rim is as wide on screen at any distance
                 int bright = LightTexture.FULL_BRIGHT;
-                tube(buffers, pose.last(), level, pos, start, d, len, down, channel, null, false, bright, bright);
+                tube(buffers, pose.last(), level, pos, start, d, len, down, channel, null, false, bright, bright, 0);
                 Minecraft mc = Minecraft.getInstance();
                 Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
                 if (here != null) eye = here.renderPose(partialTick).transformPositionInverse(eye);
                 Vector3f e = eye.subtract(Vec3.atLowerCornerOf(pos)).toVector3f();
                 float pixels = Math.max(2, mc.getWindow().getHeight() / 360f);
-                tube(buffers, pose.last(), level, pos, start, d, len, down, channel, new Rim(e, pixels, 0xFFFFFFFF), false, bright, bright);
-                tube(buffers, pose.last(), level, pos, start, d, len, down, channel, new Rim(e, pixels * 1.5f, 0xFF000000), false, bright, bright);
+                tube(buffers, pose.last(), level, pos, start, d, len, down, channel, new Rim(e, pixels, 0xFFFFFFFF), false, bright, bright, 0);
+                tube(buffers, pose.last(), level, pos, start, d, len, down, channel, new Rim(e, pixels * 1.5f, 0xFF000000), false, bright, bright, 0);
             }
         }
         return wound;
@@ -151,14 +158,21 @@ final class WireRenderer {
      * With a {@code rim} it is that rim instead: the same tube, wider, flat, full-bright and inside out.
      */
     private static void tube(MultiBufferSource buffers, PoseStack.Pose pose, Level level, BlockPos origin, Vec3 start, Vec3 d,
-            float len, Vec3 down, int channel, Rim rim, boolean sample, int light0, int light1) {
+            float len, Vec3 down, int channel, Rim rim, boolean sample, int light0, int light1, float scale) {
         if (len < 1e-3f) return;
         Look look = look(channel);
         VertexConsumer vc = buffers.getBuffer(rim != null ? RIM : RenderType.entityCutoutNoCull(look.texture()));
-        int segments = channel != SignalNetwork.BIG ? SEGMENTS
+        // a short wire hardly sags, so it needs fewer rings (a wall of wired lamps has thousands of 1-block wires)
+        int segments = channel != SignalNetwork.BIG ? rim != null ? SEGMENTS : Mth.clamp((int) Math.ceil(len * 4), 2, SEGMENTS)
                 // a rim is as wide as each ring's distance from the eye makes it, so beside a long wire its rings must be
                 // close together; a big wire is straight, so more rings draw the same line
                 : rim != null ? Math.max(1, (int) (len * 2)) : Mth.clamp((int) (len / BIG_SEGMENT_LENGTH), 1, BIG_MAX_SEGMENTS);
+        // seen from afar a sagging wire needs fewer rings still: n straight pieces miss the curve by sag / n^2, and a
+        // quarter of a pixel does not show ({@code scale}: pixels per block there, 0 to leave the rings alone)
+        if (scale > 0 && rim == null && channel != SignalNetwork.BIG) {
+            double sagPixels = WireCoilItem.sag(0.5, len, channel) * scale;
+            segments = Math.min(segments, Math.max(1, (int) Math.ceil(Math.sqrt(sagPixels * 4))));
+        }
         // only a plain wire is tinted; the bundles carry their strands' colours in the texture
         int color = rim != null ? rim.color() : channel < SignalNetwork.MULTI
                 ? FastColor.ARGB32.opaque(WireCoilItem.muted(DyeColor.byId(channel).getTextureDiffuseColor())) : -1;
@@ -173,6 +187,9 @@ final class WireRenderer {
         Vector3f dir = new Vector3f(), side = new Vector3f(), over = new Vector3f(), prevS = new Vector3f(), prevU = new Vector3f();
         float prevV = 0;
         int prevLight = light0;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        long litBlock = 0;
+        int lit = -1; // the last block sampled and its light: neighbouring rings mostly hang in one block
         for (int i = 0; i <= segments; i++) {
             Vector3f c = points[i];
             // the wire's direction here, from the rings before and after
@@ -185,8 +202,17 @@ final class WireRenderer {
             side.cross(dir, over).normalize();
             if (rim != null) half = look.half() + grow * c.distance(rim.eye());
             float v = i == 0 ? 0 : prevV + c.distance(points[i - 1]) * 16f / look.rows();
-            int light = sample ? LevelRenderer.getLightColor(level, BlockPos.containing(origin.getX() + c.x, origin.getY() + c.y, origin.getZ() + c.z))
-                    : lerpLight(light0, light1, (float) i / segments);
+            int light;
+            if (sample) {
+                at.set(Mth.floor(origin.getX() + c.x), Mth.floor(origin.getY() + c.y), Mth.floor(origin.getZ() + c.z));
+                if (lit < 0 || at.asLong() != litBlock) {
+                    litBlock = at.asLong();
+                    lit = LevelRenderer.getLightColor(level, at);
+                }
+                light = lit;
+            } else {
+                light = lerpLight(light0, light1, (float) i / segments);
+            }
             if (i > 0) {
                 Vector3f p = points[i - 1];
                 // the four sides in turn round the tube: top, right, bottom, left

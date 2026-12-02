@@ -70,13 +70,13 @@ public class SignalLampBlockEntity extends BlockEntity implements MenuProvider, 
     @Override
     public void signalsChanged(WireEnd end, boolean notify) {
         setChanged();
-        if (notify) evaluate();
+        if (notify) evaluate(true);
     }
 
     @Override
     public void serverTick() {
         PostHost.super.serverTick();
-        evaluate();
+        evaluate(false); // the pins have just read their networks
     }
 
     /** The colour of the five lamp sides, 0xRRGGBB. */
@@ -95,10 +95,14 @@ public class SignalLampBlockEntity extends BlockEntity implements MenuProvider, 
 
     /** Reads the pins; a new colour is sent to clients, a new intensity becomes the block's light level. */
     public void evaluate() {
+        evaluate(true);
+    }
+
+    private void evaluate(boolean reread) {
         if (level == null || level.isClientSide) return;
         int[] now = new int[SignalLamp.PINS];
         for (int i = 0; i < now.length; i++) {
-            ends.get(i).refresh(false);
+            if (reread) ends.get(i).refresh(false);
             now[i] = SignalLamp.read(i, ends.get(i).signals(), channels[i], settings[i]);
         }
         if (Arrays.equals(now, values)) return;

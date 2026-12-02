@@ -104,7 +104,7 @@ class PunchCardTest {
         PunchCard.Recorder r = new PunchCard.Recorder();
         r.load(new short[] {9});
         r.resume();
-        for (int i = 0; i < 4; i++) r.tick(false, false, new int[] {i == 0 ? NONE : i}, 100);
+        for (int i = 0; i < 2; i++) r.tick(false, false, new int[] {i == 0 ? NONE : 2}, 100); // one call per redstone tick
         assertArrayEquals(new short[] {9, 0, 2}, r.values()); // no signal records 0
         r.tick(true, false, new int[] {5}, 100); // rising Start clears
         assertArrayEquals(new short[] {5}, r.values());
@@ -158,7 +158,6 @@ class PunchCardTest {
         r.tick(false, false, in, 40); // 16 signals, no signal as 0
         in[3] = 8;
         r.tick(false, false, in, 40);
-        r.tick(false, false, in, 40);
         assertEquals(32, r.size());
         assertFalse(r.recording); // a third step would not fit in 40
         short[] tape = r.values();
@@ -172,5 +171,47 @@ class PunchCardTest {
         p.tick(false, false, false, 1, 2);
         p.tick(false, false, false, 1, 2);
         assertEquals(8, p.output(tape, 16, 3));
+    }
+
+    /** The reader's loop as its block entity runs it: pins read and the step taken on even ticks, shown on odd ones. */
+    private static int[] play(short[] card, int period, long start, int ticks) {
+        PunchCard.Player p = new PunchCard.Player();
+        int[] shown = new int[ticks];
+        int out = NONE, next = NONE;
+        boolean pin = false;
+        for (int t = 0; t < ticks; t++) {
+            if (SignalClock.samples(t)) pin = t >= start && t < start + 2;
+            p.tick(pin, false, false, period, card.length);
+            if (SignalClock.samples(t)) next = p.output(card, 1, 0);
+            else out = next;
+            shown[t] = out;
+        }
+        return shown;
+    }
+
+    @Test
+    void aClockedReaderShowsEveryStepForItsWholePeriod() {
+        short[] card = {5, 6, 7};
+        for (int period = 1; period <= 3; period++) {
+            int[] shown = play(card, period, 10, 60);
+            for (int t = 0; t < shown.length; t++) {
+                int step = t < 11 ? -1 : (t - 11) / (2 * period);
+                assertEquals(step < 0 || step >= card.length ? NONE : card[step], shown[t], "period " + period + " tick " + t);
+            }
+        }
+    }
+
+    @Test
+    void aWriterCopiesAReader() {
+        short[] card = {5, 6, 7, 8};
+        int[] shown = play(card, 1, 10, 40);
+        PunchCard.Recorder r = new PunchCard.Recorder();
+        for (int t = 0; t < shown.length; t++) {
+            if (!SignalClock.samples(t)) continue; // the writer's tick
+            if (t == 12) r.start();
+            if (shown[t] == NONE) r.pause();
+            r.tick(false, false, new int[] {shown[t]}, 100);
+        }
+        assertArrayEquals(card, r.values());
     }
 }

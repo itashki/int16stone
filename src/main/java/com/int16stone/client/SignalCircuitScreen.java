@@ -74,7 +74,11 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     /** Takes each design the server sends (the first one makes the editor live): drops a drag or wire in progress, keeps the selection if its node survives. */
     @Override
     protected void containerTick() {
-        if (menu.design == null || menu.design == applied) return;
+        if (menu.design == null || menu.design == applied) {
+            if (unsent) send();
+            return;
+        }
+        unsent = false; // the server's design replaces the local one
         int selId = sel >= 0 && sel < design.nodes.size() ? design.nodes.get(sel).id : -1;
         applied = menu.design;
         design = SignalCircuitBlockEntity.read(applied);
@@ -86,10 +90,22 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         updateBoxes();
     }
 
-    /** Posts the whole local design to the server. */
+    private boolean unsent; // an edit held back by the upload limit; it goes with the next one, or once there is room
+
+    /** Posts the whole local design to the server, now or as soon as the upload limit ({@link com.int16stone.Uploads}) has room. */
     protected void send() {
         if (applied == null) return;
-        PacketDistributor.sendToServer(new CircuitEditPayload(menu.pos, SignalCircuitBlockEntity.write(design)));
+        net.minecraft.nbt.CompoundTag tag = SignalCircuitBlockEntity.write(design);
+        unsent = com.int16stone.Uploads.hold(com.int16stone.Uploads.wireBytes(tag)) > 0;
+        if (!unsent) PacketDistributor.sendToServer(new CircuitEditPayload(menu.pos, tag));
+    }
+
+    @Override
+    public void removed() {
+        // the last edit, if it was held back: the server's own limit has the final word
+        if (unsent && applied != null) PacketDistributor.sendToServer(new CircuitEditPayload(menu.pos, SignalCircuitBlockEntity.write(design)));
+        unsent = false;
+        super.removed();
     }
 
     @Override
@@ -208,7 +224,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     private List<Integer> palette() {
         List<Integer> l = new ArrayList<>();
         for (int k = 0; k <= PAL; k++)
-            if (minecraft.player.getAbilities().instabuild || minecraft.player.getInventory().contains(new ItemStack(item(k)))) l.add(k);
+            if ((k == PAL || GateOp.values()[k].inCircuit()) && (minecraft.player.getAbilities().instabuild || minecraft.player.getInventory().contains(new ItemStack(item(k))))) l.add(k);
         return l;
     }
 

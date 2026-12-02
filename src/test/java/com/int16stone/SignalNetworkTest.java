@@ -179,6 +179,41 @@ class SignalNetworkTest {
     }
 
     @Test
+    void allChannelNetworksShareOneSearch() {
+        // components joined only by multi and big wires (a wall of lamps) are searched once for all channels; with forget
+        java.util.Random rnd = new java.util.Random(11);
+        for (int round = 0; round < 50; round++) {
+            wires.clear();
+            int n = 3 + rnd.nextInt(12);
+            for (int i = 0; i < n; i++) wire("n" + rnd.nextInt(n), "n" + rnd.nextInt(n), SignalNetwork.MULTI + rnd.nextInt(2));
+            if (round % 2 == 0) wire("n0", "x", rnd.nextInt(SignalNetwork.CHANNELS)); // one plain wire spoils n0's network
+            Map<String, int[]> src = new HashMap<>();
+            for (int i = 0; i < n; i++) {
+                int[] v = new int[SignalNetwork.CHANNELS];
+                for (int k = 0; k < v.length; k++) v[k] = rnd.nextInt(2) == 0 ? rnd.nextInt(7) - 3 : NONE;
+                src.put("n" + i, v);
+            }
+            src.put("x", new int[SignalNetwork.CHANNELS]);
+            Map<String, Integer> wireCalls = new HashMap<>();
+            SignalNetwork.Cache<String> cache = new SignalNetwork.Cache<>(
+                    x -> { wireCalls.merge(x, 1, Integer::sum); return wires.getOrDefault(x, List.of()); }, x -> src.get(x).clone());
+            for (int step = 0; step < 3; step++) {
+                for (String start : src.keySet()) {
+                    int[] with = SignalNetwork.signals(start, x -> wires.getOrDefault(x, List.of()), (x, k) -> src.get(x)[k]);
+                    int[] without = SignalNetwork.signals(start, x -> wires.getOrDefault(x, List.of()),
+                            (x, k) -> x.equals(start) ? NONE : src.get(x)[k]);
+                    org.junit.jupiter.api.Assertions.assertArrayEquals(with, cache.signals(start, false));
+                    org.junit.jupiter.api.Assertions.assertArrayEquals(without, cache.signals(start, true));
+                }
+                String changed = "n" + rnd.nextInt(n);
+                for (int k = 0; k < SignalNetwork.CHANNELS; k++) src.get(changed)[k] = rnd.nextInt(2) == 0 ? rnd.nextInt(99) : NONE;
+                cache.forget(changed);
+            }
+            wireCalls.values().forEach(c -> assertEquals(1, c));
+        }
+    }
+
+    @Test
     void exactlyOneEndOfAWirePays() {
         // every offset in a small cube, and every pair of different ports for two ends in one block
         for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) for (int z = -2; z <= 2; z++)
@@ -191,5 +226,36 @@ class SignalNetworkTest {
         assertTrue(SignalNetwork.pays(-5, 1, -5, 0, 0));
         assertTrue(SignalNetwork.pays(-5, 0, 1, 0, 0));
         assertTrue(SignalNetwork.pays(1, 0, 0, 0, 0));
+    }
+
+    @Test
+    void aNewTickReadsSourcesAgainButNotWires() {
+        // a - b - c on multi wires, d apart; b and d are sources
+        Map<String, List<SignalNetwork.Wire<String>>> wires = new HashMap<>();
+        wires.put("a", List.of(new SignalNetwork.Wire<>("b", SignalNetwork.MULTI)));
+        wires.put("b", List.of(new SignalNetwork.Wire<>("a", SignalNetwork.MULTI), new SignalNetwork.Wire<>("c", 3)));
+        wires.put("c", List.of(new SignalNetwork.Wire<>("b", 3)));
+        Map<String, Integer> value = new HashMap<>(Map.of("b", 5, "d", 9));
+        Map<String, Integer> wireCalls = new HashMap<>(), sourceCalls = new HashMap<>();
+        SignalNetwork.Cache<String> cache = new SignalNetwork.Cache<>(
+                x -> { wireCalls.merge(x, 1, Integer::sum); return wires.getOrDefault(x, List.of()); },
+                x -> {
+                    sourceCalls.merge(x, 1, Integer::sum);
+                    int[] out = new int[SignalNetwork.CHANNELS];
+                    java.util.Arrays.fill(out, value.getOrDefault(x, SignalNetwork.NONE));
+                    return out;
+                });
+        for (int tick = 0; tick < 3; tick++) {
+            for (String n : List.of("a", "b", "c", "d")) {
+                int[] expect = SignalNetwork.signals(n, x -> wires.getOrDefault(x, List.of()), (x, k) -> value.getOrDefault(x, SignalNetwork.NONE));
+                org.junit.jupiter.api.Assertions.assertArrayEquals(expect, cache.signals(n, false), n + " tick " + tick);
+            }
+            assertEquals(SignalNetwork.NONE, cache.signals("b", true)[0]); // b never reads itself back
+            int t = tick;
+            wireCalls.values().forEach(c -> assertEquals(1, c)); // wires only ever once
+            sourceCalls.values().forEach(c -> assertEquals(t + 1, c)); // sources once per tick
+            value.put("b", 6 + tick); // no forget: the next tick must see it by itself
+            cache.nextTick();
+        }
     }
 }

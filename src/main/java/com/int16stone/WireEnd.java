@@ -41,7 +41,14 @@ import org.joml.Vector3d;
  */
 public final class WireEnd {
     /** A network node: the block an end sits on and the end's index there. */
-    public record Node(BlockPos pos, int port) {}
+    public record Node(BlockPos pos, int port) {
+        // BlockPos's own hash collides badly across a flat wall of blocks (x + 31 y repeats), which turns the network
+        // caches' hash maps into trees on a big build; mix the packed position instead
+        @Override
+        public int hashCode() {
+            return it.unimi.dsi.fastutil.HashCommon.long2int(it.unimi.dsi.fastutil.HashCommon.mix(pos.asLong())) * 31 + port;
+        }
+    }
 
     /** Where a wire's far end is, seen from this end: the block offset and the far end's index. */
     public record Far(BlockPos off, int port) {}
@@ -233,9 +240,8 @@ public final class WireEnd {
         Vector3d onRay = new Vector3d(), onWire = new Vector3d();
         // shortcut: only wires with both ends loaded on the server can be picked; fine for wires up to 16 blocks long
         for (WireEnd end : level.getData(Int16stone.LOADED_CONNECTORS).all()) {
-            if (end.isShadow()) continue;
             Vec3 p = end.point();
-            if (p.distanceTo(eye) > range + end.snapLength()) continue;
+            if (p.distanceTo(eye) > range + end.snapLength() || end.isShadow()) continue; // the cheap test first
             for (UUID id : end.links.keySet()) {
                 // each wire once, from its lower-UUID end as the renderer does
                 if (end.uuid.compareTo(id) >= 0) continue;
@@ -287,6 +293,28 @@ public final class WireEnd {
         event.setCanceled(true);
     }
 
+    // What find gave for this end's wires, good until the level's index changes; a wire is looked up every tick and frame.
+    private final Map<UUID, WireEnd> farMemo = new HashMap<>();
+    private ConnectorIndex<WireEnd> farIndex;
+    private int farVersion;
+
+    /** {@link #find} for the far end of one of this end's wires. */
+    public WireEnd far(UUID id) {
+        ConnectorIndex<WireEnd> index = level().getData(Int16stone.LOADED_CONNECTORS);
+        int version = index.version();
+        if (index != farIndex || version != farVersion) {
+            farMemo.clear();
+            farIndex = index;
+            farVersion = version;
+        }
+        WireEnd far = farMemo.get(id);
+        if (far == null && !farMemo.containsKey(id)) {
+            far = index.find(id, e -> !e.removed());
+            farMemo.put(id, far);
+        }
+        return far;
+    }
+
     /** The loaded end with this id, or null. */
     public static WireEnd find(Level level, UUID id) {
         return level.getData(Int16stone.LOADED_CONNECTORS).find(id, e -> !e.removed());
@@ -305,9 +333,15 @@ public final class WireEnd {
 
     /** An end whose UUID an earlier one owns: a copy, which acts as unlinked until it takes a fresh UUID. */
     public boolean isShadow() {
-        return level() != null && find(level(), uuid) != this;
+        Level level = level();
+        if (level == null) return false;
+        // the usual case, asked several times per end and tick: nothing in the level is a copy. Only for an end the
+        // index holds: a fresh copy is loaded before it is listed, and until then the original owns its UUID
+        if (listed && !removed() && !level.getData(Int16stone.LOADED_CONNECTORS).anyShared()) return false;
+        return find(level, uuid) != this;
     }
 
+    private boolean listed; // in the level's index, between onLoad and onRemoved
     private static final int SHADOW_TICKS = 20;
     // Transient: ticks this end has been a shadow.
     private int shadowTicks;
@@ -315,6 +349,7 @@ public final class WireEnd {
     /** Counts each shadow's ticks and turns one that lasted {@link #SHADOW_TICKS} into an independent copy. */
     public static void tickShadows(Level level) {
         ConnectorIndex<WireEnd> index = level.getData(Int16stone.LOADED_CONNECTORS);
+        if (!index.shadowPassDue()) return;
         Set<WireEnd> shadows = new HashSet<>(index.shadows(e -> !e.removed()));
         for (WireEnd e : index.all()) {
             if (!shadows.contains(e)) e.shadowTicks = 0;
@@ -347,11 +382,13 @@ public final class WireEnd {
     public void onLoad() {
         invalidate();
         level().getData(Int16stone.LOADED_CONNECTORS).add(uuid, this);
+        listed = true;
     }
 
     /** The host's {@code setRemoved}. Only its own entry, so an old copy going away can't evict the entry that owns the UUID. */
     public void onRemoved() {
         invalidate();
+        listed = false;
         if (level() != null) level().getData(Int16stone.LOADED_CONNECTORS).remove(uuid, this);
     }
 
@@ -359,12 +396,19 @@ public final class WireEnd {
     // A drop at a plot position is fine because Sable moves entities spawned in a plot out to the world.
     public void serverTick() {
         if (isShadow()) return;
+        if (settled == changes) { // nothing to resolve, measure or cut: see below
+            refresh(true);
+            return;
+        }
+        int before = changes;
+        boolean still = pending.isEmpty() && !inPlot();
         resolvePending();
         double reelSum = 0;
         int reelCount = 0;
         for (UUID other : List.copyOf(links.keySet())) {
-            WireEnd o = find(level(), other);
+            WireEnd o = far(other);
             if (o == null) continue; // far end not loaded: nothing to measure
+            still &= !o.inPlot();
             if (!o.links().containsKey(uuid)) {
                 // the far end already dropped this wire, e.g. it broke while this end was being moved
                 // the far end could not drop the coil if it cut while this end was absent: the lower UUID does
@@ -385,8 +429,22 @@ public final class WireEnd {
             }
         }
         reelSound(reelSum, reelCount);
+        if (still && reels.isEmpty() && pending.isEmpty() && changes == before) settled = changes;
         // only a receiver's value is read, by the block it sits on
         refresh(true);
+    }
+
+    // Counts every change to any end's wires, and every end loaded or removed (all of them call invalidate).
+    private static int changes;
+    // The value of `changes` when this end last went through all its wires and found nothing to do and nothing that can
+    // move: no open wire, no reel, and no end of its wires on a sub-level, so every length is what it was. Until
+    // something changes the wires need no second look, which on a wall of lamps is most of a tick.
+    private int settled = -1;
+    private Boolean inPlot; // a block never leaves its place, so this is asked once
+
+    private boolean inPlot() {
+        if (inPlot == null) inPlot = SableCompanion.INSTANCE.isInPlotGrid(host.entity());
+        return inPlot;
     }
 
     // Transient: the previous tick's total length of the reel wires, how many were measured, and ticks until the next sound.
@@ -424,13 +482,15 @@ public final class WireEnd {
             Node p = queue.poll();
             WireEnd end = at(level, p);
             if (end != null) end.refresh(true);
-            for (SignalNetwork.Wire<Node> w : wires(level, p)) if (seen.add(w.to())) queue.add(w.to());
+            for (SignalNetwork.Wire<Node> w : cache(level).wires(p)) if (seen.add(w.to())) queue.add(w.to());
         }
     }
 
+    private final SignalNetwork.Cache.Ref<Node> ref = new SignalNetwork.Cache.Ref<>();
+
     /** Per channel, the biggest source reachable from this end over wires. */
     public int[] networkSignals() {
-        return cache(level()).signals(node(), true); // never read back what this end emits
+        return cache(level()).signals(node(), true, ref); // never read back what this end emits
     }
 
     /** Per channel, the biggest source on the network including this end's own: what a reader shows for a picked end. */
@@ -438,32 +498,46 @@ public final class WireEnd {
         return cache(level()).signals(node(), false);
     }
 
-    // One cache per level, valid for one game tick; the searches still touch every end's block once per tick, which keeps its chunk ticketed.
-    private record Memo(long time, SignalNetwork.Cache<Node> cache) {}
+    // One cache per level. It keeps the wires until a link or an end changes (invalidate), and each game tick reads every
+    // source again; that read touches every end's block once per tick, which keeps its chunk ticketed.
+    private static final class Memo {
+        long time;
+        final SignalNetwork.Cache<Node> cache;
+
+        Memo(long time, SignalNetwork.Cache<Node> cache) {
+            this.time = time;
+            this.cache = cache;
+        }
+    }
 
     private static final Map<Level, Memo> MEMOS = Collections.synchronizedMap(new WeakHashMap<>());
 
     private static SignalNetwork.Cache<Node> cache(Level level) {
         Memo m = MEMOS.get(level);
-        if (m == null || m.time() != level.getGameTime()) {
+        long now = level.getGameTime();
+        if (m == null) {
             // a weak map frees a key only if its value does not hold it, so the cache reaches its level through a weak reference;
             // otherwise every world left on the client stays in memory
             java.lang.ref.WeakReference<Level> ref = new java.lang.ref.WeakReference<>(level);
-            m = new Memo(level.getGameTime(), new SignalNetwork.Cache<>(n -> wires(ref.get(), n), n -> sources(ref.get(), n)));
+            m = new Memo(now, new SignalNetwork.Cache<>(n -> wires(ref.get(), n), n -> sources(ref.get(), n)));
             MEMOS.put(level, m);
+        } else if (m.time != now) {
+            m.time = now;
+            m.cache.nextTick();
         }
-        return m.cache();
+        return m.cache;
     }
 
     /** Drops the level's memo: a link or an end's role changed. */
     public static void invalidate(Level level) {
+        if (!level.isClientSide) changes++; // a client's updates are no reason for the server's ends to look again
         MEMOS.remove(level);
     }
 
     /** The end at {@code node} emits a new value: only its own networks search again, not every network in the level. */
     public static void forget(Level level, Node node) {
         Memo m = MEMOS.get(level);
-        if (m != null && m.time() == level.getGameTime()) m.cache().forget(node);
+        if (m != null && m.time == level.getGameTime()) m.cache.forget(node);
     }
 
     private void invalidate() {
@@ -492,7 +566,7 @@ public final class WireEnd {
         WireEnd end = at(level, node);
         if (end == null || end.isShadow()) return out;
         for (Map.Entry<UUID, Integer> link : end.links.entrySet()) {
-            WireEnd far = find(level, link.getKey());
+            WireEnd far = end.far(link.getKey());
             if (far != null) out.add(new SignalNetwork.Wire<>(far.node(), link.getValue()));
         }
         return out;

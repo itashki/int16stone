@@ -12,7 +12,8 @@ public enum GateOp {
     AND("A", "B"), OR("A", "B"), XOR("A", "B"), NOT("A"), NOR("A", "B"), NAND("A", "B"), EQUAL("A", "B"),
     IMPLIES("A", "B"), GREATER("A", "B"), GREATER_EQUAL("A", "B"), LESS("A", "B"), LESS_EQUAL("A", "B"), NOT_EQUAL("A", "B"),
     BIT_AND("A", "B"), BIT_OR("A", "B"), BIT_XOR("A", "B"), BIT_NOT("A"), SHIFT_LEFT("A", "B"), SHIFT_RIGHT("A", "B"),
-    SR_LATCH("S", "R"), D_FLIP_FLOP("D", "Clock"), T_FLIP_FLOP("T"), TIMER("Length", "Period", "Strength"), RANDOM("Min", "Max"), DELAY("A", "Delay");
+    SR_LATCH("S", "R"), D_FLIP_FLOP("D", "Clock"), T_FLIP_FLOP("T"), TIMER("Length", "Period", "Strength"), RANDOM("Min", "Max"), DELAY("A", "Delay"),
+    BIT_SPLIT("A", "High");
 
     public enum Overflow { SATURATE, WRAP }
 
@@ -63,6 +64,7 @@ public enum GateOp {
             case TIMER -> { d[0] = 10; d[1] = 20; d[2] = 1; }
             case RANDOM -> { d[0] = SignalNetwork.MIN_SIGNAL; d[1] = SignalNetwork.MAX_SIGNAL; }
             case DELAY -> d[1] = 20;
+            case BIT_SPLIT -> d[1] = 1;
             default -> { }
         }
         return d;
@@ -71,7 +73,18 @@ public enum GateOp {
     public boolean hasSetting(int port) { return port >= 0 && port < ports.length && defaults()[port] != NONE; }
 
     /** True when the setting of {@code port} is a signal value (may be negative), false when it counts ticks. */
-    public boolean signed(int port) { return this == RANDOM || (this == TIMER && port == 2); }
+    public boolean signed(int port) { return this == RANDOM || (this == TIMER && port == 2) || (this == BIT_SPLIT && port == 1); }
+
+    /** True for the Bit Splitter: its output differs per channel (see {@link #bit}), which a circuit node cannot carry. */
+    public boolean splits() { return this == BIT_SPLIT; }
+
+    /** Whether a Signal Circuit may hold this op as a node. */
+    public boolean inCircuit() { return !splits(); }
+
+    /** The Bit Splitter's output on channel {@code bit} for input {@code value}: {@code high} when that bit is set, else 0; no signal for no signal. */
+    public static int bit(int value, int bit, int high) {
+        return value == NONE ? NONE : (value >> bit & 1) != 0 ? high : 0;
+    }
 
     public int clampSetting(int port, int v) {
         return signed(port) ? fit(v, Overflow.SATURATE) : Math.max(0, Math.min(MAX_TIMER, v));
@@ -161,6 +174,7 @@ public enum GateOp {
                 yield st.q;
             }
             case RANDOM, DELAY -> throw new IllegalStateException(); // handled above
+            case BIT_SPLIT -> in[0] == NONE ? NONE : a; // the value to split; the caller spreads it with bit()
             case TIMER -> {
                 int[] w = timerWindow(a, b);
                 yield time % w[1] < w[0] ? (in.length > 2 && in[2] != NONE ? in[2] : 1) : 0;

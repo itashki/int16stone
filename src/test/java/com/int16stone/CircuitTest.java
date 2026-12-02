@@ -538,4 +538,15 @@ class CircuitTest {
         c.tick(noInputs(), 10, SAT);
         assertEquals(0, c.nodes.get(e).output);
     }
+
+    @Test
+    void sanitizeKeepsAFlipFlopThatStoredNothing() {
+        Circuit c = new Circuit();
+        c.addNode(GateOp.SR_LATCH, 0, 0);
+        c.sanitize(); // runs on every load
+        assertEquals(SignalNetwork.NONE, c.nodes.get(0).st.q);
+        c.nodes.get(0).st.q = 99999;
+        c.sanitize();
+        assertEquals(SignalNetwork.MAX_SIGNAL, c.nodes.get(0).st.q);
+    }
 }

@@ -26,6 +26,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * The state of one gate: its output, per-port channels (-1 = all; inputs then the output), its memory, the settings its
  * unwired inputs read (see {@link GateOp#defaults}), and one wire end per post: receivers on the inputs, a source on the output.
+ * It reads its inputs and shows its output on {@link SignalClock}'s ticks, so a gate takes one redstone tick and a
+ * change never calls into the next gate.
  */
 public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, PostHost {
     private static final int NONE = SignalNetwork.NONE;
@@ -34,7 +36,8 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
     private final int[] channels, settings;
     private final GateOp.State st = new GateOp.State();
     private int output = NONE;
-    private long lastChange = Long.MIN_VALUE / 2;
+    private int high = 1; // a Bit Splitter's value for a set bit, applied with the output
+    private final SignalClock.Latch latch = new SignalClock.Latch();
 
     private final List<WireEnd> ends;
 
@@ -62,17 +65,18 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
         if (end.port == op.inputs()) for (int k = 0; k < out.length; k++) out[k] = outputOn(k);
     }
 
-    /** An input post read something new: with {@code notify} (a push through its network) the gate evaluates at once. */
+    /** An input post read something new. The gate reads it on its next sample tick, never from inside the push. */
     @Override
     public void signalsChanged(WireEnd end, boolean notify) {
         setChanged();
-        if (notify) evaluate();
     }
 
     @Override
     public void serverTick() {
         PostHost.super.serverTick();
-        evaluate();
+        if (level == null || level.isClientSide) return;
+        if (SignalClock.samples(level.getGameTime())) sample();
+        else publish();
     }
 
     /** The signals on input {@code i}, freshly read without notifying, so an evaluation does not re-enter itself. */
@@ -107,7 +111,6 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
             }
             sync();
             if (level == null || level.isClientSide) return;
-            evaluate();
             // a new output channel changes what the wires carry even when the value stays
             if (i == op.inputs()) pushOutput();
         }
@@ -145,10 +148,11 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
         return port == op.inputs() ? output : op.read(port, ends.get(port).networkSignals(), channels[port], settings);
     }
 
-    /** The output as a source sees it: on its chosen channel, or on all of them. */
+    /** The output as a source sees it: on its chosen channel, or on all of them; a Bit Splitter's bit {@code channel} on that channel. */
     public int outputOn(int channel) {
         int c = channels[op.inputs()];
-        return c < 0 || c == channel ? output : NONE;
+        if (c >= 0 && c != channel) return NONE;
+        return op.splits() ? GateOp.bit(output, channel, high) : output;
     }
 
     private void sync() {
@@ -156,9 +160,8 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 
-    /** Reads the inputs, evaluates, and applies a new output at most once per 2 game ticks (a held change is applied by a later tick). */
-    public void evaluate() {
-        if (level == null || level.isClientSide) return;
+    /** A sample tick: reads the inputs and works out the output, which the next tick's {@link #publish} shows. */
+    private void sample() {
         int[] in = new int[op.inputs()];
         for (int i = 0; i < in.length; i++) in[i] = op.read(i, input(i), channels[i], settings); // without a signal, its GUI value
         if (op.explodes(in)) { // a real zero signal only; NONE reads as 0 but is safe
@@ -172,9 +175,14 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
         long now = level.getGameTime();
         int out = op.eval(in, st, now, Int16stoneConfig.OVERFLOW.get());
         if (q != st.q || prev != st.prev || rev != st.rev) setChanged();
-        if (out == output || now - lastChange < 2) return;
-        output = out;
-        lastChange = now;
+        latch.sample(out, op.splits() ? in[1] : high);
+    }
+
+    /** A publish tick: shows what the last sample worked out, and tells the output's network when it is new. */
+    private void publish() {
+        if (!latch.take() || latch.value() == output && latch.high() == high) return;
+        output = latch.value();
+        high = latch.high();
         sync();
         pushOutput();
     }
@@ -208,6 +216,7 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("output", output);
+        if (op.splits()) tag.putInt("high", high);
         tag.putIntArray("channels", channels);
         tag.putInt("q", st.q);
         tag.putBoolean("prev", st.prev);
@@ -226,6 +235,7 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
         int o = tag.getInt("output");
         output = !tag.contains("output") || o == NONE ? NONE : Mth.clamp(o, SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
         // A gate saved before it got more inputs (timer, random) has fewer ports: its last one is still the output.
+        high = tag.contains("high") ? Mth.clamp(tag.getInt("high"), SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL) : 1;
         int[] c = tag.getIntArray("channels");
         for (int i = 0; i < channels.length; i++) {
             int old = saved(i, c.length);

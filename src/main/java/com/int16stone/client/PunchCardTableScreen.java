@@ -140,6 +140,11 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
 
     private void save() {
         CardSignals card = CardSignals.of(values.toShortArray());
+        long wait = com.int16stone.Uploads.hold(card.size() * 2L);
+        if (wait > 0) { // not sent: the list stays unsaved
+            say(com.int16stone.Uploads.waitMessage(wait), 0xFF5555);
+            return;
+        }
         PacketDistributor.sendToServer(new CardUploadPayload(card));
         dirty = false;
         loaded = card; // the held card catches up when the server has written it; until then keep the list

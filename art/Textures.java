@@ -203,6 +203,7 @@ public class Textures {
         G.put("crown", new String[]{"#..#..#", "##.#.##", "#######", "#.....#", "#######"});
         G.put("key", new String[]{".##.....", "#..#####", "#..#.#.#", ".##....."});
         G.put("flame", new String[]{"..#..", ".##..", ".###.", "#####", "#####", "#####", ".###."});
+        G.put("split", new String[]{"....###.#", "...#.....", "####.##.#", "...#.....", "....###.#"});
         G.put("wave", new String[]{".#.....#.", "#.#...#.#", "...#.#...", "....#...."});
     }
 
@@ -234,6 +235,7 @@ public class Textures {
         {"shift_left", BITWISE, "<3", "<3"}, {"shift_right", BITWISE, ">3", ">3"},
         {"sr_latch", MEMORY, "S", "R"}, {"d_flip_flop", MEMORY, "D"}, {"t_flip_flop", MEMORY, "T"},
         {"timer", TIMER, "clock"}, {"random", RANDOM, "?"}, {"delay", TIMER, "hourglass"},
+        {"bit_split", BITWISE, "split"},
     };
     // gates whose one input is at the back; the rest take two at the back corners, and the timer a third between them
     static final List<String> ONE_INPUT = List.of("not", "bit_not", "t_flip_flop"), THREE_INPUTS = List.of("timer");

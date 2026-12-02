@@ -78,8 +78,10 @@ public final class CardSignals {
 
             @Override
             public void encode(ByteBuf buf, CardSignals card) {
-                VarInt.write(buf, card.values.length);
-                for (short s : card.values) buf.writeShort(s);
+                // the other side cuts a card past the limit anyway, so the rest is not sent
+                int n = strict ? card.values.length : Math.min(card.values.length, Int16stoneConfig.maxCardSteps());
+                VarInt.write(buf, n);
+                for (int i = 0; i < n; i++) buf.writeShort(card.values[i]);
             }
         };
     }

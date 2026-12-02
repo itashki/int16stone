@@ -178,7 +178,8 @@ public final class Int16stone {
 
     /** Every block entity type whose posts hold wires: the wire renderer and Create's schematic hooks cover each. */
     public static List<BlockEntityType<? extends BlockEntity>> postTypes() {
-        return List.of(SIGNAL_GATE_BE.get(), SIGNAL_EMITTER_BE.get(), BLOCK_ENCODER_BE.get(), POST_BE.get(), SIGNAL_LAMP_BE.get());
+        return List.of(SIGNAL_GATE_BE.get(), SIGNAL_EMITTER_BE.get(), BLOCK_ENCODER_BE.get(), POST_BE.get(), SIGNAL_LAMP_BE.get(),
+                CARD_READER_BE.get(), CARD_WRITER_BE.get());
     }
 
     public static final DeferredHolder<Block, SignalCircuitBlock> SIGNAL_CIRCUIT = BLOCKS.register("signal_circuit",
@@ -198,11 +199,35 @@ public final class Int16stone {
     public static final DeferredHolder<MenuType<?>, MenuType<SignalCircuitMenu>> SIGNAL_CIRCUIT_MENU = MENUS.register("signal_circuit",
             () -> IMenuTypeExtension.create((id, inv, buf) -> new SignalCircuitMenu(id, ContainerLevelAccess.NULL, buf.readBlockPos(), inv.player)));
 
-    // disabled: kept for a later use, so it has no recipe, no creative tab entry and no GUI
-    public static final DeferredHolder<Block, PunchCardTableBlock> PUNCH_CARD_TABLE = BLOCKS.register("punch_card_table",
-            () -> new PunchCardTableBlock(BlockBehaviour.Properties.of().strength(2.5f).noOcclusion()));
-    public static final DeferredHolder<Item, Item> PUNCH_CARD_TABLE_ITEM = ITEMS.register("punch_card_table",
-            () -> new BlockItem(PUNCH_CARD_TABLE.get(), new Item.Properties()));
+    // Punch Cards: a sequence of int16 signals. The ids punch_card and <color>_punch_card are taken by the blueprint aliases.
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CardSignals>> CARD_SIGNALS = COMPONENTS.register("card_signals",
+            () -> DataComponentType.<CardSignals>builder().persistent(CardSignals.CODEC).networkSynchronized(CardSignals.STREAM_CODEC).build());
+    public static final DeferredHolder<Item, Item> PUNCH_CARD = ITEMS.register("signal_punch_card",
+            () -> new PunchCardItem(new Item.Properties()));
+    public static final DeferredHolder<MenuType<?>, MenuType<HeldCardMenu>> PUNCH_CARD_TABLE_MENU = MENUS.register("punch_card_table",
+            () -> IMenuTypeExtension.create((id, inv, buf) -> new HeldCardMenu(Int16stone.PUNCH_CARD_TABLE_MENU.get(), id, ContainerLevelAccess.NULL, Int16stone.PUNCH_CARD_TABLE)));
+    public static final DeferredHolder<MenuType<?>, MenuType<HeldCardMenu>> PUNCH_CARD_ARCHIVE_MENU = MENUS.register("punch_card_archive",
+            () -> IMenuTypeExtension.create((id, inv, buf) -> new HeldCardMenu(Int16stone.PUNCH_CARD_ARCHIVE_MENU.get(), id, ContainerLevelAccess.NULL, Int16stone.PUNCH_CARD_ARCHIVE)));
+    public static final DeferredHolder<Block, CardDeskBlock> PUNCH_CARD_TABLE = BLOCKS.register("punch_card_table",
+            () -> new CardDeskBlock(BlockBehaviour.Properties.of().strength(2.5f).noOcclusion(), CardDeskBlock.TABLE, PUNCH_CARD_TABLE_MENU));
+    public static final DeferredHolder<Item, Item> PUNCH_CARD_TABLE_ITEM = item(PUNCH_CARD_TABLE);
+    public static final DeferredHolder<Block, CardDeskBlock> PUNCH_CARD_ARCHIVE = BLOCKS.register("punch_card_archive",
+            () -> new CardDeskBlock(BlockBehaviour.Properties.of().strength(2.5f).sound(SoundType.WOOD).noOcclusion(),
+                    CardDeskBlock.ARCHIVE, PUNCH_CARD_ARCHIVE_MENU));
+    public static final DeferredHolder<Item, Item> PUNCH_CARD_ARCHIVE_ITEM = item(PUNCH_CARD_ARCHIVE);
+    public static final DeferredHolder<Block, CardDeviceBlock> PUNCH_CARD_READER = BLOCKS.register("punch_card_reader",
+            () -> new CardDeviceBlock(plate(), true, CardReaderBlockEntity::new));
+    public static final DeferredHolder<Item, Item> PUNCH_CARD_READER_ITEM = item(PUNCH_CARD_READER);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CardReaderBlockEntity>> CARD_READER_BE =
+            BLOCK_ENTITIES.register("punch_card_reader", () -> BlockEntityType.Builder.of(CardReaderBlockEntity::new, PUNCH_CARD_READER.get()).build(null));
+    public static final DeferredHolder<Block, CardDeviceBlock> PUNCH_CARD_WRITER = BLOCKS.register("punch_card_writer",
+            () -> new CardDeviceBlock(plate(), false, CardWriterBlockEntity::new));
+    public static final DeferredHolder<Item, Item> PUNCH_CARD_WRITER_ITEM = item(PUNCH_CARD_WRITER);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CardWriterBlockEntity>> CARD_WRITER_BE =
+            BLOCK_ENTITIES.register("punch_card_writer", () -> BlockEntityType.Builder.of(CardWriterBlockEntity::new, PUNCH_CARD_WRITER.get()).build(null));
+    // the client takes reader or writer from the flag the server writes after the menu
+    public static final DeferredHolder<MenuType<?>, MenuType<CardDeviceMenu>> CARD_DEVICE_MENU = MENUS.register("punch_card_device",
+            () -> IMenuTypeExtension.create((id, inv, buf) -> new CardDeviceMenu(id, inv, buf.readBoolean())));
     public static final DeferredHolder<Block, DraftingTableBlock> DRAFTING_TABLE = BLOCKS.register("drafting_table",
             () -> new DraftingTableBlock(BlockBehaviour.Properties.of().strength(2.5f).sound(SoundType.WOOD).noOcclusion()));
     public static final DeferredHolder<Item, Item> DRAFTING_TABLE_ITEM = ITEMS.register("drafting_table",
@@ -230,6 +255,7 @@ public final class Int16stone {
 
     public Int16stone(IEventBus bus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, Int16stoneConfig.SPEC);
+        container.registerConfig(ModConfig.Type.SERVER, Int16stoneConfig.SERVER_SPEC);
         NeoForge.EVENT_BUS.addListener(WireEnd::useOnWire);
         NeoForge.EVENT_BUS.addListener(WrenchItem::onItemJoin);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
@@ -253,6 +279,7 @@ public final class Int16stone {
         bus.addListener(CircuitLivePayload::register);
         bus.addListener(CircuitDesignPayload::register);
         bus.addListener(BlueprintUploadPayload::register);
+        bus.addListener(CardUploadPayload::register);
         // the signal gearbox needs Create; without it the block, item and entity type do not exist
         if (ModList.get().isLoaded("create")) com.int16stone.create.CreateIntegration.register(bus);
         // the sensor pedestal needs Simulated (Create Aeronautics)
@@ -269,6 +296,11 @@ public final class Int16stone {
                 event.accept(CIRCUIT_BLUEPRINT.get());
                 for (var blueprint : DYED_BLUEPRINTS) event.accept(blueprint.get());
                 event.accept(DRAFTING_TABLE_ITEM.get());
+                event.accept(PUNCH_CARD.get());
+                event.accept(PUNCH_CARD_TABLE_ITEM.get());
+                event.accept(PUNCH_CARD_ARCHIVE_ITEM.get());
+                event.accept(PUNCH_CARD_WRITER_ITEM.get());
+                event.accept(PUNCH_CARD_READER_ITEM.get());
                 event.accept(SIGNAL_EMITTER_ITEM.get());
                 event.accept(READER_ITEM.get());
                 event.accept(PORTABLE_READER.get());

@@ -1,0 +1,12 @@
+{
+  "parent": "int16stone:block/plate",
+  "textures": {"top": "int16stone:block/punch_card_writer", "parts": "int16stone:block/plate_parts", "bottom": "int16stone:block/plate_bottom", "card": "int16stone:block/punch_card_slot", "particle": "int16stone:block/punch_card_writer"},
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 2, 16], "faces": {"up": {"uv": [0, 0, 16, 16], "texture": "#top"}, "down": {"uv": [0, 0, 16, 16], "texture": "#bottom", "cullface": "down"}, "north": {"uv": [0, 8, 16, 10], "texture": "#parts", "cullface": "north"}, "east": {"uv": [0, 8, 16, 10], "texture": "#parts", "cullface": "east"}, "south": {"uv": [0, 8, 16, 10], "texture": "#parts", "cullface": "south"}, "west": {"uv": [0, 8, 16, 10], "texture": "#parts", "cullface": "west"}}},
+    {"from": [1, 2, 2], "to": [4, 4, 12], "faces": {"up": {"uv": [0, 0, 3, 10], "texture": "#card"}, "west": {"uv": [4, 0, 14, 2], "texture": "#card"}, "east": {"uv": [4, 0, 14, 2], "texture": "#card"}, "north": {"uv": [4, 2, 7, 4], "texture": "#card"}, "south": {"uv": [4, 2, 7, 4], "texture": "#card"}}},
+    {"from": [6, 2, 3], "to": [15, 3, 12], "faces": {"up": {"uv": [6, 3, 15, 12], "texture": "#top"}, "north": {"uv": [0, 6, 9, 7], "texture": "#parts"}, "west": {"uv": [0, 6, 9, 7], "texture": "#parts"}, "south": {"uv": [0, 7, 9, 8], "texture": "#parts"}, "east": {"uv": [0, 7, 9, 8], "texture": "#parts"}}},
+    {"from": [7, 2, 13], "to": [9, 6, 15], "faces": {"north": {"uv": [0, 0, 2, 4], "texture": "#parts"}, "east": {"uv": [0, 0, 2, 4], "texture": "#parts"}, "south": {"uv": [0, 0, 2, 4], "texture": "#parts"}, "west": {"uv": [0, 0, 2, 4], "texture": "#parts"}, "up": {"uv": [4, 0, 6, 2], "texture": "#parts"}}},
+    {"from": [1, 2, 13], "to": [3, 6, 15], "faces": {"north": {"uv": [0, 0, 2, 4], "texture": "#parts"}, "east": {"uv": [0, 0, 2, 4], "texture": "#parts"}, "south": {"uv": [0, 0, 2, 4], "texture": "#parts"}, "west": {"uv": [0, 0, 2, 4], "texture": "#parts"}, "up": {"uv": [4, 0, 6, 2], "texture": "#parts"}}},
+    {"from": [13, 2, 13], "to": [15, 6, 15], "faces": {"north": {"uv": [0, 0, 2, 4], "texture": "#parts"}, "east": {"uv": [0, 0, 2, 4], "texture": "#parts"}, "south": {"uv": [0, 0, 2, 4], "texture": "#parts"}, "west": {"uv": [0, 0, 2, 4], "texture": "#parts"}, "up": {"uv": [4, 0, 6, 2], "texture": "#parts"}}}
+  ]
+}

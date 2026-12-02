@@ -8,7 +8,7 @@ import java.util.Map;
 
 /**
  * Writes the models that are built from boxes: the plates (gates and signal devices, with their blockstates),
- * the connector, the big connector and its reel, the Punch Card Table and the Signal Lamp.
+ * the connector, the big connector and its reel, the Punch Card Table, the Punch Card Archive and the Signal Lamp.
  * Run from the repo root: java art/Models.java
  * This file is the editable source of those models; it stands in for their .bbmodel files. Textures: art/Textures.java.
  */
@@ -154,6 +154,36 @@ public class Models {
         write(ASSETS + "blockstates/" + id + ".json", template.replace("M", "int16stone:block/" + id));
     }
 
+    /** The card slot's iron housing along the plate's left side; the slot itself is painted on its top. */
+    static Box cardSlot() {
+        return new Box(1, 2, 2, 4, 4, 12).face("up", "#card", 0, 0).face("west", "#card", 4, 0).face("east", "#card", 4, 0)
+                .face("north", "#card", 4, 2).face("south", "#card", 4, 2);
+    }
+
+    /** The card standing in the slot. The block's colour (the card's dye) tints every face of it. */
+    static Box card() {
+        return new Box(2, 4, 3, 3, 8, 11).face("west", "#card", 4, 5, "tint").face("east", "#card", 4, 5, "tint")
+                .face("up", "#card", 13, 5, "tint").face("north", "#card", 13, 5, "tint").face("south", "#card", 13, 5, "tint");
+    }
+
+    /** A plate that holds a punch card: the models {@code id} and {@code id_card}, and a blockstate of facing x card. */
+    static void cardPlate(String id, List<Box> parts) throws Exception {
+        for (boolean card : new boolean[] {false, true}) {
+            List<Box> boxes = new ArrayList<>(List.of(plate(), cardSlot()));
+            boxes.addAll(parts);
+            if (card) boxes.add(card());
+            model(id + (card ? "_card" : ""), "int16stone:block/plate", null, boxes, "top", tex(id), "parts", tex("plate_parts"),
+                    "bottom", tex("plate_bottom"), "card", tex("punch_card_slot"), "particle", tex(id));
+        }
+        String[] facing = {"north", "east", "south", "west"};
+        StringBuilder b = new StringBuilder("{\n  \"variants\": {");
+        for (int i = 0; i < 8; i++) {
+            b.append(i > 0 ? ",\n" : "\n").append("    \"card=" + (i >= 4) + ",facing=" + facing[i % 4] + "\": {\"model\": \"int16stone:block/"
+                    + id + (i >= 4 ? "_card" : "") + "\"" + (i % 4 > 0 ? ", \"y\": " + i % 4 * 90 : "") + "}");
+        }
+        write(ASSETS + "blockstates/" + id + ".json", b.append("\n  }\n}").toString());
+    }
+
     static void plates() throws Exception {
         // the parent of every plate model: how a thin plate sits in the inventory, a hand, a frame and on the ground
         write(ASSETS + "models/block/plate.json", "{\n  \"parent\": \"minecraft:block/block\",\n  \"display\": {\n"
@@ -194,6 +224,11 @@ public class Models {
                 .face("south", "#parts", 0, 10).face("east", "#parts", 12, 10).face("west", "#parts", 12, 10);
         plateModel("block_encoder", "block_encoder", List.of(plate(), tile(3, 5, 13, 11), sensor, post(BACK, true)));
         blockstate("block_encoder", FACING);
+
+        // the card plates: a slot along the left side, and a second model with a card standing in it
+        cardPlate("punch_card_writer", List.of(tile(6, 3, 15, 12), post(BACK, false), post(LEFT, false), post(RIGHT, false)));
+        cardPlate("punch_card_reader", List.of(tile(10, 3, 15, 12), post(LEFT, false), post(RIGHT, false), post(BACK, false),
+                post(CENTRE, false), post(FRONT, true)));
 
         // the Sensor Pedestal stays a cube: Create's casing with the mod's own top
         write(ASSETS + "models/block/sensor_pedestal.json", "{\n  \"parent\": \"minecraft:block/cube_column\",\n  \"textures\": {\n"
@@ -263,7 +298,7 @@ public class Models {
     // ---- punch card table ----------------------------------------------------------------------------------------
     /**
      * The Punch Card Table, its front toward north: a wooden desk with a shelf of cards, and on it a keypunch,
-     * a steel bed with a card under the punch bridge and a row of keys along the front edge. Shape: PunchCardTableBlock.
+     * a steel bed with a card under the punch bridge and a row of keys along the front edge. Shape: CardDeskBlock.
      */
     static void table() throws Exception {
         List<Box> boxes = new ArrayList<>();
@@ -294,6 +329,40 @@ public class Models {
         model("punch_card_table", "minecraft:block/block", null, boxes, "top", tex("punch_card_table_top"), "side", tex("punch_card_table_side"),
                 "machine", tex("punch_card_table_machine"), "punch", tex("punch_card_table_punch"), "particle", tex("punch_card_table_top"));
         blockstate("punch_card_table", FACING);
+    }
+
+    // ---- punch card archive --------------------------------------------------------------------------------------
+    /**
+     * The Punch Card Archive, its front toward north: a wooden filing cabinet (0..16 x 0..16 x 5..16) with two drawers.
+     * The upper one (1..15 x 9..15 x 0..5) is pulled out and full of cards, the lower one is shut. The block's shape follows these boxes.
+     * The drawer texture's layout is spelled out in art/Textures.java archiveDrawer().
+     */
+    static void archive() throws Exception {
+        String d = "#drawer";
+        List<Box> boxes = new ArrayList<>();
+        boxes.add(new Box(0, 0, 5, 16, 16, 16).auto("north", "#front").auto("south", "#back", "cull")
+                .face("east", "#side", 0, 0, "cull").face("west", "#side", 0, 0, "cull")
+                .face("up", "#top", 0, 0, "cull").face("down", "#top", 0, 0, "cull"));
+        // the shut drawer: its front and the pull
+        boxes.add(new Box(1, 1, 4, 15, 7, 5).face("north", d, 0, 0).uv("up", d, 0, 0, 14, 1).uv("down", d, 0, 5, 14, 6)
+                .uv("east", d, 13, 0, 14, 6).uv("west", d, 0, 0, 1, 6));
+        boxes.add(new Box(6, 2, 3, 10, 3, 4).face("up", d, 11, 6).face("north", d, 11, 7).face("down", d, 11, 8)
+                .uv("east", d, 14, 7, 15, 8).uv("west", d, 11, 7, 12, 8));
+        // the open drawer: front, two sides, floor, the cards and two index tabs
+        boxes.add(new Box(1, 9, 0, 15, 15, 1).face("north", d, 0, 0, "cull").uv("up", d, 0, 0, 14, 1).uv("down", d, 0, 5, 14, 6)
+                .uv("east", d, 13, 0, 14, 6).uv("west", d, 0, 0, 1, 6).uv("south", d, 5, 6, 10, 12));
+        boxes.add(new Box(1, 9, 1, 2, 15, 5).face("west", d, 0, 6).face("up", d, 15, 6).uv("east", d, 5, 6, 9, 12).uv("down", d, 5, 8, 6, 12));
+        boxes.add(new Box(14, 9, 1, 15, 15, 5).face("east", d, 0, 6).face("up", d, 15, 6).uv("west", d, 5, 6, 9, 12).uv("down", d, 5, 8, 6, 12));
+        boxes.add(new Box(2, 9, 1, 14, 10, 5).uv("down", d, 5, 8, 10, 12));
+        boxes.add(new Box(2, 10, 1, 14, 14, 5).face("up", d, 0, 12));
+        for (int[] tab : new int[][] {{4, 2}, {9, 4}}) {
+            boxes.add(new Box(tab[0], 14, tab[1], tab[0] + 3, 15, tab[1] + 1).uv("north", d, 12, 12, 15, 13).uv("south", d, 12, 12, 15, 13)
+                    .uv("up", d, 12, 13, 15, 14).uv("east", d, 14, 13, 15, 14).uv("west", d, 12, 13, 13, 14));
+        }
+        model("punch_card_archive", "minecraft:block/block", null, boxes, "front", tex("punch_card_archive_front"),
+                "back", tex("punch_card_archive_back"), "side", tex("punch_card_archive_side"), "top", tex("punch_card_archive_top"),
+                "drawer", tex("punch_card_archive_drawer"), "particle", tex("punch_card_archive_side"));
+        blockstate("punch_card_archive", FACING);
     }
 
     // ---- signal lamp ---------------------------------------------------------------------------------------------
@@ -334,6 +403,7 @@ public class Models {
         connector();
         bigConnector();
         table();
+        archive();
         System.out.println("models written");
     }
 }

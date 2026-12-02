@@ -1,0 +1,245 @@
+package com.int16stone.client;
+
+import com.int16stone.CardSignals;
+import com.int16stone.CardUploadPayload;
+import com.int16stone.HeldCardMenu;
+import com.int16stone.Int16stoneConfig;
+import com.int16stone.PunchCardItem;
+import com.int16stone.SignalNetwork;
+import it.unimi.dsi.fastutil.shorts.ShortArrayList;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Inventory;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * The Punch Card Table's editor: a list of the held card's signals, edited here and written onto the card by Save.
+ * Scroll with the wheel (shift for a page) or drag the bar.
+ */
+public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> {
+    private static final int ROWS = 10, ROW_H = 11, LIST_X = 8, LIST_Y = 18, LIST_W = 150, BAR_X = LIST_X + LIST_W + 2;
+    private final ShortArrayList values = new ShortArrayList();
+    private CardSignals loaded; // what the held card held when the list was last loaded from it
+    private boolean dirty, dragging;
+    private int selected = -1, scroll;
+    private Component status = Component.empty();
+    private int statusColor = 0xFFFFFF;
+    private EditBox value;
+    private Button set, insert, add, delete, clear, save;
+
+    public PunchCardTableScreen(HeldCardMenu menu, Inventory inv, Component title) {
+        super(menu, inv, title);
+        imageWidth = 200;
+        imageHeight = 196;
+    }
+
+    private static Component text(String key, Object... args) {
+        return Component.translatable("gui.int16stone.card_table." + key, args);
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        int y = topPos + LIST_Y + ROWS * ROW_H + 6;
+        value = new EditBox(font, leftPos + 8, y + 2, 58, 16, text("value"));
+        value.setFilter(s -> s.matches("-?\\d{0,5}"));
+        addRenderableWidget(value);
+        set = addRenderableWidget(Button.builder(text("set"), b -> set()).bounds(leftPos + 70, y, 40, 20).build());
+        insert = addRenderableWidget(Button.builder(text("insert"), b -> insert()).bounds(leftPos + 112, y, 40, 20).build());
+        add = addRenderableWidget(Button.builder(text("add"), b -> add()).bounds(leftPos + 154, y, 38, 20).build());
+        delete = addRenderableWidget(Button.builder(text("delete"), b -> delete()).bounds(leftPos + 8, y + 22, 58, 20).build());
+        clear = addRenderableWidget(Button.builder(text("clear"), b -> clear()).bounds(leftPos + 70, y + 22, 58, 20).build());
+        save = addRenderableWidget(Button.builder(text("save"), b -> save()).bounds(leftPos + 132, y + 22, 60, 20).build());
+        setInitialFocus(value);
+    }
+
+    /** The value in the box, or null (with a message) when it is not an int16. */
+    private Short typed() {
+        String s = value.getValue();
+        try {
+            int v = Integer.parseInt(s);
+            if (v >= SignalNetwork.MIN_SIGNAL && v <= SignalNetwork.MAX_SIGNAL) return (short) v;
+        } catch (NumberFormatException ignored) {
+        }
+        say(text("bad_value", SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL), 0xFF5555);
+        return null;
+    }
+
+    private boolean room() {
+        if (values.size() < Int16stoneConfig.maxCardSteps()) return true;
+        say(text("full", Int16stoneConfig.maxCardSteps()), 0xFF5555);
+        return false;
+    }
+
+    private void edited(int select) {
+        dirty = true;
+        selected = values.isEmpty() ? -1 : Mth.clamp(select, -1, values.size() - 1);
+        if (selected >= 0) show(selected);
+        say(text("unsaved"), 0xFFFF55);
+    }
+
+    private void set() {
+        Short v = typed();
+        if (v == null || selected < 0) return;
+        values.set(selected, (short) v);
+        edited(selected);
+    }
+
+    private void insert() {
+        Short v = typed();
+        if (v == null || !room()) return;
+        int at = selected < 0 ? values.size() : selected;
+        values.add(at, (short) v);
+        edited(at + 1 < values.size() && selected >= 0 ? at + 1 : at); // keep inserting before the same signal
+    }
+
+    private void add() {
+        Short v = typed();
+        if (v == null || !room()) return;
+        values.add((short) v);
+        edited(values.size() - 1);
+    }
+
+    private void delete() {
+        if (selected < 0) return;
+        values.removeShort(selected);
+        edited(Math.min(selected, values.size() - 1));
+    }
+
+    private void clear() {
+        values.clear();
+        edited(-1);
+    }
+
+    private void save() {
+        CardSignals card = CardSignals.of(values.toShortArray());
+        PacketDistributor.sendToServer(new CardUploadPayload(card));
+        dirty = false;
+        loaded = card; // the held card catches up when the server has written it; until then keep the list
+        say(text("saved", values.size()), 0xFFFFFF);
+    }
+
+    private void say(Component text, int color) {
+        status = text;
+        statusColor = color;
+    }
+
+    /** Scrolls so row {@code i} is in view. */
+    private void show(int i) {
+        if (i < scroll) scroll = i;
+        else if (i >= scroll + ROWS) scroll = i - ROWS + 1;
+    }
+
+    private int maxScroll() {
+        return Math.max(0, values.size() - ROWS);
+    }
+
+    @Override
+    protected void containerTick() {
+        var held = minecraft.player.getMainHandItem();
+        boolean card = held.getItem() instanceof PunchCardItem;
+        CardSignals now = card ? PunchCardItem.signals(held) : null;
+        if (!dirty && card && !now.equals(loaded)) {
+            values.clear();
+            values.addElements(0, now.values());
+            loaded = now;
+            selected = Math.min(selected, values.size() - 1);
+            scroll = Math.min(scroll, maxScroll());
+        }
+        if (!card && !dirty) say(text("hold"), 0xAAAAAA);
+        set.active = delete.active = selected >= 0;
+        save.active = card && dirty;
+        clear.active = !values.isEmpty();
+        insert.active = add.active = true;
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        int x = leftPos + LIST_X, y = topPos + LIST_Y;
+        if (mx >= x && mx < x + LIST_W && my >= y && my < y + ROWS * ROW_H) {
+            int i = scroll + (int) (my - y) / ROW_H;
+            if (i < values.size()) {
+                selected = i == selected ? -1 : i;
+                if (selected >= 0) value.setValue(String.valueOf(values.getShort(selected)));
+            }
+            return true;
+        }
+        if (mx >= leftPos + BAR_X && mx < leftPos + BAR_X + 6 && my >= y && my < y + ROWS * ROW_H) {
+            dragging = true;
+            drag(my);
+            return true;
+        }
+        return super.mouseClicked(mx, my, button);
+    }
+
+    private void drag(double my) {
+        double f = (my - topPos - LIST_Y) / (ROWS * ROW_H);
+        scroll = Mth.clamp((int) Math.round(f * maxScroll()), 0, maxScroll());
+    }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (dragging) {
+            drag(my);
+            return true;
+        }
+        return super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        dragging = false;
+        return super.mouseReleased(mx, my, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        int step = Screen.hasShiftDown() ? ROWS : 1;
+        scroll = Mth.clamp(scroll - (int) Math.signum(dy) * step, 0, maxScroll());
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (key == 256) return super.keyPressed(key, scan, mods);
+        if ((key == 257 || key == 335) && value.isFocused()) { // Enter: set the selected signal, else add one
+            if (selected >= 0) set();
+            else add();
+            return true;
+        }
+        return value.keyPressed(key, scan, mods) || value.canConsumeInput() || super.keyPressed(key, scan, mods);
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
+        g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF222222);
+        int x = leftPos + LIST_X, y = topPos + LIST_Y, h = ROWS * ROW_H;
+        g.fill(x, y, x + LIST_W, y + h, 0xFF000000);
+        if (values.isEmpty()) g.drawWordWrap(font, text("empty"), x + 4, y + 4, LIST_W - 8, 0x888888);
+        for (int r = 0; r < ROWS && scroll + r < values.size(); r++) {
+            int i = scroll + r, ry = y + r * ROW_H;
+            if (i == selected) g.fill(x, ry, x + LIST_W, ry + ROW_H, 0xFF555555);
+            g.drawString(font, "#" + (i + 1), x + 4, ry + 2, 0x888888, false);
+            String v = String.valueOf(values.getShort(i));
+            g.drawString(font, v, x + LIST_W - 4 - font.width(v), ry + 2, 0xFFFFFF, false);
+        }
+        // the scroll bar
+        g.fill(leftPos + BAR_X, y, leftPos + BAR_X + 6, y + h, 0xFF000000);
+        int knob = Math.max(8, values.size() <= ROWS ? h : h * ROWS / values.size());
+        int ky = y + (maxScroll() == 0 ? 0 : (h - knob) * scroll / maxScroll());
+        g.fill(leftPos + BAR_X + 1, ky, leftPos + BAR_X + 5, ky + knob, 0xFF888888);
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+        g.drawString(font, title, titleLabelX, titleLabelY, 0xFFFFFF, false);
+        String count = values.size() + " / " + Int16stoneConfig.maxCardSteps();
+        g.drawString(font, count, imageWidth - 8 - font.width(count), titleLabelY, 0xAAAAAA, false);
+        g.drawString(font, font.substrByWidth(status, imageWidth - 16).getString(), 8, imageHeight - 12, statusColor, false);
+    }
+}

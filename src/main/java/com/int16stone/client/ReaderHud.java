@@ -110,6 +110,9 @@ public final class ReaderHud {
             String key = end.port == gate.op.inputs() ? "out" : gate.op.port(end.port);
             return part(SignalGateScreen.portName(key), gate.channel(end.port), gate.reading(end.port));
         }
+        if (end.host instanceof com.int16stone.CardDeviceBlockEntity device) {
+            return part(Component.translatable(device.portKey(end.port)), -1, device.reading(end.port));
+        }
         if (end.host instanceof SignalLampBlockEntity lamp) {
             return part(SignalLampScreen.pinName(end.port), lamp.channel(end.port), lamp.reading(end.port));
         }

@@ -55,6 +55,22 @@ public class Int16stoneClient {
                 Int16stone.DYED_BLUEPRINTS.stream().map(h -> h.get()).toArray(net.minecraft.world.item.Item[]::new));
     }
 
+    // a punch card's body (layer 0) takes its dye colour, a blank card the colour of plain card
+    @SubscribeEvent
+    public static void registerCardColors(RegisterColorHandlersEvent.Item event) {
+        event.register((stack, layer) -> layer == 0
+                ? FastColor.ARGB32.opaque(net.minecraft.world.item.component.DyedItemColor.getOrDefault(stack, com.int16stone.PunchCardItem.BLANK)) : -1,
+                Int16stone.PUNCH_CARD.get());
+    }
+
+    // the card in a Punch Card Reader or Writer (tintindex 0) is drawn in its colour
+    @SubscribeEvent
+    public static void registerCardDeviceColors(RegisterColorHandlersEvent.Block event) {
+        event.register((state, getter, pos, tint) -> tint == 0 && getter != null && pos != null
+                && getter.getBlockEntity(pos) instanceof com.int16stone.CardDeviceBlockEntity device
+                ? FastColor.ARGB32.opaque(device.color()) : -1, Int16stone.PUNCH_CARD_READER.get(), Int16stone.PUNCH_CARD_WRITER.get());
+    }
+
     // the lamp's five full sides (tintindex 0) take the colour its pins read
     @SubscribeEvent
     public static void registerLampColors(RegisterColorHandlersEvent.Block event) {
@@ -110,5 +126,8 @@ public class Int16stoneClient {
         event.register(Int16stone.SIGNAL_CIRCUIT_MENU.get(), SignalCircuitScreen::new);
         event.register(Int16stone.DRAFTING_TABLE_MENU.get(), DraftingTableScreen::new);
         event.register(Int16stone.SIGNAL_LAMP_MENU.get(), SignalLampScreen::new);
+        event.register(Int16stone.CARD_DEVICE_MENU.get(), CardDeviceScreen::new);
+        event.register(Int16stone.PUNCH_CARD_TABLE_MENU.get(), PunchCardTableScreen::new);
+        event.register(Int16stone.PUNCH_CARD_ARCHIVE_MENU.get(), PunchCardArchiveScreen::new);
     }
 }

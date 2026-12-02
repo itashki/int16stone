@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "card=false,facing=north": {"model": "int16stone:block/punch_card_writer"},
+    "card=false,facing=east": {"model": "int16stone:block/punch_card_writer", "y": 90},
+    "card=false,facing=south": {"model": "int16stone:block/punch_card_writer", "y": 180},
+    "card=false,facing=west": {"model": "int16stone:block/punch_card_writer", "y": 270},
+    "card=true,facing=north": {"model": "int16stone:block/punch_card_writer_card"},
+    "card=true,facing=east": {"model": "int16stone:block/punch_card_writer_card", "y": 90},
+    "card=true,facing=south": {"model": "int16stone:block/punch_card_writer_card", "y": 180},
+    "card=true,facing=west": {"model": "int16stone:block/punch_card_writer_card", "y": 270}
+  }
+}

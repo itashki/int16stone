@@ -193,6 +193,7 @@ public class Textures {
         G.put("clock", new String[]{".####.", "#..#.#", "#..#.#", "#..###", "#....#", ".####."});
         G.put("hourglass", new String[]{"#####", ".#.#.", "..#..", ".#.#.", "#####"});
         G.put("tri", new String[]{"#..", "##.", "###", "##.", "#.."});
+        G.put("rec", new String[]{".###.", "#####", "#####", "#####", ".###."});
         G.put("<=", new String[]{"..#", ".#.", "#..", ".#.", "..#", "###"});
         G.put(">=", new String[]{"#..", ".#.", "..#", ".#.", "#..", "###"});
         G.put("<3", new String[]{"..#", ".#.", "#..", ".#.", "..#"});
@@ -689,6 +690,211 @@ public class Textures {
         return t;
     }
 
+    // ---- punch card plates, the card item and the archive --------------------------------------------------------
+    static int grey(int g) { return g << 16 | g << 8 | g; }
+
+    /**
+     * The card slot of the Punch Card Writer and Reader, and the card that stands in it; layout in art/Models.java cardSlot()
+     * and card(). The housing's top with the slot (3x10 at 0,0), its long side (10x2 at 4,0) and its end (3x2 at 4,2) are
+     * iron. The card's face (8x4 at 4,5) and its edge (1x8 at 13,5) are near-white greys, as the game tints them with the
+     * card's colour; the holes stay dark under any tint.
+     */
+    static Tex cardSlot() {
+        Tex t = new Tex();
+        t.rect(0, 0, 3, 10, IR1);
+        t.vline(0, 0, 9, IR2); t.hline(0, 2, 0, IR3);
+        t.vline(2, 1, 9, IR0);
+        t.vline(1, 1, 8, SL0);
+        t.set(0, 9, IR1); t.set(1, 9, IR0);
+        t.hline(4, 13, 0, IR2); t.hline(4, 13, 1, IR0);
+        t.set(4, 0, IR3); t.set(13, 0, IR1);
+        t.set(6, 1, CU1); t.set(11, 1, CU1); // two rivets
+        t.hline(4, 6, 2, IR2); t.hline(4, 6, 3, IR0);
+        t.set(4, 2, IR3);
+        t.rect(4, 5, 8, 4, grey(0xf0));
+        t.hline(4, 11, 5, grey(0xff));
+        t.vline(11, 5, 8, grey(0xd8));
+        for (int[] hole : new int[][] {{1, 1}, {3, 1}, {6, 1}, {2, 2}, {4, 2}, {5, 2}, {1, 3}, {6, 3}}) t.set(4 + hole[0], 5 + hole[1], grey(0x4a));
+        t.vline(13, 5, 12, grey(0xf8));
+        t.set(13, 5, grey(0xff)); t.set(13, 12, grey(0xe0));
+        return t;
+    }
+
+    /** What a card plate's top shares: the slot housing's footprint along the left side and the leads of its posts. */
+    static Tex cardPlate(int seed, int[]... leads) {
+        Tex t = plate(seed);
+        t.rect(1, 2, 3, 10, IR0);
+        shadow(t, 1, 2, 3, 10);
+        for (int[] l : leads) t.rect(l[0], l[1], 2, 1, CU2);
+        return t;
+    }
+
+    /** Punch Card Writer: a red record dot on its tile; Input at the back, Start and Pause in the back corners. */
+    static Tex cardWriter() {
+        Tex t = cardPlate(131, new int[] {7, 12}, new int[] {13, 12}, new int[] {1, 12});
+        slate(t, 6, 3, 9, 9);
+        glyphs(t, 7, 4, 7, 7, OUT2, "rec");
+        t.set(9, 6, OUT3);
+        shadow(t, 6, 3, 9, 9);
+        t.rect(4, 7, 2, 1, CU2); // from the slot to the tile
+        post(t, BACK, false);
+        post(t, LEFT, false);
+        post(t, RIGHT, false);
+        return t;
+    }
+
+    /** Punch Card Reader: a green play triangle on its tile; Period in the centre, the output at the front. */
+    static Tex cardReader() {
+        Tex t = cardPlate(137, new int[] {7, 12}, new int[] {13, 12}, new int[] {1, 12}, new int[] {7, 3});
+        slate(t, 10, 3, 5, 9);
+        glyphs(t, 11, 4, 3, 7, BITWISE, "tri");
+        shadow(t, 10, 3, 5, 9);
+        t.rect(4, 7, 3, 1, CU2); // from the slot to the Period post
+        post(t, CENTRE, false);
+        post(t, FRONT, true);
+        post(t, BACK, false);
+        post(t, LEFT, false);
+        post(t, RIGHT, false);
+        return t;
+    }
+
+    static final String[] CARD = {
+        "...###########",
+        "..##o#o##o##o#",
+        ".#o###o#o##o##",
+        "##o#o###o#o#o#",
+        "#o##o#o####o##",
+        "#o#o##o#o#o#o#",
+        "###o#o##o#o###",
+        "##############",
+    };
+
+    /**
+     * The Punch Card item, 14x8 with a cut corner. {@code overlay} false gives layer 0, the card in light greys that the
+     * game tints with the card's colour; true gives layer 1, never tinted: the punched holes and the shade along the cut.
+     */
+    static Tex punchCard(boolean overlay) {
+        Tex t = new Tex();
+        int x0 = 1, y0 = 4, h = CARD.length;
+        for (int r = 0; r < h; r++) for (int c = 0; c < 14; c++) {
+            char ch = CARD[r].charAt(c);
+            if (ch == '.') continue;
+            boolean cut = c + r == 3 && r < 3;
+            if (overlay) {
+                if (ch == 'o') t.set(x0 + c, y0 + r, r > 0 && CARD[r - 1].charAt(c) == 'o' ? SL1 : SL2);
+            } else {
+                int g = r == h - 1 ? 0xbe : c == 13 ? 0xcc : cut || r == 0 ? 0xff : c == 0 ? 0xf6 : 0xea - (r % 2) * 5;
+                t.set(x0 + c, y0 + r, grey(g));
+            }
+        }
+        return t;
+    }
+
+    /** A wooden panel: boards running down it, lit along the top and left edges, shaded along the bottom and right ones. */
+    static void panel(Tex t, int x0, int y0, int w, int h, int seed) {
+        wood(t, x0, y0, w, h, 4, seed);
+        t.hline(x0, x0 + w - 1, y0, WD4); t.vline(x0, y0, y0 + h - 1, WD4);
+        t.hline(x0, x0 + w - 1, y0 + h - 1, WD1); t.vline(x0 + w - 1, y0, y0 + h - 1, WD1);
+        t.set(x0 + w - 1, y0 + h - 1, WD0);
+    }
+
+    /** An iron corner bracket with a rivet, two pixels each way, at the panel corner (cx, cy); dx and dy point into the panel. */
+    static void bracket(Tex t, int cx, int cy, int dx, int dy) {
+        for (int k = 0; k < 3; k++) { t.set(cx + k * dx, cy, IR1); t.set(cx, cy + k * dy, IR1); }
+        t.set(cx, cy, IR2);
+        t.set(cx + dx, cy + dy, IR0);
+    }
+
+    /** The Punch Card Archive's side: 11x16 at 0,0, the cabinet behind its drawers. */
+    static Tex archiveSide() {
+        Tex t = new Tex();
+        panel(t, 0, 0, 11, 16, 151);
+        bracket(t, 0, 0, 1, 1); bracket(t, 10, 0, -1, 1); bracket(t, 0, 15, 1, -1); bracket(t, 10, 15, -1, -1);
+        return t;
+    }
+
+    /** Its top and bottom: 16x11 at 0,0, the front edge first. */
+    static Tex archiveTop() {
+        Tex t = new Tex();
+        panel(t, 0, 0, 16, 11, 157);
+        bracket(t, 0, 0, 1, 1); bracket(t, 15, 0, -1, 1); bracket(t, 0, 10, 1, -1); bracket(t, 15, 10, -1, -1);
+        return t;
+    }
+
+    /** Its back: boards held by two battens. */
+    static Tex archiveBack() {
+        Tex t = new Tex();
+        panel(t, 0, 0, 16, 16, 163);
+        for (int y : new int[] {3, 11}) {
+            t.hline(1, 14, y, WD4); t.hline(1, 14, y + 1, WD2); t.hline(1, 14, y + 2, WD0);
+            t.set(2, y + 1, IR2); t.set(13, y + 1, IR2);
+        }
+        return t;
+    }
+
+    /**
+     * The cabinet's front behind the drawers, seen from the front: a frame, the dark opening the upper drawer is pulled
+     * out of (14x6 at 1,1) and the one the lower drawer closes (14x6 at 1,9), a rail between them.
+     */
+    static Tex archiveFront() {
+        Tex t = new Tex();
+        t.rect(0, 0, 16, 16, WD2);
+        t.hline(0, 15, 0, WD4); t.vline(0, 0, 15, WD3);
+        t.hline(0, 15, 15, WD1); t.vline(15, 0, 15, WD1);
+        t.hline(1, 14, 7, WD3); t.hline(1, 14, 8, WD1);
+        for (int y : new int[] {1, 9}) {
+            t.rect(1, y, 14, 6, SL0);
+            t.hline(1, 14, y, 0x0e0f12);
+            t.hline(2, 13, y + 5, SL1);
+        }
+        return t;
+    }
+
+    static final int[] ARCHIVE_CARDS = {-1, 14, -1, 11}; // the drawer's rows of cards, front first: a dye id, or -1 for manila
+
+    /**
+     * The archive's drawers; layout in art/Models.java archive(). A drawer's front (14x6 at 0,0) with a brass label holder
+     * and an iron pull; the tray's side (4x6 at 0,6), its dark inside (5x6 at 5,6) and its rim (1x4 at 15,6); the pull's top,
+     * front and underside (4x1 each at 11,6); the cards seen from above (12x4 at 0,12) and an index tab (3x2 at 12,12).
+     */
+    static Tex archiveDrawer() {
+        Tex t = new Tex();
+        t.rect(0, 0, 14, 6, WD3);
+        for (int x = 0; x < 14; x++) for (int y = 1; y < 5; y++) if (blotch(x * 3, y, 167, 5) > 0.7) t.set(x, y, WD4);
+        t.hline(0, 13, 0, WD4); t.vline(0, 0, 5, WD4);
+        t.hline(0, 13, 5, WD1); t.vline(13, 0, 5, WD1);
+        t.set(13, 5, WD0);
+        t.hline(4, 9, 1, CU3); t.hline(4, 9, 3, CU1);
+        t.set(4, 2, CU2); t.set(9, 2, CU1);
+        t.hline(5, 8, 2, CE3);
+        t.set(6, 2, CE1); t.set(8, 2, CE2);
+        t.hline(5, 8, 4, IR2);
+        t.set(5, 4, IR3); t.set(8, 4, IR1);
+        // tray side
+        t.rect(0, 6, 4, 6, WD2);
+        t.hline(0, 3, 6, WD4); t.hline(0, 3, 11, WD0);
+        t.vline(0, 7, 10, WD3);
+        // inside and rim
+        t.rect(5, 6, 5, 6, WD0);
+        t.hline(5, 9, 6, WD1);
+        t.vline(15, 6, 9, WD3);
+        t.set(15, 6, WD4);
+        // the pull
+        t.hline(11, 14, 6, IR3); t.hline(11, 14, 7, IR2); t.hline(11, 14, 8, IR0);
+        // cards
+        for (int r = 0; r < 4; r++) for (int x = 0; x < 12; x++) {
+            int dye = ARCHIVE_CARDS[r];
+            int c = dye < 0 ? (r == 0 ? CE3 : CE2) : mix(DYE[dye], CE3, 0.35);
+            if (hash(x, r, 173) < 0.18) c = mul(c, 0.9);
+            if (x == 0 || x == 11) c = mul(c, 0.82);
+            t.set(x, 12 + r, c);
+        }
+        t.rect(12, 12, 3, 2, CE3);
+        t.hline(12, 14, 13, CE2);
+        t.set(14, 12, CE2); t.set(14, 13, CE1);
+        return t;
+    }
+
     // ---- signal lamp ---------------------------------------------------------------------------------------------
     /** A lamp side: frosted glass in plain greys, which the block's colour tints. It looks the same after a quarter turn. */
     static Tex lampFace() {
@@ -902,6 +1108,14 @@ public class Textures {
         put("block/punch_card_table_side", tableSide());
         put("block/punch_card_table_machine", tableMachine());
         put("block/punch_card_table_punch", tablePunch());
+        put("block/punch_card_slot", cardSlot());
+        put("block/punch_card_writer", cardWriter());
+        put("block/punch_card_reader", cardReader());
+        put("block/punch_card_archive_side", archiveSide());
+        put("block/punch_card_archive_top", archiveTop());
+        put("block/punch_card_archive_back", archiveBack());
+        put("block/punch_card_archive_front", archiveFront());
+        put("block/punch_card_archive_drawer", archiveDrawer());
         put("block/signal_lamp", lampFace());
         put("block/signal_lamp_socket", lampSocket());
         put("item/wire_coil", spool(0));
@@ -911,6 +1125,11 @@ public class Textures {
         put("item/big_wire_coil_wire", spoolWire(BIG_STRANDS, 1));
         put("item/portable_signal_reader", portableReader());
         put("item/wire_cutter", wireCutter());
+        put("item/signal_punch_card", punchCard(false));
+        put("item/signal_punch_card_overlay", punchCard(true));
+        // the card as the game shows it: manila when it is not dyed, then a few dyes
+        put("preview/punch_card_manila", stack(tinted(punchCard(false), 0xe8d8a8), punchCard(true)));
+        for (int dye : new int[] {14, 3, 5, 15}) put("preview/punch_card_" + dye, stack(tinted(punchCard(false), DYE[dye]), punchCard(true)));
 
         for (int dye : new int[] {14, 0, 15, 11}) put("preview/coil_" + dye, stack(spool(0), tinted(spoolWire(null, 0), muted(DYE[dye]))));
         put("preview/coil_multi", stack(spool(0), spoolWire(MULTI_STRANDS, 0)));

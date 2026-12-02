@@ -1,0 +1,231 @@
+package com.int16stone;
+
+import java.util.Arrays;
+
+/**
+ * Pure logic of Punch Cards (unit-tested in PunchCardTest): the text format of card files, the Punch Card Reader's
+ * playback ({@link Player}) and the Punch Card Writer's recording ({@link Recorder}). A card is a sequence of int16
+ * signals, never "no signal".
+ */
+public final class PunchCard {
+    private PunchCard() {}
+
+    /** Game ticks per redstone tick: the writer records once per redstone tick and the reader's period counts them. */
+    public static final int REDSTONE_TICK = 2;
+    public static final int MAX_PERIOD = SignalNetwork.MAX_SIGNAL;
+
+    /**
+     * The signals in a card file: integers separated by whitespace, commas or semicolons; {@code #} starts a comment
+     * that runs to the end of its line. Throws IllegalArgumentException on a bad number, one outside int16, or more
+     * than {@code maxSteps} values.
+     */
+    public static short[] parse(String text, int maxSteps) {
+        short[] out = new short[16];
+        int n = 0, line = 1;
+        for (int i = 0; i < text.length(); ) {
+            char c = text.charAt(i);
+            if (c == '#') {
+                while (i < text.length() && text.charAt(i) != '\n') i++;
+            } else if (c == '\n') {
+                line++;
+                i++;
+            } else if (Character.isWhitespace(c) || c == ',' || c == ';') {
+                i++;
+            } else {
+                int start = i;
+                while (i < text.length() && !Character.isWhitespace(text.charAt(i)) && ",;#".indexOf(text.charAt(i)) < 0) i++;
+                String word = text.substring(start, i);
+                int v;
+                try {
+                    v = Integer.parseInt(word);
+                } catch (NumberFormatException e) {
+                    throw new IllegalArgumentException("line " + line + ": \"" + abbreviate(word) + "\" is not a number");
+                }
+                if (v < SignalNetwork.MIN_SIGNAL || v > SignalNetwork.MAX_SIGNAL)
+                    throw new IllegalArgumentException("line " + line + ": " + v + " is outside " + SignalNetwork.MIN_SIGNAL + ".." + SignalNetwork.MAX_SIGNAL);
+                if (n == maxSteps) throw new IllegalArgumentException("more than " + maxSteps + " signals");
+                if (n == out.length) out = Arrays.copyOf(out, Math.min(maxSteps, out.length * 2));
+                out[n++] = (short) v;
+            }
+        }
+        return Arrays.copyOf(out, n);
+    }
+
+    private static String abbreviate(String s) {
+        return s.length() > 16 ? s.substring(0, 16) + "..." : s;
+    }
+
+    /** A card file: 16 signals per line, so parse(format(v)) gives v back. */
+    public static String format(short[] values) {
+        StringBuilder b = new StringBuilder(values.length * 4);
+        for (int i = 0; i < values.length; i++) {
+            b.append(values[i]).append(i % 16 == 15 || i == values.length - 1 ? '\n' : ' ');
+        }
+        return b.toString();
+    }
+
+    /**
+     * How many of {@code n} signals announced in a packet to read, with {@code readableBytes} bytes left and a limit of
+     * {@code max}: refused (IllegalArgumentException) when the bytes cannot hold them or, if {@code strict}, past the
+     * limit; else at most {@code max}, and the caller skips the rest.
+     */
+    public static int keep(int n, int readableBytes, int max, boolean strict) {
+        if (n < 0 || n * 2L > readableBytes) throw new IllegalArgumentException("Punch card of " + n + " signals is cut short");
+        if (strict && n > max) throw new IllegalArgumentException("Punch card of " + n + " signals is over the limit of " + max);
+        return Math.min(n, max);
+    }
+
+    /** A pin is high when it carries a signal above 0. */
+    public static boolean high(int signal) {
+        return signal != SignalNetwork.NONE && signal > 0;
+    }
+
+    /**
+     * The Reader's playback. Start (GUI or a rising Start pin) plays from the first signal; Stop (GUI or a rising Stop
+     * pin) ends playback; Pause from the GUI holds until Resume, and the Pause pin holds while it is high. Each step
+     * lasts {@code period} redstone ticks. Playing or paused, it outputs the current signal; stopped or finished, no
+     * signal. At the end it starts over when {@link #loop} is on, else finishes.
+     */
+    public static final class Player {
+        public enum Mode { STOPPED, PLAYING, FINISHED }
+
+        public Mode mode = Mode.STOPPED;
+        public boolean held; // paused from the GUI
+        public boolean loop;
+        public int pos, wait; // the current signal, and game ticks left on it
+        private boolean startPin, stopPin;
+
+        /** Plays a card of {@code length} signals from its start; an empty card does nothing. */
+        public void start(int length, int period) {
+            if (length <= 0) return;
+            mode = Mode.PLAYING;
+            held = false;
+            pos = 0;
+            wait = period * REDSTONE_TICK;
+        }
+
+        public void stop() {
+            mode = Mode.STOPPED;
+            held = false;
+            pos = 0;
+        }
+
+        public void pause() {
+            if (mode == Mode.PLAYING) held = true;
+        }
+
+        public void resume() {
+            held = false;
+        }
+
+        /** Remembers the pins' levels without acting on them, so a pin already high when a card loads is no edge. */
+        public void seePins(boolean start, boolean stop) {
+            startPin = start;
+            stopPin = stop;
+        }
+
+        /** One game tick with the pins as they are now and a card of {@code length} signals. Returns whether the output may have changed. */
+        public boolean tick(boolean start, boolean stop, boolean pause, int period, int length) {
+            Mode m = mode;
+            int p = pos;
+            if (start && !startPin) start(length, period);
+            if (stop && !stopPin) stop();
+            startPin = start;
+            stopPin = stop;
+            if (mode == Mode.PLAYING && pos >= length) stop(); // the card got shorter
+            int step = period * REDSTONE_TICK;
+            if (mode == Mode.PLAYING && !held && !pause) {
+                wait = Math.min(wait, step) - 1; // a shorter period takes effect at once
+                if (wait <= 0) {
+                    wait = step;
+                    if (++pos >= length) {
+                        pos = 0;
+                        if (!loop) mode = Mode.FINISHED;
+                    }
+                }
+            }
+            return m != mode || p != pos;
+        }
+
+        public boolean paused(boolean pausePin) {
+            return mode == Mode.PLAYING && (held || pausePin);
+        }
+
+        /** What the output post carries. */
+        public int output(short[] values) {
+            return mode == Mode.PLAYING && pos < values.length ? values[pos] : SignalNetwork.NONE;
+        }
+    }
+
+    /**
+     * The Writer's recording. Start (GUI or a rising Start pin) clears the card and records; Resume records on after
+     * what the card holds; Pause stops recording, and the Pause pin holds it while high. While recording it appends
+     * the input once per redstone tick (no signal records 0) and stops when the card is full.
+     */
+    public static final class Recorder {
+        public boolean recording;
+        private boolean startPin;
+        private int phase;
+        private short[] buf = new short[0];
+        private int size;
+
+        /** Loads what a card holds, stopped. */
+        public void load(short[] values) {
+            buf = values.clone();
+            size = values.length;
+            recording = false;
+            phase = 0;
+        }
+
+        public void start() {
+            size = 0;
+            recording = true;
+            phase = 0;
+        }
+
+        public void resume() {
+            recording = true;
+            phase = 0;
+        }
+
+        public void pause() {
+            recording = false;
+        }
+
+        public void seePin(boolean start) {
+            startPin = start;
+        }
+
+        public int size() {
+            return size;
+        }
+
+        public short[] values() {
+            return Arrays.copyOf(buf, size);
+        }
+
+        /** One game tick. Returns whether the recorded signals changed. */
+        public boolean tick(boolean start, boolean pause, int input, int maxSteps) {
+            boolean changed = false;
+            if (start && !startPin) {
+                changed = size > 0;
+                start();
+            }
+            startPin = start;
+            if (!recording) return changed;
+            if (pause) {
+                phase = 0; // a resumed recording writes at once
+                return changed;
+            }
+            if (phase++ % REDSTONE_TICK != 0) return changed;
+            if (size >= maxSteps) {
+                recording = false;
+                return changed;
+            }
+            if (size == buf.length) buf = Arrays.copyOf(buf, Math.min(maxSteps, Math.max(64, buf.length * 2)));
+            buf[size++] = (short) (input == SignalNetwork.NONE ? 0 : input);
+            if (size >= maxSteps) recording = false;
+            return true;
+        }
+    }
+}

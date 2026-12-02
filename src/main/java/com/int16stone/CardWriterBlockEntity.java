@@ -1,0 +1,136 @@
+package com.int16stone;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * The Punch Card Writer: records its input onto its card once per redstone tick. Posts: the input, Start, Pause. See
+ * {@link PunchCard.Recorder}. It records into a buffer and puts it on the card when recording stops, the world saves or
+ * the card comes out, so the card (up to the size limit) is not copied every tick. A recording writer keeps its card.
+ */
+public class CardWriterBlockEntity extends CardDeviceBlockEntity {
+    public static final int IN = 0, START = 1, PAUSE = 2;
+    private static final String[] PORTS = {"in", "start", "pause"};
+
+    private final PunchCard.Recorder rec = new PunchCard.Recorder();
+    private boolean dirty, pausePin, fresh = true; // dirty: the buffer has signals the card lacks
+
+    public CardWriterBlockEntity(BlockPos pos, BlockState state) {
+        super(Int16stone.CARD_WRITER_BE.get(), pos, state, PORTS.length);
+    }
+
+    @Override
+    public boolean receiver(WireEnd end) {
+        return true;
+    }
+
+    @Override
+    public void sources(WireEnd end, int[] out) {
+    }
+
+    @Override
+    public String portKey(int port) {
+        return "gui.int16stone.card.port." + PORTS[port];
+    }
+
+    @Override
+    protected void cardChanged() {
+        rec.load(PunchCardItem.signals(card).values());
+        dirty = false;
+    }
+
+    @Override
+    protected void bake() {
+        if (!dirty || card.isEmpty()) return;
+        PunchCardItem.set(card, CardSignals.of(rec.values()));
+        dirty = false;
+    }
+
+    @Override
+    public boolean cardLocked() {
+        return rec.recording;
+    }
+
+    @Override
+    public void serverTick() {
+        super.serverTick();
+        if (card.isEmpty()) return;
+        boolean start = PunchCard.high(pin(START));
+        pausePin = PunchCard.high(pin(PAUSE));
+        if (fresh) rec.seePin(start);
+        fresh = false;
+        boolean was = rec.recording;
+        if (rec.tick(start, pausePin, pin(IN), Int16stoneConfig.maxCardSteps())) {
+            dirty = true;
+            setChanged();
+        }
+        if (was && !rec.recording) bake(); // the card filled up
+    }
+
+    @Override
+    protected void button(int id) {
+        if (card.isEmpty()) return;
+        switch (id) {
+            case CardDeviceMenu.START -> {
+                rec.start();
+                dirty = true;
+            }
+            case CardDeviceMenu.RESUME -> {
+                if (rec.size() < Int16stoneConfig.maxCardSteps()) rec.resume();
+            }
+            case CardDeviceMenu.PAUSE, CardDeviceMenu.STOP -> {
+                rec.pause();
+                bake();
+            }
+            default -> {
+                return;
+            }
+        }
+        setChanged();
+    }
+
+    private final ContainerData data = new ContainerData() {
+        @Override
+        public int get(int i) {
+            return switch (i) {
+                case CardDeviceMenu.STATUS -> rec.recording ? pausePin ? CardDeviceMenu.HELD : CardDeviceMenu.RUNNING
+                        : !card.isEmpty() && rec.size() >= Int16stoneConfig.maxCardSteps() ? CardDeviceMenu.DONE : CardDeviceMenu.IDLE;
+                case CardDeviceMenu.POS, CardDeviceMenu.POS + 1, CardDeviceMenu.SIZE, CardDeviceMenu.SIZE + 1 ->
+                        CardDeviceMenu.half(rec.size(), (i - CardDeviceMenu.POS) % 2);
+                case CardDeviceMenu.MAX, CardDeviceMenu.MAX + 1 -> CardDeviceMenu.half(Int16stoneConfig.maxCardSteps(), i - CardDeviceMenu.MAX);
+                default -> 0;
+            };
+        }
+
+        @Override
+        public void set(int i, int v) {
+        }
+
+        @Override
+        public int getCount() {
+            return CardDeviceMenu.COUNT;
+        }
+    };
+
+    @Override
+    protected ContainerData data() {
+        return data;
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries); // bakes the buffer onto the card
+        CompoundTag s = new CompoundTag();
+        s.putBoolean("recording", rec.recording);
+        tag.put("state", s);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        if (!card.isEmpty() && tag.getCompound("state").getBoolean("recording")) rec.resume();
+    }
+}

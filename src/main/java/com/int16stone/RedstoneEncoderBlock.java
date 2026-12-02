@@ -3,6 +3,8 @@ package com.int16stone;
 import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -31,8 +33,15 @@ public class RedstoneEncoderBlock extends PostBlock {
         Arrays.fill(out, state.getValue(POWER));
     }
 
+    // Not at once: a state set from inside onPlace is overwritten in the new block entity by the state being placed,
+    // which would leave the entity believing the power is still 0.
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moving) {
+        if (!oldState.is(this)) level.scheduleTick(pos, this, 1);
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         refresh(level, pos, state);
     }
 

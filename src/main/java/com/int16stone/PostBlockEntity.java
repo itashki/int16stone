@@ -34,9 +34,12 @@ public class PostBlockEntity extends BlockEntity implements PostHost {
         return block().receiver(end.port);
     }
 
+    // The state comes from the level, not from this entity's copy: a block that changes its own state while it is being
+    // placed leaves the copy one step behind.
     @Override
     public void sources(WireEnd end, int[] out) {
-        block().sources(getBlockState(), end.port, out);
+        BlockState state = level.getBlockState(worldPosition);
+        if (state.getBlock() instanceof PostBlock block) block.sources(state, end.port, out);
     }
 
     @Override

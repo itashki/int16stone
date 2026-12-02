@@ -17,6 +17,7 @@
 - `Block.updateOrDestroy`: when `updateShape` returns air it calls `destroyBlock` with drops (loot of the state still in the world). Any other new state is just set, so a face removed in `updateShape` drops nothing by itself (same jar).
 - Blockstate variant keys are partial: `BlockStateModelLoader.predicate` checks only the properties named in the key, so adding a property to a block keeps its old `"facing=up"`-style variants valid (same jar).
 - `LevelRenderer.blockChanged` (what `sendBlockUpdated` reaches on the client) dirties every section within one block of the position, so neighbours redraw too (same jar).
+- A block that sets its own state from `onPlace` leaves its block entity with a stale `getBlockState()`: `LevelChunk.setBlockState` calls `onPlace` first, the nested `setBlock` creates the block entity with the new state, and the outer call then runs `blockEntity.setBlockState(state)` with the state that was being placed. Seen in game on 2026-12-02: a Redstone Encoder set next to a redstone block had `power=15` in the world while its entity still saw 0, so its post emitted 0. Defer the change with `level.scheduleTick`, and read the state from the level where it matters.
 - `SoundEvents.SHEEP_SHEAR` (`entity.sheep.shear`) exists, as do `SNOW_GOLEM_SHEAR`, `BOGGED_SHEAR`, `MOOSHROOM_SHEAR` and `BEEHIVE_SHEAR` (same jar).
 
 ## Blockpilot

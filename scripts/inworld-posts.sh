@@ -85,6 +85,12 @@ printf '%s\n' 'server tick unfreeze' 'server setblock 25 -60 20 minecraft:redsto
   'server execute if block 25 -60 23 minecraft:redstone_lamp[lit=true]' 'server setblock 25 -60 20 minecraft:air' 'wait 20t' \
   'server execute if block 24 -60 23 int16stone:signal_decoder[power=0]' 'server execute if block 25 -60 23 minecraft:redstone_lamp[lit=false]'
 
+# G2: a Redstone Encoder laid next to redstone that is already on reads it at once, and so does the decoder wired to it
+printf '%s\n' 'server setblock 25 -60 30 minecraft:redstone_block' \
+  "server setblock 24 -60 30 int16stone:redstone_encoder{ports:[$(port 33 "$(lk 34)")]}" \
+  "server setblock 24 -60 33 int16stone:signal_decoder{ports:[$(port 34 "$(lk 33)")]}" 'wait 20t' \
+  'server execute if block 24 -60 30 int16stone:redstone_encoder[power=15]' 'server execute if block 24 -60 33 int16stone:signal_decoder[power=15]'
+
 # H: the Block Encoder reads the chest in front of it: one full stack is 64 units
 printf '%s\n' 'server setblock 28 -60 19 minecraft:chest{Items:[{Slot:0b,id:"minecraft:stone",count:64}]}' \
   'server setblock 28 -60 20 int16stone:block_encoder[facing=north]' 'wait 10t' \

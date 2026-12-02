@@ -53,6 +53,8 @@ public final class ReaderHud {
     // the posts of the block the reader is aimed at
     private static List<Post> posts = List.of();
 
+    private static final boolean CURIOS = net.neoforged.fml.ModList.get().isLoaded("curios");
+
     private ReaderHud() {}
 
     public static void onTick(ClientTickEvent.Post event) {
@@ -61,9 +63,10 @@ public final class ReaderHud {
         reading = null;
         posts = List.of();
         if (mc.player == null || mc.level == null || mc.screen != null) return;
-        // the reader reads from either hand; the cutter's click is certain only from the main hand
+        // the reader reads from either hand or a Curios slot; the cutter's click is certain only from the main hand
         boolean reader = mc.player.getMainHandItem().is(Int16stone.PORTABLE_READER.get())
-                || mc.player.getOffhandItem().is(Int16stone.PORTABLE_READER.get());
+                || mc.player.getOffhandItem().is(Int16stone.PORTABLE_READER.get())
+                || CURIOS && com.int16stone.curios.CuriosIntegration.wearsReader(mc.player);
         boolean cutter = mc.player.getMainHandItem().is(Int16stone.WIRE_CUTTER.get());
         if (!reader && !cutter) return;
         WireEnd.Hit hit = WireEnd.pick(mc.player);

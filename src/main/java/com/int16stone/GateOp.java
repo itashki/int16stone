@@ -82,6 +82,15 @@ public enum GateOp {
         for (int i = 0; i < in.length; i++) if (in[i] == NONE && i < settings.length) in[i] = settings[i];
     }
 
+    /**
+     * What input {@code port} reads: from {@code signals} (null for none) the value on {@code channel}, or the biggest
+     * one for -1, and its setting while that is no signal.
+     */
+    public int read(int port, int[] signals, int channel, int[] settings) {
+        int v = signals == null ? NONE : channel < 0 ? SignalNetwork.max(signals) : signals[channel];
+        return v == NONE && port < settings.length ? settings[port] : v;
+    }
+
     private static boolean truthy(int v) { return v != 0; }
 
     private static int fit(int v, Overflow mode) {

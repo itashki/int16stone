@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -31,6 +32,15 @@ public class WrenchItem extends Item {
     static boolean actsOnBlocks(ItemStack stack) {
         return stack.getItem() instanceof WrenchItem || stack.getItem() instanceof WireCoilItem || stack.getItem() instanceof PunchCardItem
                 || stack.getItem() instanceof WireCutterItem;
+    }
+
+    /**
+     * Whether a click must pass a block's GUI by: the main hand holds such a tool, or it holds the Portable Signal
+     * Reader, which does nothing on a click, while the other hand holds one.
+     */
+    static boolean keepsClick(Player player) {
+        return actsOnBlocks(player.getMainHandItem())
+                || player.getMainHandItem().getItem() instanceof PortableReaderItem && actsOnBlocks(player.getOffhandItem());
     }
 
     /** The pickup runs here, not in useOn: NeoForge defers block updates (a connector breaking) until a server useOn ends, which is after the capture. */

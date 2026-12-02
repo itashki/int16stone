@@ -229,4 +229,18 @@ class GateOpTest {
         assertArrayEquals(new int[] {18, 20}, GateOp.timerWindow(19, 20));
         assertArrayEquals(new int[] {2, 4}, GateOp.timerWindow(2, 3));
     }
+
+    @Test
+    void readPicksTheChannelThenTheSetting() {
+        int[] signals = new int[SignalNetwork.CHANNELS];
+        java.util.Arrays.fill(signals, NONE);
+        signals[3] = 7;
+        signals[5] = 9;
+        int[] settings = GateOp.TIMER.defaults();
+        assertEquals(9, GateOp.TIMER.read(0, signals, -1, settings)); // all channels: the biggest
+        assertEquals(7, GateOp.TIMER.read(0, signals, 3, settings));
+        assertEquals(10, GateOp.TIMER.read(0, signals, 4, settings)); // no signal there: the setting
+        assertEquals(20, GateOp.TIMER.read(1, null, -1, settings));
+        assertEquals(NONE, GateOp.ADD.read(0, signals, 4, GateOp.ADD.defaults())); // no setting to fall back on
+    }
 }

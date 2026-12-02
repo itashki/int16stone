@@ -46,6 +46,7 @@
   "message.int16stone.signal.none": "Нет сигнала",
   "message.int16stone.signal": "Сигнал: %s",
   "gui.int16stone.gate.port.out": "Выход",
+  "gui.int16stone.gate.port.in": "Вход",
   "gui.int16stone.gate.port.a": "A",
   "gui.int16stone.gate.port.b": "B",
   "gui.int16stone.gate.port.s": "Установка (S)",

@@ -46,6 +46,7 @@
   "message.int16stone.signal.none": "No signal",
   "message.int16stone.signal": "Signal: %s",
   "gui.int16stone.gate.port.out": "Output",
+  "gui.int16stone.gate.port.in": "Input",
   "gui.int16stone.gate.port.a": "A",
   "gui.int16stone.gate.port.b": "B",
   "gui.int16stone.gate.port.s": "Set (S)",

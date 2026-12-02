@@ -64,7 +64,7 @@ public class SignalGateBlock extends PostBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (WrenchItem.actsOnBlocks(player.getMainHandItem())) return InteractionResult.PASS;
+        if (WrenchItem.keepsClick(player)) return InteractionResult.PASS;
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof SignalGateBlockEntity be) player.openMenu(be, pos);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

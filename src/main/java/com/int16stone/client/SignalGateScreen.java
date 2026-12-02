@@ -23,7 +23,7 @@ public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
         imageHeight = 28 + (menu.op.inputs() + 1 + settings()) * 22;
     }
 
-    private static Component portName(String key) {
+    static Component portName(String key) {
         return Component.translatable("gui.int16stone.gate.port." + key.toLowerCase(Locale.ROOT));
     }
 

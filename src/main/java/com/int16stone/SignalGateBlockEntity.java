@@ -132,6 +132,19 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
         return output;
     }
 
+    /** The channel post {@code port} is set to, -1 for all. */
+    public int channel(int port) {
+        return channels[port];
+    }
+
+    /**
+     * What post {@code port} carries now: an input as the gate reads it, or the output. An input is searched afresh, so
+     * a client gets it right too (it is never sent what an input post last read).
+     */
+    public int reading(int port) {
+        return port == op.inputs() ? output : op.read(port, ends.get(port).networkSignals(), channels[port], settings);
+    }
+
     /** The output as a source sees it: on its chosen channel, or on all of them. */
     public int outputOn(int channel) {
         int c = channels[op.inputs()];
@@ -147,11 +160,7 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
     public void evaluate() {
         if (level == null || level.isClientSide) return;
         int[] in = new int[op.inputs()];
-        for (int i = 0; i < in.length; i++) {
-            int[] s = input(i);
-            in[i] = s == null ? NONE : channels[i] < 0 ? SignalNetwork.max(s) : s[channels[i]];
-        }
-        op.fill(in, settings); // an input without a signal reads its GUI value
+        for (int i = 0; i < in.length; i++) in[i] = op.read(i, input(i), channels[i], settings); // without a signal, its GUI value
         if (op.explodes(in)) { // a real zero signal only; NONE reads as 0 but is safe
             level.removeBlock(worldPosition, false);
             level.explode(null, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, 2f, Level.ExplosionInteraction.BLOCK);

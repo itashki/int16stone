@@ -21,9 +21,9 @@ public enum GateOp {
     /** How many input changes a DELAY remembers; past that the oldest is dropped, so its output skips ahead. */
     public static final int MAX_LINE = 1024;
 
-    /** A gate's memory: a flip-flop's output {@code q} and whether its edge input was truthy last time, and a DELAY's line. */
+    /** A gate's memory: a flip-flop's output {@code q} (NONE until it first stores something) and whether its edge input was truthy last time, and a DELAY's line. */
     public static final class State {
-        public int q;
+        public int q = SignalNetwork.NONE;
         public boolean prev;
         /** A DELAY's input history: {game time, value} per change, oldest first. */
         final List<long[]> line = new ArrayList<>();
@@ -156,7 +156,7 @@ public enum GateOp {
                 yield st.q;
             }
             case T_FLIP_FLOP -> {
-                if (truthy(a) && !st.prev) st.q = truthy(st.q) ? 0 : a;
+                if (truthy(a) && !st.prev) st.q = st.q != NONE && truthy(st.q) ? 0 : a;
                 st.prev = truthy(a);
                 yield st.q;
             }

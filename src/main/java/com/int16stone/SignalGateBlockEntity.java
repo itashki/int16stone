@@ -231,7 +231,8 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
             int old = saved(i, c.length);
             channels[i] = old < 0 ? -1 : Mth.clamp(c[old], -1, SignalNetwork.CHANNELS - 1);
         }
-        st.q = Mth.clamp(tag.getInt("q"), SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
+        int q = tag.getInt("q");
+        st.q = !tag.contains("q") || q == NONE ? NONE : Mth.clamp(q, SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
         st.prev = tag.getBoolean("prev");
         if (tag.contains("line_t")) st.setLine(tag.getLongArray("line_t"), tag.getIntArray("line_v")); // absent from a client update
         int[] set = tag.getIntArray("settings");

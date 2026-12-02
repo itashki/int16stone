@@ -111,7 +111,7 @@ public final class Circuit {
                 if (o.id == r.ids[i]) {
                     o.output = r.output[i] == NONE ? NONE : int16(r.output[i]);
                     o.last = r.last[i];
-                    o.st.q = int16(r.q[i]);
+                    o.st.q = r.q[i] == NONE ? NONE : int16(r.q[i]);
                     o.st.prev = r.prev[i];
                 }
         for (int i = 0; i < r.out.length && i < SIGNS * CH; i++) out[i / CH][i % CH] = r.out[i] == NONE ? NONE : int16(r.out[i]);

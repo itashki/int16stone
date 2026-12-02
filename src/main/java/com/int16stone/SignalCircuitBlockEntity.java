@@ -231,7 +231,7 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
             }
             if (t.contains("output")) n.output = t.getInt("output");
             if (t.contains("last")) n.last = t.getLong("last");
-            n.st.q = t.getInt("q");
+            n.st.q = t.contains("q") ? t.getInt("q") : SignalNetwork.NONE;
             n.st.prev = t.getBoolean("prev");
             n.st.setLine(t.getLongArray("line_t"), t.getIntArray("line_v"));
             c.nodes.add(n);

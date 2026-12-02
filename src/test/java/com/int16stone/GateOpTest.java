@@ -174,6 +174,14 @@ class GateOpTest {
         assertEquals(-1, e(SHIFT_RIGHT, -8, 99));
     }
 
+    @Test void newFlipFlopEmitsNoSignal() {
+        assertEquals(NONE, SR_LATCH.eval(new int[] {NONE, NONE}, new State(), 0, Overflow.SATURATE));
+        assertEquals(NONE, SR_LATCH.eval(new int[] {0, 0}, new State(), 0, Overflow.SATURATE));
+        assertEquals(NONE, D_FLIP_FLOP.eval(new int[] {5, 0}, new State(), 0, Overflow.SATURATE));
+        assertEquals(NONE, T_FLIP_FLOP.eval(new int[] {0}, new State(), 0, Overflow.SATURATE));
+        assertEquals(7, T_FLIP_FLOP.eval(new int[] {7}, new State(), 0, Overflow.SATURATE)); // first edge stores T
+    }
+
     @Test void srLatch() {
         State st = new State();
         int[] set = {-42, 0}, reset = {0, 1}, hold = {0, 0}, both = {1, 1};
@@ -186,7 +194,7 @@ class GateOpTest {
 
     @Test void dFlipFlop() {
         State st = new State();
-        assertEquals(0, D_FLIP_FLOP.eval(new int[] {5, 0}, st, 0, Overflow.SATURATE));
+        assertEquals(NONE, D_FLIP_FLOP.eval(new int[] {5, 0}, st, 0, Overflow.SATURATE));
         assertEquals(5, D_FLIP_FLOP.eval(new int[] {5, 1}, st, 0, Overflow.SATURATE));
         assertEquals(5, D_FLIP_FLOP.eval(new int[] {9, 1}, st, 0, Overflow.SATURATE));
         D_FLIP_FLOP.eval(new int[] {9, NONE}, st, 0, Overflow.SATURATE);

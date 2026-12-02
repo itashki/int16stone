@@ -55,6 +55,14 @@ public class Int16stoneClient {
                 Int16stone.DYED_PUNCH_CARDS.stream().map(h -> h.get()).toArray(net.minecraft.world.item.Item[]::new));
     }
 
+    // the lamp's five full sides (tintindex 0) take the colour its pins read
+    @SubscribeEvent
+    public static void registerLampColors(RegisterColorHandlersEvent.Block event) {
+        event.register((state, getter, pos, tint) -> tint == 0 && getter != null && pos != null
+                && getter.getBlockEntity(pos) instanceof com.int16stone.SignalLampBlockEntity lamp
+                ? FastColor.ARGB32.opaque(lamp.color()) : -1, Int16stone.SIGNAL_LAMP.get());
+    }
+
     // Vanilla's pickBlock never fires for a wire in open air, so take the middle-click before it does.
     @SubscribeEvent
     public static void pickWire(ClientTickEvent.Pre event) {
@@ -101,5 +109,6 @@ public class Int16stoneClient {
         event.register(Int16stone.SIGNAL_GATE_MENU.get(), SignalGateScreen::new);
         event.register(Int16stone.SIGNAL_CIRCUIT_MENU.get(), SignalCircuitScreen::new);
         event.register(Int16stone.PUNCH_CARD_TABLE_MENU.get(), PunchCardTableScreen::new);
+        event.register(Int16stone.SIGNAL_LAMP_MENU.get(), SignalLampScreen::new);
     }
 }

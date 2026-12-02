@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "int16stone:block/signal_lamp"
+    },
+    "facing=south": {
+      "model": "int16stone:block/signal_lamp",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "int16stone:block/signal_lamp",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "int16stone:block/signal_lamp",
+      "y": 270
+    },
+    "facing=down": {
+      "model": "int16stone:block/signal_lamp",
+      "x": 90
+    },
+    "facing=up": {
+      "model": "int16stone:block/signal_lamp",
+      "x": 270
+    }
+  }
+}

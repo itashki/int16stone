@@ -32,6 +32,7 @@
     "int16stone:signal_greater_equal",
     "int16stone:signal_implies",
     "int16stone:signal_less",
+    "int16stone:signal_lamp",
     "int16stone:signal_less_equal",
     "int16stone:signal_modulo",
     "int16stone:signal_multiply",

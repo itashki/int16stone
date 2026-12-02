@@ -8,7 +8,7 @@ import java.util.Map;
 
 /**
  * Writes the models that are built from boxes: the plates (gates and signal devices, with their blockstates),
- * the connector, the big connector and its reel, and the Punch Card Table.
+ * the connector, the big connector and its reel, the Punch Card Table and the Signal Lamp.
  * Run from the repo root: java art/Models.java
  * This file is the editable source of those models; it stands in for their .bbmodel files. Textures: art/Textures.java.
  */
@@ -47,13 +47,27 @@ public class Models {
             return uv(dir, tex, u, v, u + s[0], v + s[1], more);
         }
 
-        /** {@code more}: "cull" culls the face against the neighbour on its side; a number rotates the texture. */
+        /** {@code more}: "cull" culls the face against the neighbour on its side; "tint" lets the block's colour tint it; a number rotates the texture. */
         Box uv(String dir, String tex, double u0, double v0, double u1, double v1, String... more) {
             StringBuilder b = new StringBuilder("\"" + dir + "\": {\"uv\": [" + num(u0) + ", " + num(v0) + ", " + num(u1) + ", " + num(v1)
                     + "], \"texture\": \"" + tex + "\"");
-            for (String m : more) b.append(m.equals("cull") ? ", \"cullface\": \"" + dir + "\"" : ", \"rotation\": " + m);
+            for (String m : more) {
+                b.append(m.equals("cull") ? ", \"cullface\": \"" + dir + "\"" : m.equals("tint") ? ", \"tintindex\": 0" : ", \"rotation\": " + m);
+            }
             faces.put(dir, b.append("}").toString());
             return this;
+        }
+
+        /** The face takes the part of the texture that lies over it, as the game maps a face without UVs: a cube's side stays one picture. */
+        Box auto(String dir, String tex, String... more) {
+            return switch (dir) {
+                case "up" -> uv(dir, tex, x0, z0, x1, z1, more);
+                case "down" -> uv(dir, tex, x0, 16 - z1, x1, 16 - z0, more);
+                case "north" -> uv(dir, tex, 16 - x1, 16 - y1, 16 - x0, 16 - y0, more);
+                case "south" -> uv(dir, tex, x0, 16 - y1, x1, 16 - y0, more);
+                case "west" -> uv(dir, tex, z0, 16 - y1, z1, 16 - y0, more);
+                default -> uv(dir, tex, 16 - z1, 16 - y1, 16 - z0, 16 - y0, more);
+            };
         }
 
         /** The four upright faces from one spot of the texture. */
@@ -282,7 +296,40 @@ public class Models {
         blockstate("punch_card_table", FACING);
     }
 
+    // ---- signal lamp ---------------------------------------------------------------------------------------------
+    /**
+     * The Signal Lamp, its socket toward north: a cube whose five lamp sides the block's colour tints, and a socket
+     * 12x12 and 4 deep in the sixth with four pins on its floor (SignalLampBlock has their places). The blockstate
+     * turns the model without uvlock. The socket texture's layout is spelled out in art/Textures.java lampSocket().
+     */
+    static void lamp() throws Exception {
+        String[] lit = {"tint", "cull"};
+        Box back = new Box(0, 0, 4, 16, 16, 16).auto("north", "#socket");
+        for (String d : new String[] {"south", "up", "down", "east", "west"}) back.auto(d, "#lamp", lit);
+        // the frame round the socket: its rim, its lamp sides and the socket's walls, lighter toward the opening
+        Box top = new Box(0, 14, 0, 16, 16, 4).uv("north", "#socket", 0, 0, 16, 2, "cull").uv("down", "#socket", 14, 6, 16, 2);
+        Box bottom = new Box(0, 0, 0, 16, 2, 4).uv("north", "#socket", 0, 2, 16, 0, "cull").uv("up", "#socket", 14, 2, 16, 6);
+        Box west = new Box(0, 2, 0, 2, 14, 4).uv("north", "#socket", 2, 2, 0, 14, "cull").uv("east", "#socket", 16, 14, 12, 16);
+        Box east = new Box(14, 2, 0, 16, 14, 4).uv("north", "#socket", 0, 2, 2, 14, "cull").uv("west", "#socket", 12, 14, 16, 16);
+        for (String d : new String[] {"up", "east", "west"}) top.auto(d, "#lamp", lit);
+        for (String d : new String[] {"down", "east", "west"}) bottom.auto(d, "#lamp", lit);
+        west.auto("west", "#lamp", lit);
+        east.auto("east", "#lamp", lit);
+        List<Box> boxes = new ArrayList<>(List.of(back, top, bottom, west, east));
+        // the pins: red, green, blue, intensity. A pin's tip is painted on the floor under it, its side is a 3x2 strip, tip first
+        int[][] pins = {{11, 11}, {5, 11}, {11, 5}, {5, 5}};
+        for (int i = 0; i < 4; i++) {
+            int x = pins[i][0], y = pins[i][1], u = i * 3;
+            boxes.add(new Box(x - 1, y - 1, 1, x + 1, y + 1, 4).auto("north", "#socket")
+                    .uv("west", "#socket", u, 14, u + 3, 16).uv("east", "#socket", u + 3, 14, u, 16)
+                    .uv("up", "#socket", u, 14, u + 3, 16, "90").uv("down", "#socket", u, 14, u + 3, 16, "270"));
+        }
+        model("signal_lamp", "minecraft:block/block", null, boxes, "lamp", tex("signal_lamp"), "socket", tex("signal_lamp_socket"),
+                "particle", tex("signal_lamp"));
+    }
+
     public static void main(String[] a) throws Exception {
+        lamp();
         plates();
         connector();
         bigConnector();

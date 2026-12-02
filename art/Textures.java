@@ -689,6 +689,61 @@ public class Textures {
         return t;
     }
 
+    // ---- signal lamp ---------------------------------------------------------------------------------------------
+    /** A lamp side: frosted glass in plain greys, which the block's colour tints. It looks the same after a quarter turn. */
+    static Tex lampFace() {
+        Tex t = new Tex();
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
+            int edge = Math.min(Math.min(x, y), Math.min(15 - x, 15 - y));
+            double n = 0.6 * blotch(x, y, 83, 4) + 0.4 * hash(x, y, 84);
+            int g = edge == 0 ? 0xc6 : edge == 1 ? 0xde : n < 0.3 ? 0xee : n < 0.7 ? 0xf6 : 0xff;
+            t.set(x, y, g << 16 | g << 8 | g);
+        }
+        for (int[] c : new int[][] {{0, 0}, {15, 0}, {0, 15}, {15, 15}}) t.set(c[0], c[1], 0xb4b4b4);
+        return t;
+    }
+
+    static final int[] LAMP_PINS = {OUT2, BITWISE, IN2, 0xf2f2f2}; // red, green, blue, intensity
+
+    /**
+     * The Signal Lamp's socket. The floor (12x12 at 2,2) is drawn as it is seen from the front, with each pin's 2x2 tip
+     * where the pin stands: red top left, green top right, blue bottom left, intensity bottom right. The model hides the
+     * ring round the floor, which holds the rest: the rim along the top (16x2 at 0,0) and down the left (2x12 at 0,2),
+     * outer edge first; the pins' sides (3x2 each at 0,14, tip first); the walls' shade from the opening to the floor,
+     * left to right (4x2 at 12,14) and top to bottom (2x4 at 14,2).
+     */
+    static Tex lampSocket() {
+        Tex t = new Tex();
+        t.rect(0, 0, 16, 16, IR0);
+        t.hline(0, 15, 0, IR3); t.hline(1, 14, 1, IR1);
+        t.set(0, 1, IR3); t.set(15, 1, IR3);
+        t.vline(0, 2, 13, IR3); t.vline(1, 2, 13, IR1);
+        // the floor, darker along the walls
+        t.rect(2, 2, 12, 12, SL0);
+        t.rect(3, 3, 10, 10, SL1);
+        t.rect(7, 7, 2, 2, IR1);
+        t.set(7, 7, IR2);
+        int[] walls = {IR1, IR0, SL1, SL0};
+        for (int k = 0; k < 4; k++) {
+            t.vline(12 + k, 14, 15, walls[k]);
+            t.hline(14, 15, 2 + k, walls[k]);
+        }
+        for (int i = 0; i < 4; i++) {
+            int c = LAMP_PINS[i], x = 4 + i % 2 * 6, y = 4 + i / 2 * 6;
+            // a pad in the pin's colour, so it reads from afar, and the tip
+            t.rect(x - 1, y - 1, 4, 4, mul(c, 0.42));
+            t.rect(x, y, 2, 2, c);
+            t.set(x, y, mix(c, 0xffffff, 0.35));
+            t.set(x + 1, y + 1, mul(c, 0.78));
+            shadow(t, x, y, 2, 2);
+            int u = i * 3;
+            t.set(u, 14, c); t.set(u, 15, mul(c, 0.78));
+            t.set(u + 1, 14, CU3); t.set(u + 1, 15, CU1);
+            t.set(u + 2, 14, CU2); t.set(u + 2, 15, CU0);
+        }
+        return t;
+    }
+
     // ---- items ---------------------------------------------------------------------------------------------------
     /** The spool of a wire coil, seen from the side: two wooden flanges; the wire layer fills the gap between them. */
     static Tex spool(int inset) {
@@ -847,6 +902,8 @@ public class Textures {
         put("block/punch_card_table_side", tableSide());
         put("block/punch_card_table_machine", tableMachine());
         put("block/punch_card_table_punch", tablePunch());
+        put("block/signal_lamp", lampFace());
+        put("block/signal_lamp_socket", lampSocket());
         put("item/wire_coil", spool(0));
         put("item/wire_coil_wire", spoolWire(null, 0));
         put("item/multi_wire_coil_wire", spoolWire(MULTI_STRANDS, 0));
@@ -867,8 +924,8 @@ public class Textures {
             ImageIO.write(e.getValue().image(), "png", f);
         }
         List<String> names = new ArrayList<>(ALL.keySet());
-        sheet("build/textures-gates.png", 10, names.stream().filter(n -> n.contains("signal_") && !n.contains("emitter") && !n.contains("decoder")).toList());
-        sheet("build/textures-devices.png", 8, names.stream().filter(n -> n.startsWith("block/") && (!n.contains("signal_") || n.contains("emitter") || n.contains("decoder"))).toList());
+        sheet("build/textures-gates.png", 10, names.stream().filter(n -> n.contains("signal_") && !n.contains("emitter") && !n.contains("decoder") && !n.contains("lamp")).toList());
+        sheet("build/textures-devices.png", 8, names.stream().filter(n -> n.startsWith("block/") && (!n.contains("signal_") || n.contains("emitter") || n.contains("decoder") || n.contains("lamp"))).toList());
         sheet("build/textures-items.png", 8, names.stream().filter(n -> !n.startsWith("block/")).toList());
         System.out.println(ALL.size() + " textures");
     }

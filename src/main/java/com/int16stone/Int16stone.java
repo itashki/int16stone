@@ -160,9 +160,17 @@ public final class Int16stone {
             BLOCK_ENTITIES.register("signal_gate", () -> BlockEntityType.Builder.of(SignalGateBlockEntity::new,
                     GATES.stream().map(DeferredHolder::get).toArray(Block[]::new)).build(null));
 
+    public static final DeferredHolder<Block, SignalLampBlock> SIGNAL_LAMP = BLOCKS.register("signal_lamp",
+            () -> new SignalLampBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(net.minecraft.world.level.block.SoundType.GLASS)
+                    .noOcclusion().lightLevel(s -> s.getValue(SignalLampBlock.LIGHT))));
+    public static final DeferredHolder<Item, Item> SIGNAL_LAMP_ITEM = item(SIGNAL_LAMP);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SignalLampBlockEntity>> SIGNAL_LAMP_BE =
+            BLOCK_ENTITIES.register("signal_lamp", () -> BlockEntityType.Builder
+                    .of(SignalLampBlockEntity::new, SIGNAL_LAMP.get()).build(null));
+
     /** Every block entity type whose posts hold wires: the wire renderer and Create's schematic hooks cover each. */
     public static List<BlockEntityType<? extends BlockEntity>> postTypes() {
-        return List.of(SIGNAL_GATE_BE.get(), SIGNAL_EMITTER_BE.get(), BLOCK_ENCODER_BE.get(), POST_BE.get());
+        return List.of(SIGNAL_GATE_BE.get(), SIGNAL_EMITTER_BE.get(), BLOCK_ENCODER_BE.get(), POST_BE.get(), SIGNAL_LAMP_BE.get());
     }
 
     public static final DeferredHolder<Block, SignalCircuitBlock> SIGNAL_CIRCUIT = BLOCKS.register("signal_circuit",
@@ -188,6 +196,9 @@ public final class Int16stone {
             () -> new BlockItem(PUNCH_CARD_TABLE.get(), new Item.Properties()));
     public static final DeferredHolder<MenuType<?>, MenuType<PunchCardTableMenu>> PUNCH_CARD_TABLE_MENU = MENUS.register("punch_card_table",
             () -> IMenuTypeExtension.create((id, inv, buf) -> new PunchCardTableMenu(id, ContainerLevelAccess.NULL, buf.readBlockPos())));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<SignalLampMenu>> SIGNAL_LAMP_MENU = MENUS.register("signal_lamp",
+            () -> new MenuType<>(SignalLampMenu::new, FeatureFlags.DEFAULT_FLAGS));
 
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
@@ -254,6 +265,7 @@ public final class Int16stone {
                 event.accept(SIGNAL_GATE_ITEM.get());
                 for (var gate : GATE_ITEMS) event.accept(gate.get());
                 event.accept(SIGNAL_CIRCUIT_ITEM.get());
+                event.accept(SIGNAL_LAMP_ITEM.get());
             }
         });
     }

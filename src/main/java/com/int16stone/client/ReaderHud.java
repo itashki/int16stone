@@ -106,6 +106,9 @@ public final class ReaderHud {
             String key = end.port == gate.op.inputs() ? "out" : gate.op.port(end.port);
             return part(SignalGateScreen.portName(key), gate.channel(end.port), gate.reading(end.port));
         }
+        if (end.host instanceof com.int16stone.SignalLampBlockEntity lamp) {
+            return part(SignalLampScreen.pinName(end.port), lamp.channel(end.port), lamp.reading(end.port));
+        }
         if (end.big() || end.isShadow()) return null;
         MutableComponent text = null;
         if (end.host.receiver(end)) text = part(SignalGateScreen.portName("in"), -1, SignalNetwork.max(end.networkSignals()));

@@ -18,23 +18,44 @@ PACK = ROOT / "run/saves/int16stone-showcase/datapacks/showcase"
 Y = -60  # first block above the flat world's grass
 RED, BLUE, MULTI, BIG = 14, 11, 16, 17
 
-blocks, signs_out, conns = [], [], {}
+blocks, signs_out = [], []
+ends = {}    # key -> {"id": n, "links": [...]}: one wire end, a connector or a plate's post
+conns = {}   # (x, y, z) -> {"facing", "big", "end"}
+plates = {}  # (x, y, z) -> {"spec", "extra", "posts": [end keys in post order]}
 
 
 def block(x, y, z, spec):
     blocks.append(f"setblock {x} {y} {z} {spec}")
 
 
+def end(key):
+    ends[key] = {"id": len(ends) + 1, "links": []}
+    return key
+
+
 def conn(x, y, z, facing="up", big=False):
-    conns[(x, y, z)] = {"id": len(conns) + 1, "facing": facing, "big": big, "links": []}
-    return (x, y, z)
+    """A connector mounted on the block behind it; returns its wire end."""
+    conns[(x, y, z)] = {"facing": facing, "big": big, "end": end(("conn", x, y, z))}
+    return conns[(x, y, z)]["end"]
+
+
+def plate(x, z, spec, posts, extra=""):
+    """A plate (gate or signal device) on the floor; returns the wire ends of its posts, in post order."""
+    keys = [end(("post", x, z, i)) for i in range(posts)]
+    plates[(x, Y, z)] = {"spec": spec, "extra": extra, "posts": keys}
+    return keys
 
 
 def wire(a, b, channel=RED):
-    """A wire between two connectors; a big wire's reel sits on a."""
+    """A wire between two ends; a big wire's reel sits on a."""
     reel = ",reel:1b" if channel == BIG else ""
-    conns[a]["links"].append(f"{{uuid:[I;{conns[b]['id']},0,0,{conns[b]['id']}],channel:{channel}{reel}}}")
-    conns[b]["links"].append(f"{{uuid:[I;{conns[a]['id']},0,0,{conns[a]['id']}],channel:{channel}}}")
+    ia, ib = ends[a]["id"], ends[b]["id"]
+    ends[a]["links"].append(f"{{uuid:[I;{ib},0,0,{ib}],channel:{channel}{reel}}}")
+    ends[b]["links"].append(f"{{uuid:[I;{ia},0,0,{ia}],channel:{channel}}}")
+
+
+def nbt(key):
+    return f"uuid:[I;{ends[key]['id']},0,0,{ends[key]['id']}],links:[{','.join(ends[key]['links'])}]"
 
 
 def sign(x, z, lines, y=Y):
@@ -63,26 +84,23 @@ def fill(x, z, stacks):
 
 
 def emitter(x, z, value):
-    block(x, Y, z, f"int16stone:signal_emitter{{signal:{value}}}")
-    return conn(x, Y + 1, z)
+    return plate(x, z, "int16stone:signal_emitter", 1, f"signal:{value}")[0]
 
 
 def reader(x, z):
-    block(x, Y, z, "int16stone:reader")
-    return conn(x, Y + 1, z)
+    """A Reader whose table reads upright from the walkway to its south; returns its post."""
+    return plate(x, z, "int16stone:reader[facing=north]", 1)[0]
 
 
 def gate(x0, op):
-    """A gate at x0+3 with its output east. Returns the connectors on A (north), B (south) and the output."""
-    block(x0 + 3, Y, -6, f"int16stone:signal_{op}[facing=east]")
-    return conn(x0 + 3, Y, -7, "north"), conn(x0 + 3, Y, -5, "south"), conn(x0 + 4, Y, -6, "east")
+    """A gate at x0+3 with its output east. Returns the posts A (north-west corner), B (south-west corner) and the output."""
+    return plate(x0 + 3, -6, f"int16stone:signal_{op}[facing=east]", 3)
 
 
 def lamp(x, z, source):
     """A Signal Decoder at x,z wired to source, with a redstone lamp south of it."""
-    block(x, Y, z, "int16stone:signal_decoder")
     block(x, Y, z + 1, "redstone_lamp")
-    wire(source, conn(x, Y + 1, z))
+    wire(source, plate(x, z, "int16stone:signal_decoder", 1)[0])
 
 
 # --- 0: welcome and the tool chest
@@ -95,8 +113,8 @@ fill(3, -4, [(k, 1 if k in single else 16) for k in kit])
 signs(0,
       ["*int16stone", "Signals are", "int16 numbers", "on 16 channels"],
       ["Walk east.", "Each stop shows", "one mechanic.", "Tools: chest >"],
-      ["*Wire Coil", "Click two", "connectors.", "Max 12 blocks"],
-      ["*Wire Cutter", "Cuts a wire, or", "every wire of", "a connector"],
+      ["*Wire Coil", "Click two posts", "or connectors.", "Max 12 blocks"],
+      ["*Wire Cutter", "Cuts a wire, or", "every wire of", "a post"],
       ["*Wrench", "Click: rotate.", "Sneak-click:", "pick block up"],
       ["*Portable", "Signal Reader:", "hold and look", "at a wire"],
       ["*Dyes", "Click a wire", "with a dye to", "set its channel"])
@@ -107,8 +125,8 @@ wire(emitter(x + 1, -6, -1234), reader(x + 5, -6))
 signs(x,
       ["*Emitter", "Sends its value", "on all 16", "channels"],
       ["Empty hand:", "right-click it", "to set a value", "-32768..32767"],
-      ["*Connector", "On an emitter:", "a source. On a", "reader: input"],
-      ["*Reader", "Shows all 16", "channels on", "every face"],
+      ["*Posts", "A plate's posts", "are its built-", "in connectors"],
+      ["*Reader", "Shows all 16", "channels on", "its plate"],
       ["The red wire", "carries the red", "channel: the", "reader: -1234"])
 
 # --- 2: channels
@@ -123,8 +141,8 @@ signs(x,
       ["*Channels", "A wire carries", "the channel of", "its colour"],
       ["Two emitters", "share red:", "the biggest", "wins (250)"],
       ["Blue carries 7", "next to it,", "without mixing", "with red"],
-      ["*Multi wire", "The striped", "wire carries", "all 16 channels"],
-      ["A connector on", "a plain block", "is a relay: it", "joins its wires"])
+      ["*Multi wire", "The twisted", "bundle carries", "all 16 channels"],
+      ["*Connector", "On a plain", "block: a relay,", "joins its wires"])
 
 # --- 3: big wire
 x = 24
@@ -144,8 +162,7 @@ sign(x + 2, -28, ["*Far end", "4242 came down", "the big wire", "from 24 blocks"
 # --- 4: redstone in and out
 x = 32
 block(x, Y, -6, "lever[face=floor,facing=north,powered=true]")
-block(x + 1, Y, -6, "int16stone:redstone_encoder")
-enc = conn(x + 1, Y + 1, -6)
+enc = plate(x + 1, -6, "int16stone:redstone_encoder", 1)[0]
 wire(enc, reader(x + 3, -8))
 lamp(x + 5, -6, enc)
 signs(x,
@@ -157,11 +174,9 @@ signs(x,
 # --- 5: block encoder
 x = 40
 fill(x, -5, [("minecraft:stone", 32), ("minecraft:ender_pearl", 16)])
-block(x + 1, Y, -5, "int16stone:block_encoder[facing=west]")
-wire(conn(x + 1, Y + 1, -5), reader(x + 4, -5))
+wire(plate(x + 1, -5, "int16stone:block_encoder[facing=west]", 1)[0], reader(x + 4, -5))
 block(x, Y, -8, "composter[level=5]")
-block(x + 1, Y, -8, "int16stone:block_encoder[facing=west]")
-wire(conn(x + 1, Y + 1, -8), reader(x + 4, -8))
+wire(plate(x + 1, -8, "int16stone:block_encoder[facing=west]", 1)[0], reader(x + 4, -8))
 signs(x,
       ["*Block Encoder", "Reads the block", "it faces, like", "a comparator"],
       ["Inventory: item", "units. A full", "stack is always", "64 units"],
@@ -175,7 +190,7 @@ wire(emitter(x, -9, 30000), ga)
 wire(emitter(x, -3, 30000), gb)
 wire(out, reader(x + 6, -6))
 signs(x,
-      ["*Gates", "Inputs: left A,", "right B. Output", "at the front"],
+      ["*Gates", "Inputs A and B:", "the back posts.", "Output: front"],
       ["*Adder", "30000 + 30000", "stops at 32767", "(saturates)"],
       ["Config option", "overflow=WRAP", "wraps around", "instead"],
       ["Empty hand on", "a gate: pick a", "channel for", "each port"],
@@ -192,13 +207,13 @@ signs(x,
       ["Here 7 > 5,", "so the reader", "shows 1", ""],
       ["Logic gates", "treat 0 as", "false, the rest", "as true"])
 
-# --- 8: SR latch with buttons
+# --- 8: SR latch with buttons: a button on a stone powers the Redstone Encoder beside it
 x = 64
 ga, gb, out = gate(x, "sr_latch")
 for z, port in ((-9, ga), (-3, gb)):
-    block(x, Y, z, "int16stone:redstone_encoder")
+    block(x, Y, z, "stone")
     block(x, Y + 1, z, "stone_button[face=floor,facing=north]")
-    wire(conn(x + 1, Y, z, "east"), port)
+    wire(plate(x + 1, z, "int16stone:redstone_encoder", 1)[0], port)
 lamp(x + 6, -6, out)
 sign(x - 1, -9, ["*Set (S)", "Press the", "button", ""])
 sign(x - 1, -3, ["*Reset (R)", "Press the", "button", ""])
@@ -209,8 +224,7 @@ signs(x + 2,
 
 # --- 9: timer
 x = 72
-block(x + 1, Y, -6, "int16stone:signal_timer[facing=east]")
-out = conn(x + 2, Y, -6, "east")
+out = plate(x + 1, -6, "int16stone:signal_timer[facing=east]", 3)[2]
 lamp(x + 4, -6, out)
 wire(out, reader(x + 6, -8))
 signs(x,
@@ -219,24 +233,24 @@ signs(x,
       ["Or wire Length", "(left) and", "Period (right)", "as inputs"],
       ["A gate changes", "its output once", "per 2 ticks", "at most"])
 
-# --- 10: signal circuit
+# --- 10: signal circuit: a full block, so its faces take connectors
 x = 80
 block(x + 3, Y, -6, "int16stone:signal_circuit{nodes:[{kind:ADD,x:0,y:0,value:0}],wires:[{from:-3,to:0,port:0,channel:-1},"
                     "{from:-4,to:0,port:1,channel:-1},{from:0,to:-6,port:0,channel:3}]}")
 wire(emitter(x, -9, 12), conn(x + 3, Y, -7, "north"))
 wire(emitter(x, -3, 30), conn(x + 3, Y, -5, "south"))
 wire(conn(x + 4, Y, -6, "east"), reader(x + 6, -6), MULTI)
-block(x + 6, Y, -9, "int16stone:punch_card_table")
+block(x + 6, Y, -9, "int16stone:punch_card_table[facing=south]")
 signs(x,
-      ["*Circuit", "A whole gate", "network in", "one block"],
-      ["Empty hand:", "Sides tab names", "the 6 faces,", "Circuit tab"],
-      ["wires gates", "between them.", "Here 12 + 30", "= 42 goes east"],
+      ["*Circuit", "A whole gate", "network in one", "block"],
+      ["Its 6 faces", "take connectors", "(named in the", "Sides tab)"],
+      ["The Circuit tab", "wires gates.", "Here 12 + 30", "= 42 goes east"],
       ["*Punch Card", "Click a circuit", "to save it,", "sneak to load"],
       ["*Card Table", "Exports and", "imports cards", "as files"],
       ["Only the wrench", "(sneak-click)", "picks a circuit", "up with design"],
       ["Divide by a", "zero signal", "and the gate", "explodes!"])
 
-# --- 11: signal gearbox (Create)
+# --- 11: signal gearbox (Create): a full block with a connector on its side
 x = 88
 block(x, Y, -6, "create:creative_motor[facing=east]")
 block(x + 1, Y, -6, "create:shaft[axis=x]")
@@ -249,7 +263,7 @@ signs(x,
       ["Range -256..256", "A negative", "signal turns it", "backwards"],
       ["The emitter", "behind it says", "64: try -64", "or 256"])
 
-# --- 12: sensor pedestal (Create Aeronautics)
+# --- 12: sensor pedestal (Create Aeronautics): a full block with a connector on its side
 x = 96
 block(x, Y, -6, "int16stone:sensor_pedestal")
 block(x, Y + 1, -6, "simulated:optical_sensor[facing=east]")
@@ -279,7 +293,7 @@ for i, op in enumerate(ops):
         "left (A)", "A").replace("right (B)", "B").replace("the back input (A)", "the back input")
     body = textwrap.wrap(desc, 15)
     assert len(name) <= 13 and len(body) <= 3, (op, name, body)
-    block(x + 3 + i, Y, -4, f"int16stone:signal_{op}[facing=south]")
+    block(x + 3 + i, Y, -4, f"int16stone:signal_{op}[facing=south]")  # unwired: setblock gives it fresh posts
     sign(x + 3 + i, -5, ["*" + name] + body, y=Y + 1)
 block(x + 3 + len(ops), Y, -4, "int16stone:signal_gate")
 sign(x + 3 + len(ops), -5, ["*Empty Gate", "Cut it into any", "gate in a", "stonecutter"], y=Y + 1)
@@ -295,11 +309,15 @@ out = ["gamemode creative @a", "time set 6000", "weather clear",
 out += blocks
 for (cx, cy, cz), c in conns.items():
     kind = "big_wire_connector" if c["big"] else "connector"
-    out.append(f"setblock {cx} {cy} {cz} int16stone:{kind}[facing={c['facing']}]{{uuid:[I;{c['id']},0,0,{c['id']}],links:[{','.join(c['links'])}]}}")
+    out.append(f"setblock {cx} {cy} {cz} int16stone:{kind}[facing={c['facing']}]{{{nbt(c['end'])}}}")
+for (px, py, pz), pl in plates.items():
+    extra = pl["extra"] + "," if pl["extra"] else ""
+    ports = ",".join("{" + nbt(k) + "}" for k in pl["posts"])
+    out.append(f"setblock {px} {py} {pz} {pl['spec']}{{{extra}ports:[{ports}]}}")
 out += signs_out
 out += [f"setworldspawn 1 {Y} 0", f"tp @a 1 {Y} 0.5 180 0"]
 
 (PACK / "data/showcase/function").mkdir(parents=True, exist_ok=True)
 (PACK / "pack.mcmeta").write_text('{"pack":{"pack_format":48,"description":"int16stone showcase build"}}\n')
 (PACK / "data/showcase/function/build.mcfunction").write_text("\n".join(out) + "\n")
-print(f"{len(out)} commands, {len(conns)} connectors, x up to {END}")
+print(f"{len(out)} commands, {len(conns)} connectors, {len(plates)} plates, x up to {END}")

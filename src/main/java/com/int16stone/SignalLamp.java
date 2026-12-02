@@ -55,6 +55,11 @@ public final class SignalLamp {
         return turn(facing, PIN_XY[pin][0], PIN_XY[pin][1], TIP);
     }
 
+    /** The middle of the socket face, in pixels: the pins stand around it. */
+    public static double[] centre(int facing) {
+        return turn(facing, 8, 8, 0);
+    }
+
     /** The pin nearest to a point given in pixels (a click). */
     public static int nearest(int facing, double x, double y, double z) {
         int best = 0;

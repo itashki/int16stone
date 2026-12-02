@@ -4,7 +4,11 @@ import com.int16stone.Int16stone;
 import com.int16stone.SignalNetwork;
 import com.int16stone.WireEnd;
 import com.int16stone.SignalGateBlockEntity;
+import com.int16stone.SignalLamp;
+import com.int16stone.SignalLampBlock;
+import com.int16stone.SignalLampBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.ryanhcode.sable.companion.SableCompanion;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -106,7 +110,7 @@ public final class ReaderHud {
             String key = end.port == gate.op.inputs() ? "out" : gate.op.port(end.port);
             return part(SignalGateScreen.portName(key), gate.channel(end.port), gate.reading(end.port));
         }
-        if (end.host instanceof com.int16stone.SignalLampBlockEntity lamp) {
+        if (end.host instanceof SignalLampBlockEntity lamp) {
             return part(SignalLampScreen.pinName(end.port), lamp.channel(end.port), lamp.reading(end.port));
         }
         if (end.big() || end.isShadow()) return null;
@@ -143,26 +147,70 @@ public final class ReaderHud {
         Font font = mc.font;
         for (int i = 0; i < list.size(); i++) {
             Post post = list.get(i);
+            if (post.end().host instanceof SignalLampBlockEntity lamp) {
+                lampLabel(event, post, lamp, pose, buffers, cam, font);
+                continue;
+            }
             Vec3 p = post.end().point(); // world space: a sub-level's blocks live far away in its plot
             float rise = 0.2f + 0.14f * i;
             pose.pushPose();
             pose.translate(p.x - cam.x, p.y - cam.y, p.z - cam.z);
-            var stalk = buffers.getBuffer(RenderType.lines());
-            int rgb = post.aimed() ? 0xFFFFFFFF : 0xFFB0B0B0;
-            stalk.addVertex(pose.last(), 0, 0, 0).setColor(rgb).setNormal(pose.last(), 0, 1, 0);
-            stalk.addVertex(pose.last(), 0, rise, 0).setColor(rgb).setNormal(pose.last(), 0, 1, 0);
+            stalk(pose, buffers, post, Vec3.ZERO, new Vec3(0, rise, 0));
             pose.translate(0, rise + 9 * TEXT_SCALE, 0);
             pose.mulPose(event.getCamera().rotation());
             pose.scale(TEXT_SCALE, -TEXT_SCALE, TEXT_SCALE);
-            Matrix4f m = pose.last().pose();
-            float x = -font.width(post.text()) / 2f;
-            // the post a click would take stands out; the label shows through blocks like a name tag
-            font.drawInBatch(post.text(), x, 0, 0x20FFFFFF, false, m, buffers, Font.DisplayMode.SEE_THROUGH,
-                    post.aimed() ? 0xC0000000 : 0x60000000, LightTexture.FULL_BRIGHT);
-            font.drawInBatch(post.text(), x, 0, rgb, false, m, buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+            text(pose, buffers, font, post, -font.width(post.text()) / 2f, 0);
             pose.popPose();
         }
         buffers.endBatch();
+    }
+
+    private static void stalk(PoseStack pose, MultiBufferSource buffers, Post post, Vec3 from, Vec3 to) {
+        var lines = buffers.getBuffer(RenderType.lines());
+        int rgb = post.aimed() ? 0xFFFFFFFF : 0xFFB0B0B0;
+        Vec3 n = to.subtract(from).normalize();
+        lines.addVertex(pose.last(), (float) from.x, (float) from.y, (float) from.z).setColor(rgb).setNormal(pose.last(), (float) n.x, (float) n.y, (float) n.z);
+        lines.addVertex(pose.last(), (float) to.x, (float) to.y, (float) to.z).setColor(rgb).setNormal(pose.last(), (float) n.x, (float) n.y, (float) n.z);
+    }
+
+    /** The label at (x, y) in text space; the post a click would take stands out, and the label shows through blocks like a name tag. */
+    private static void text(PoseStack pose, MultiBufferSource buffers, Font font, Post post, float x, float y) {
+        Matrix4f m = pose.last().pose();
+        int rgb = post.aimed() ? 0xFFFFFFFF : 0xFFB0B0B0;
+        font.drawInBatch(post.text(), x, y, 0x20FFFFFF, false, m, buffers, Font.DisplayMode.SEE_THROUGH,
+                post.aimed() ? 0xC0000000 : 0x60000000, LightTexture.FULL_BRIGHT);
+        font.drawInBatch(post.text(), x, y, rgb, false, m, buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+    }
+
+    /**
+     * A lamp pin's label: its stalk comes straight out of the socket, and the four labels sit around the socket the way
+     * the pins do as the camera sees them (a pin on the left gets its label to the left, ending at the stalk), so they never stack.
+     */
+    private static void lampLabel(RenderLevelStageEvent event, Post post, SignalLampBlockEntity lamp, PoseStack pose,
+            MultiBufferSource buffers, Vec3 cam, Font font) {
+        Level level = lamp.getLevel();
+        int facing = lamp.getBlockState().getValue(SignalLampBlock.FACING).get3DDataValue();
+        Vec3 base = Vec3.atLowerCornerOf(lamp.getBlockPos());
+        double[] t = SignalLamp.tip(facing, post.end().port), c = SignalLamp.centre(facing);
+        Vec3 tip = base.add(t[0] / 16, t[1] / 16, t[2] / 16);
+        Vec3 normal = new Vec3(c[0] - 8, c[1] - 8, c[2] - 8).normalize();
+        Vec3 side = new Vec3(t[0] - c[0], t[1] - c[1], t[2] - c[2]).normalize();
+        // world space: a sub-level's blocks live far away in its plot, and it may be turned
+        Vec3 from = post.end().point();
+        Vec3 to = SableCompanion.INSTANCE.projectOutOfSubLevel(level, tip.add(normal.scale(0.25 - SignalLamp.TIP / 16.0)));
+        Vec3 away = SableCompanion.INSTANCE.projectOutOfSubLevel(level, tip.add(side)).subtract(from);
+        var camera = event.getCamera();
+        boolean left = away.dot(new Vec3(camera.getLeftVector())) > 0;
+        boolean up = away.dot(new Vec3(camera.getUpVector())) > 0;
+        pose.pushPose();
+        pose.translate(from.x - cam.x, from.y - cam.y, from.z - cam.z);
+        stalk(pose, buffers, post, Vec3.ZERO, to.subtract(from));
+        pose.translate(to.x - from.x, to.y - from.y, to.z - from.z);
+        pose.mulPose(camera.rotation());
+        pose.scale(TEXT_SCALE, -TEXT_SCALE, TEXT_SCALE);
+        float gap = 2;
+        text(pose, buffers, font, post, left ? -font.width(post.text()) - gap : gap, up ? -9 - gap / 2 : gap / 2);
+        pose.popPose();
     }
 
     /** Whether the wire from {@code from}, its lower-UUID end, to the end {@code other} is aimed at. */

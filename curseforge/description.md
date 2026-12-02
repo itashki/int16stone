@@ -9,7 +9,7 @@ Everything is built the way redstone is: gates and devices are thin plates that 
 ## What you can do with it
 
 - Send exact numbers across your base instead of 0–15 redstone levels.
-- Add, compare, shift and store values with **29 gates**: arithmetic, logic, bitwise, comparison, flip-flops, a timer and a random generator.
+- Add, compare, shift and store values with **30 gates**: arithmetic, logic, bitwise, comparison, flip-flops, a timer, a delay and a random generator.
 - Run sixteen independent signals through one cable.
 - Turn redstone power, the contents of a chest or a comparator reading into a number, and a number back into redstone.
 - Pack a whole gate network into one programmable block, the **Signal Circuit**, and copy its design with punch cards.
@@ -40,9 +40,9 @@ Every gate and device is a plate with **posts**. Right-click a post with a wire 
 - **Signal Decoder**: turns the strongest signal into redstone power (0–15) and lights up while it does.
 - **Redstone Encoder**: turns the redstone power around it into a signal.
 - **Block Encoder**: reads the block in front of it like a comparator. For inventories it counts items, with a full stack always worth 64.
-- **Gates**: cut any of the 29 from an Empty Gate in a stonecutter. Right-click a gate to choose the channel of each port.
+- **Gates**: cut any of the 30 from an Empty Gate in a stonecutter. Right-click a gate to choose the channel of each port.
 
-[IMAGE: 12_all_gates.png — Some of the 29 gates]
+[IMAGE: 12_all_gates.png — Some of the 30 gates]
 
 [IMAGE: 06_redstone.png — A lever drives a Redstone Encoder; a Signal Decoder lights the lamp]
 
@@ -52,7 +52,7 @@ Every gate and device is a plate with **posts**. Right-click a post with a wire 
 - **Logic**: AND, OR, XOR, NOT, NOR, NAND, implies. Zero is false, everything else is true.
 - **Comparison**: equal, not equal, greater, less, and the "or equal" pair.
 - **Bitwise**: AND, OR, XOR, NOT, shift left, shift right.
-- **Memory and timing**: SR latch, D flip-flop, T flip-flop, a timer with settable length and period, and a random signal generator.
+- **Memory and timing**: SR latch, D flip-flop, T flip-flop, a timer with settable length, period and signal strength, a delay, and a random signal generator with a settable range. Each of these settings is also an input, so a signal can drive it.
 
 Gates react within the tick, and change their output at most once every two game ticks.
 

@@ -16,8 +16,8 @@ public class Models {
     static final String ASSETS = "src/main/resources/assets/int16stone/";
     static final String[] GATES = {"add", "subtract", "multiply", "divide", "modulo", "and", "or", "xor", "not", "nor", "nand", "equal",
         "implies", "greater", "greater_equal", "less", "less_equal", "not_equal", "bit_and", "bit_or", "bit_xor", "bit_not",
-        "shift_left", "shift_right", "sr_latch", "d_flip_flop", "t_flip_flop", "timer", "random"};
-    static final List<String> ONE_INPUT = List.of("not", "bit_not", "t_flip_flop");
+        "shift_left", "shift_right", "sr_latch", "d_flip_flop", "t_flip_flop", "timer", "random", "delay"};
+    static final List<String> ONE_INPUT = List.of("not", "bit_not", "t_flip_flop"), THREE_INPUTS = List.of("timer");
 
     // ---- a small model writer ------------------------------------------------------------------------------------
     static String num(double v) {
@@ -124,8 +124,8 @@ public class Models {
 
     static List<Box> gateBoxes(String gate) {
         List<Box> boxes = new ArrayList<>(List.of(plate(), tile(1, 4, 15, 12), post(FRONT, true)));
-        if (ONE_INPUT.contains(gate)) boxes.add(post(BACK, false));
-        else if (!gate.equals("random")) {
+        if (ONE_INPUT.contains(gate) || THREE_INPUTS.contains(gate)) boxes.add(post(BACK, false));
+        if (!ONE_INPUT.contains(gate)) {
             boxes.add(post(LEFT, false));
             boxes.add(post(RIGHT, false));
         }

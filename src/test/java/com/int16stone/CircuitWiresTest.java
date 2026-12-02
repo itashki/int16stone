@@ -149,6 +149,17 @@ class CircuitWiresTest {
         return shared;
     }
 
+    @Test
+    void threeInputsEachGetAPinOnTheLattice() {
+        Circuit c = new Circuit();
+        Circuit.Node n = c.nodes.get(c.addNode(GateOp.TIMER, 0, 0));
+        for (int p = 0; p < 3; p++) {
+            assertEquals(0, CircuitWires.inY(n, p) % G);
+            assertTrue(CircuitWires.inY(n, p) > 0 && CircuitWires.inY(n, p) < CircuitWires.nodeH(n));
+        }
+        assertEquals(0, CircuitWires.outY(n) % G);
+    }
+
     /** A dozen gates in four columns with feedback, every kind of wire and several wires at one pin. */
     private static Circuit busy() {
         Circuit c = new Circuit();

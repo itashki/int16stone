@@ -1,5 +1,8 @@
 package com.int16stone;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -9,16 +12,35 @@ public enum GateOp {
     AND("A", "B"), OR("A", "B"), XOR("A", "B"), NOT("A"), NOR("A", "B"), NAND("A", "B"), EQUAL("A", "B"),
     IMPLIES("A", "B"), GREATER("A", "B"), GREATER_EQUAL("A", "B"), LESS("A", "B"), LESS_EQUAL("A", "B"), NOT_EQUAL("A", "B"),
     BIT_AND("A", "B"), BIT_OR("A", "B"), BIT_XOR("A", "B"), BIT_NOT("A"), SHIFT_LEFT("A", "B"), SHIFT_RIGHT("A", "B"),
-    SR_LATCH("S", "R"), D_FLIP_FLOP("D", "Clock"), T_FLIP_FLOP("T"), TIMER("Length", "Period"), RANDOM();
+    SR_LATCH("S", "R"), D_FLIP_FLOP("D", "Clock"), T_FLIP_FLOP("T"), TIMER("Length", "Period", "Strength"), RANDOM("Min", "Max"), DELAY("A", "Delay");
 
     public enum Overflow { SATURATE, WRAP }
 
-    /** Flip-flop memory: the output {@code q} and whether the edge input was truthy last time. */
+    /** The longest timer length, timer period and delay, in ticks. */
+    public static final int MAX_TIMER = Short.MAX_VALUE;
+    /** How many input changes a DELAY remembers; past that the oldest is dropped, so its output skips ahead. */
+    public static final int MAX_LINE = 1024;
+
+    /** A gate's memory: a flip-flop's output {@code q} and whether its edge input was truthy last time, and a DELAY's line. */
     public static final class State {
         public int q;
         public boolean prev;
-        /** The RANDOM gate's output range. */
-        public int lo = SignalNetwork.MIN_SIGNAL, hi = SignalNetwork.MAX_SIGNAL;
+        /** A DELAY's input history: {game time, value} per change, oldest first. */
+        final List<long[]> line = new ArrayList<>();
+        /** Counts the changes to {@link #line}, so a caller can tell that the memory needs saving. */
+        public int rev;
+
+        public long[] lineTimes() { return line.stream().mapToLong(e -> e[0]).toArray(); }
+        public int[] lineValues() { return line.stream().mapToInt(e -> (int) e[1]).toArray(); }
+
+        /** Restores a saved line; values are brought into range and anything past a time that goes backwards is dropped. */
+        public void setLine(long[] times, int[] values) {
+            line.clear();
+            for (int i = 0; i < Math.min(Math.min(times.length, values.length), MAX_LINE); i++) {
+                if (i > 0 && times[i] < times[i - 1]) break;
+                line.add(new long[] {times[i], values[i] == NONE ? NONE : fit(values[i], Overflow.SATURATE)});
+            }
+        }
     }
 
     private static final int NONE = SignalNetwork.NONE;
@@ -29,6 +51,36 @@ public enum GateOp {
     public String id() { return "signal_" + name().toLowerCase(Locale.ROOT); }
     public int inputs() { return ports.length; }
     public String port(int i) { return ports[i]; }
+
+    /**
+     * What each input reads while nothing is wired to it, NONE for an input without such a setting. A wired input that
+     * carries a signal overrides its setting.
+     */
+    public int[] defaults() {
+        int[] d = new int[ports.length];
+        Arrays.fill(d, NONE);
+        switch (this) {
+            case TIMER -> { d[0] = 10; d[1] = 20; d[2] = 1; }
+            case RANDOM -> { d[0] = SignalNetwork.MIN_SIGNAL; d[1] = SignalNetwork.MAX_SIGNAL; }
+            case DELAY -> d[1] = 20;
+            default -> { }
+        }
+        return d;
+    }
+
+    public boolean hasSetting(int port) { return port >= 0 && port < ports.length && defaults()[port] != NONE; }
+
+    /** True when the setting of {@code port} is a signal value (may be negative), false when it counts ticks. */
+    public boolean signed(int port) { return this == RANDOM || (this == TIMER && port == 2); }
+
+    public int clampSetting(int port, int v) {
+        return signed(port) ? fit(v, Overflow.SATURATE) : Math.max(0, Math.min(MAX_TIMER, v));
+    }
+
+    /** Replaces every input without a signal by its setting, in place. */
+    public void fill(int[] in, int[] settings) {
+        for (int i = 0; i < in.length; i++) if (in[i] == NONE && i < settings.length) in[i] = settings[i];
+    }
 
     private static boolean truthy(int v) { return v != 0; }
 
@@ -42,11 +94,15 @@ public enum GateOp {
     }
 
     /**
-     * Evaluates one gate. {@code in} holds one value per input (NONE allowed; for TIMER the caller has already
-     * replaced NONE). Returns the output, NONE for no signal. {@code st} is only touched by flip-flops.
+     * Evaluates one gate. {@code in} holds one value per input (NONE allowed; the caller has already put the settings
+     * in with {@link #fill}). Returns the output, NONE for no signal. {@code st} is only touched by flip-flops and DELAY.
      */
     public int eval(int[] in, State st, long time, Overflow mode) {
-        if (this == RANDOM) return ThreadLocalRandom.current().nextInt(Math.min(st.lo, st.hi), Math.max(st.lo, st.hi) + 1);
+        if (this == RANDOM) {
+            int lo = in[0] == NONE ? SignalNetwork.MIN_SIGNAL : in[0], hi = in[1] == NONE ? SignalNetwork.MAX_SIGNAL : in[1];
+            return ThreadLocalRandom.current().nextInt(Math.min(lo, hi), Math.max(lo, hi) + 1);
+        }
+        if (this == DELAY) return delay(st, in[0], in[1] == NONE ? 0 : in[1], time); // no signal is delayed like any value
         boolean any = false;
         for (int v : in) any |= v != NONE;
         if (this != TIMER && !any) return NONE;
@@ -92,12 +148,37 @@ public enum GateOp {
                 st.prev = truthy(a);
                 yield st.q;
             }
-            case RANDOM -> throw new IllegalStateException(); // handled above
+            case RANDOM, DELAY -> throw new IllegalStateException(); // handled above
             case TIMER -> {
                 int[] w = timerWindow(a, b);
-                yield time % w[1] < w[0] ? 1 : 0;
+                yield time % w[1] < w[0] ? (in.length > 2 && in[2] != NONE ? in[2] : 1) : 0;
             }
         };
+    }
+
+    /**
+     * The DELAY gate: what the input was {@code ticks} game ticks ago (NONE before its history starts). It records the
+     * input by game time, so it may run any number of times in a tick; the last value of a tick is the one kept.
+     */
+    static int delay(State st, int v, int ticks, long time) {
+        long then = time - Math.max(0, Math.min(MAX_TIMER, ticks));
+        List<long[]> q = st.line;
+        if (!q.isEmpty() && q.get(q.size() - 1)[0] > time) { // the clock went back (a copy from another world)
+            q.clear();
+            st.rev++;
+        }
+        long[] last = q.isEmpty() ? null : q.get(q.size() - 1);
+        if (last == null || last[1] != v) {
+            if (last != null && last[0] == time) last[1] = v;
+            else q.add(new long[] {time, v});
+            st.rev++;
+        }
+        // only the newest change at or before `then` and those after it matter
+        while (q.size() > MAX_LINE || (q.size() > 1 && q.get(1)[0] <= then)) {
+            q.remove(0);
+            st.rev++;
+        }
+        return q.get(0)[0] <= then ? (int) q.get(0)[1] : NONE;
     }
 
     /** The timer's effective {@code {on ticks, period}}: always off is {0, 1}, always on {1, 1}, else clamped to a period of 4+ and an on part of 2..period-2. */

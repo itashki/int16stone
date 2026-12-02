@@ -13,27 +13,25 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.DyeColor;
 
 public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
-    private final Button[] buttons = new Button[3];
-    private final EditBox[] boxes = new EditBox[5];
+    private final Button[] buttons = new Button[SignalGateMenu.PORTS];
+    private final EditBox[] boxes = new EditBox[SignalGateMenu.INPUTS]; // per input port, null without a setting
     private boolean loading; // setValue always fires the responder; a fill must not send
 
     public SignalGateScreen(SignalGateMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
         imageWidth = menu.op == GateOp.TIMER ? 200 : 176; // room for the timer's "Signal strength" label
-        imageHeight = 28 + (menu.op.inputs() + 1) * 22 + (menu.op == GateOp.TIMER ? 66 : menu.op == GateOp.RANDOM ? 44 : 0);
+        imageHeight = 28 + (menu.op.inputs() + 1 + settings()) * 22;
     }
 
     private static Component portName(String key) {
         return Component.translatable("gui.int16stone.gate.port." + key.toLowerCase(Locale.ROOT));
     }
 
-    /** The first editable menu field (0 timer, 3 random, -1 none) and how many follow. */
-    private int first() {
-        return menu.op == GateOp.TIMER ? 0 : menu.op == GateOp.RANDOM ? 3 : -1;
-    }
-
-    private int count() {
-        return menu.op == GateOp.TIMER ? 3 : 2;
+    /** How many input ports have a setting; each gets a box under the port buttons. */
+    private int settings() {
+        int n = 0;
+        for (int p = 0; p < menu.op.inputs(); p++) if (menu.op.hasSetting(p)) n++;
+        return n;
     }
 
     private int click(int id) {
@@ -51,30 +49,31 @@ public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
                     b -> click(port * 17 + (menu.slot(port) + 2) % 17)) // -1 -> 0 -> ... -> 15 -> -1
                     .bounds(leftPos + 8, topPos + 20 + p * 22, imageWidth - 16, 20).build());
         }
-        if (first() < 0) return;
-        for (int f = first(); f < first() + count(); f++) {
-            int field = f;
-            EditBox box = new EditBox(font, leftPos + 110, topPos + 28 + ports * 22 + (f - first()) * 22, 60, 16, title);
-            // strength (field 2) and the random range take a minus sign; length and period are never negative
-            box.setFilter(s -> s.matches(field >= 2 ? "-?\\d{0,6}" : "\\d{0,5}"));
+        for (int p = 0, row = 0; p < menu.op.inputs(); p++) {
+            boxes[p] = null;
+            if (!menu.op.hasSetting(p)) continue;
+            int port = p;
+            EditBox box = new EditBox(font, leftPos + 110, topPos + 28 + (ports + row++) * 22, 60, 16, title);
+            // a signal value takes a minus sign; a count of ticks is never negative
+            boolean signed = menu.op.signed(p);
+            box.setFilter(s -> s.matches(signed ? "-?\\d{0,6}" : "\\d{0,5}"));
             box.setResponder(s -> {
                 if (loading || s.isEmpty() || s.equals("-")) return;
-                int min = field >= 2 ? SignalNetwork.MIN_SIGNAL : 0;
-                click(SignalGateMenu.timerButton(field, Math.max(min, Math.min(Short.MAX_VALUE, Integer.parseInt(s)))));
+                int min = signed ? SignalNetwork.MIN_SIGNAL : 0;
+                click(SignalGateMenu.settingButton(port, Math.max(min, Math.min(Short.MAX_VALUE, Integer.parseInt(s)))));
             });
-            boxes[f] = addRenderableWidget(box);
+            boxes[p] = addRenderableWidget(box);
         }
     }
 
     @Override
     protected void containerTick() {
         // data slots arrive after init, so the boxes follow them whenever they are not being typed in
-        if (first() >= 0)
-            for (int f = first(); f < first() + count(); f++) if (!boxes[f].isFocused()) {
-                loading = true;
-                boxes[f].setValue(Integer.toString(menu.slot(3 + f)));
-                loading = false;
-            }
+        for (int p = 0; p < menu.op.inputs(); p++) if (boxes[p] != null && !boxes[p].isFocused()) {
+            loading = true;
+            boxes[p].setValue(Integer.toString(menu.setting(p)));
+            loading = false;
+        }
         for (int p = 0; p <= menu.op.inputs(); p++) {
             int ch = menu.slot(p);
             Component value = ch < 0 ? Component.translatable("gui.int16stone.gate.all")
@@ -98,9 +97,11 @@ public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         g.drawString(font, title, titleLabelX, titleLabelY, 0xFFFFFF, false);
-        if (first() < 0) return;
         int y = 32 + (menu.op.inputs() + 1) * 22;
-        String[] names = {"length", "period", "strength", "min", "max"};
-        for (int f = first(); f < first() + count(); f++) g.drawString(font, portName(names[f]), 8, y + (f - first()) * 22, 0xFFFFFF, false);
+        for (int p = 0; p < menu.op.inputs(); p++) {
+            if (!menu.op.hasSetting(p)) continue;
+            g.drawString(font, portName(menu.op.port(p)), 8, y, 0xFFFFFF, false);
+            y += 22;
+        }
     }
 }

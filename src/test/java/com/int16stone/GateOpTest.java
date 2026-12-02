@@ -14,31 +14,90 @@ class GateOpTest {
 
     @Test void ids() {
         assertEquals("signal_shift_left", SHIFT_LEFT.id());
-        assertEquals(29, values().length);
+        assertEquals(30, values().length);
         assertEquals(1, NOT.inputs());
         assertEquals("Clock", D_FLIP_FLOP.port(1));
     }
 
-    @Test void randomStaysInRangeAndHasNoInputs() {
-        assertEquals(0, RANDOM.inputs());
+    @Test void randomStaysInRange() {
+        assertEquals(2, RANDOM.inputs());
         for (int i = 0; i < 10000; i++) {
-            int v = e(RANDOM);
+            int v = e(RANDOM, NONE, NONE);
             assertTrue(v != NONE && v >= SignalNetwork.MIN_SIGNAL && v <= SignalNetwork.MAX_SIGNAL);
         }
     }
 
     @Test void randomHonoursItsRange() {
-        State st = new State();
-        st.lo = 5;
-        st.hi = 7;
         for (int i = 0; i < 1000; i++) {
-            int v = RANDOM.eval(new int[0], st, 0, Overflow.SATURATE);
+            int v = e(RANDOM, 5, 7);
             assertTrue(v >= 5 && v <= 7);
         }
-        st.lo = 9;
-        st.hi = 3; // swapped bounds still work
-        int v = RANDOM.eval(new int[0], st, 0, Overflow.SATURATE);
+        int v = e(RANDOM, 9, 3); // swapped bounds still work
         assertTrue(v >= 3 && v <= 9);
+        assertEquals(4, e(RANDOM, 4, 4));
+    }
+
+    @Test void settingsFillInputsWithoutASignal() {
+        assertArrayEquals(new int[] {10, 20, 1}, TIMER.defaults());
+        assertArrayEquals(new int[] {NONE, 20}, DELAY.defaults());
+        assertFalse(ADD.hasSetting(0));
+        assertFalse(DELAY.hasSetting(0));
+        assertTrue(DELAY.hasSetting(1));
+        assertFalse(TIMER.hasSetting(3));
+        int[] in = {NONE, 7, NONE};
+        TIMER.fill(in, new int[] {3, 4, 5});
+        assertArrayEquals(new int[] {3, 7, 5}, in);
+        in = new int[] {NONE, NONE};
+        ADD.fill(in, ADD.defaults());
+        assertArrayEquals(new int[] {NONE, NONE}, in);
+        assertEquals(-5, TIMER.clampSetting(2, -5)); // strength is a signal value
+        assertEquals(0, TIMER.clampSetting(0, -5)); // length counts ticks
+        assertEquals(MAX_TIMER, DELAY.clampSetting(1, 99999));
+        assertEquals(SignalNetwork.MIN_SIGNAL, RANDOM.clampSetting(0, -99999));
+    }
+
+    @Test void timerStrength() {
+        assertEquals(7, TIMER.eval(new int[] {10, 20, 7}, new State(), 0, Overflow.SATURATE));
+        assertEquals(0, TIMER.eval(new int[] {10, 20, 7}, new State(), 10, Overflow.SATURATE));
+        assertEquals(-3, TIMER.eval(new int[] {10, 20, -3}, new State(), 0, Overflow.SATURATE));
+    }
+
+    private static int d(State st, long time, int a, int ticks) {
+        return DELAY.eval(new int[] {a, ticks}, st, time, Overflow.SATURATE);
+    }
+
+    @Test void delay() {
+        State st = new State();
+        assertEquals(NONE, d(st, 100, 5, 3)); // nothing is known of 3 ticks ago
+        assertEquals(NONE, d(st, 102, 5, 3));
+        assertEquals(5, d(st, 103, 8, 3));
+        assertEquals(5, d(st, 103, 9, 3)); // a second run in the same tick replaces that tick's value
+        assertEquals(5, d(st, 105, 9, 3));
+        assertEquals(9, d(st, 106, NONE, 3));
+        assertEquals(9, d(st, 108, NONE, 3));
+        assertEquals(NONE, d(st, 109, NONE, 3)); // no signal is delayed too
+        assertEquals(4, d(st, 110, 4, 0));
+        assertEquals(4, d(st, 111, 4, -7)); // a negative delay is none
+    }
+
+    @Test void delayKeepsOnlyWhatItNeeds() {
+        State st = new State();
+        for (long t = 0; t < 5000; t++) d(st, t, (int) (t % 2), 10);
+        assertTrue(st.lineTimes().length <= 12);
+        for (long t = 5000; t < 9000; t++) d(st, t, (int) (t % 2), MAX_TIMER);
+        assertEquals(MAX_LINE, st.lineTimes().length);
+        int rev = st.rev;
+        State copy = new State();
+        copy.setLine(st.lineTimes(), st.lineValues());
+        assertArrayEquals(st.lineValues(), copy.lineValues());
+        assertEquals(d(st, 9000, 1, 100), d(copy, 9000, 1, 100));
+        assertTrue(st.rev != rev);
+        d(st, 9001, 1, 100);
+        rev = st.rev;
+        d(st, 9002, 1, 0); // shortening the delay drops history
+        assertTrue(st.rev != rev);
+        assertEquals(1, d(st, 5, 1, 0)); // the clock going back restarts the line
+        assertEquals(1, st.lineTimes().length);
     }
 
     @Test void explodesOnRealZeroOnly() {
@@ -140,7 +199,7 @@ class GateOpTest {
     }
 
     private static int t(long time, int length, int period) {
-        return TIMER.eval(new int[] {length, period}, new State(), time, Overflow.SATURATE);
+        return TIMER.eval(new int[] {length, period, 1}, new State(), time, Overflow.SATURATE);
     }
 
     @Test void timer() {

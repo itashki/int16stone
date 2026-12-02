@@ -145,15 +145,16 @@ not a plate. Its role comes from the block it is attached to:
 ### Gates
 
 Signal Gates read their input posts and drive their output post. They come
-in 29 operations in four groups:
+in 30 operations in four groups:
 
 - **Arithmetic**: add, subtract, multiply, divide, modulo and similar.
 - **Logic and bitwise**: and, or, not, implies, bitwise operations and similar.
 - **Compare**: equal, less than, greater than and similar.
-- **Memory and timing**: flip-flops, a timer, and a random signal generator.
+- **Memory and timing**: flip-flops, a timer, a delay, and a random signal generator.
 
 Gates react within the tick, but their output changes at most once every two
-game ticks. Their settings (port channels, timer settings) are edited in a
+game ticks. Their settings (port channels, and the values the timer, delay and random
+generator use for an input with no wire) are edited in a
 GUI opened by right-clicking the gate. Overflow behaviour is set in the
 config: `overflow` is `SATURATE` (clamp, the default) or `WRAP`.
 

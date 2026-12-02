@@ -5,6 +5,8 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -22,18 +24,16 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The state of one gate: its output, per-port channels (-1 = all; inputs then the output), flip-flop memory and timer
- * settings, and one wire end per post: receivers on the inputs, a source on the output.
+ * The state of one gate: its output, per-port channels (-1 = all; inputs then the output), its memory, the settings its
+ * unwired inputs read (see {@link GateOp#defaults}), and one wire end per post: receivers on the inputs, a source on the output.
  */
 public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, PostHost {
     private static final int NONE = SignalNetwork.NONE;
-    private static final int MAX_TIMER = Short.MAX_VALUE;
 
     public final GateOp op;
-    private final int[] channels;
+    private final int[] channels, settings;
     private final GateOp.State st = new GateOp.State();
     private int output = NONE;
-    private int length = 10, period = 20, strength = 1;
     private long lastChange = Long.MIN_VALUE / 2;
 
     private final List<WireEnd> ends;
@@ -43,6 +43,7 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
         op = ((SignalGateBlock) state.getBlock()).op;
         channels = new int[op.inputs() + 1];
         Arrays.fill(channels, -1);
+        settings = op.defaults();
         ends = WireEnd.create(this, op.inputs() + 1);
     }
 
@@ -85,23 +86,25 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
         WireEnd.propagate(level, ends.get(op.inputs()).node());
     }
 
-    /** Menu data: 0..2 port channels, 3 length, 4 period, 5 strength, 6 random min, 7 random max. The server clamps what the menu sets. */
+    /** Menu data: the port channels, then the settings of the input ports (see {@link SignalGateMenu}). The server clamps what the menu sets. */
     private final ContainerData data = new ContainerData() {
         @Override
         public int get(int i) {
-            return i < 3 ? (i < channels.length ? channels[i] : -1) : i == 3 ? length : i == 4 ? period : i == 5 ? strength : i == 6 ? st.lo : st.hi;
+            if (i < SignalGateMenu.PORTS) return i < channels.length ? channels[i] : -1;
+            int port = i - SignalGateMenu.PORTS;
+            return op.hasSetting(port) ? settings[port] : 0;
         }
 
         @Override
         public void set(int i, int v) {
-            if (i < 3) {
+            if (i < SignalGateMenu.PORTS) {
                 if (i >= channels.length) return;
                 channels[i] = Mth.clamp(v, -1, SignalNetwork.CHANNELS - 1);
-            } else if (i == 3) length = Mth.clamp(v, 0, MAX_TIMER);
-            else if (i == 4) period = Mth.clamp(v, 0, MAX_TIMER);
-            else if (i == 5) strength = Mth.clamp(v, SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
-            else if (i == 6) st.lo = Mth.clamp(v, SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
-            else st.hi = Mth.clamp(v, SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
+            } else {
+                int port = i - SignalGateMenu.PORTS;
+                if (!op.hasSetting(port)) return;
+                settings[port] = op.clampSetting(port, v);
+            }
             sync();
             if (level == null || level.isClientSide) return;
             evaluate();
@@ -148,10 +151,7 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
             int[] s = input(i);
             in[i] = s == null ? NONE : channels[i] < 0 ? SignalNetwork.max(s) : s[channels[i]];
         }
-        if (op == GateOp.TIMER) { // its inputs only override the GUI values
-            if (in[0] == NONE) in[0] = length;
-            if (in[1] == NONE) in[1] = period;
-        }
+        op.fill(in, settings); // an input without a signal reads its GUI value
         if (op.explodes(in)) { // a real zero signal only; NONE reads as 0 but is safe
             level.removeBlock(worldPosition, false);
             level.explode(null, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, 2f, Level.ExplosionInteraction.BLOCK);
@@ -159,10 +159,10 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
         }
         int q = st.q;
         boolean prev = st.prev;
+        int rev = st.rev;
         long now = level.getGameTime();
         int out = op.eval(in, st, now, Int16stoneConfig.OVERFLOW.get());
-        if (op == GateOp.TIMER && out == 1) out = strength; // the timer's on value
-        if (q != st.q || prev != st.prev) setChanged();
+        if (q != st.q || prev != st.prev || rev != st.rev) setChanged();
         if (out == output || now - lastChange < 2) return;
         output = out;
         lastChange = now;
@@ -184,7 +184,10 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+        CompoundTag tag = saveWithoutMetadata(registries);
+        tag.remove("line_t"); // a delay's history is the server's business
+        tag.remove("line_v");
+        return tag;
     }
 
     @Override
@@ -199,11 +202,11 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
         tag.putIntArray("channels", channels);
         tag.putInt("q", st.q);
         tag.putBoolean("prev", st.prev);
-        tag.putInt("lo", st.lo);
-        tag.putInt("hi", st.hi);
-        tag.putInt("length", length);
-        tag.putInt("period", period);
-        tag.putInt("strength", strength);
+        tag.putIntArray("settings", settings);
+        if (op == GateOp.DELAY) {
+            tag.putLongArray("line_t", st.lineTimes());
+            tag.putIntArray("line_v", st.lineValues());
+        }
         WireEnd.saveAll(ends, tag);
     }
 
@@ -213,15 +216,32 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
         // NBT can come from an old world or /data, so keep it in range.
         int o = tag.getInt("output");
         output = !tag.contains("output") || o == NONE ? NONE : Mth.clamp(o, SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
+        // A gate saved before it got more inputs (timer, random) has fewer ports: its last one is still the output.
         int[] c = tag.getIntArray("channels");
-        for (int i = 0; i < channels.length; i++) channels[i] = i < c.length ? Mth.clamp(c[i], -1, SignalNetwork.CHANNELS - 1) : -1;
+        for (int i = 0; i < channels.length; i++) {
+            int old = saved(i, c.length);
+            channels[i] = old < 0 ? -1 : Mth.clamp(c[old], -1, SignalNetwork.CHANNELS - 1);
+        }
         st.q = Mth.clamp(tag.getInt("q"), SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
         st.prev = tag.getBoolean("prev");
-        st.lo = tag.contains("lo") ? Mth.clamp(tag.getInt("lo"), SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL) : SignalNetwork.MIN_SIGNAL;
-        st.hi = tag.contains("hi") ? Mth.clamp(tag.getInt("hi"), SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL) : SignalNetwork.MAX_SIGNAL;
-        length = tag.contains("length") ? Mth.clamp(tag.getInt("length"), 0, MAX_TIMER) : 10;
-        period = tag.contains("period") ? Mth.clamp(tag.getInt("period"), 0, MAX_TIMER) : 20;
-        strength = tag.contains("strength") ? Mth.clamp(tag.getInt("strength"), SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL) : 1;
-        WireEnd.loadAll(ends, tag);
+        if (tag.contains("line_t")) st.setLine(tag.getLongArray("line_t"), tag.getIntArray("line_v")); // absent from a client update
+        int[] set = tag.getIntArray("settings");
+        String[] legacy = op == GateOp.TIMER ? new String[] {"length", "period", "strength"} : op == GateOp.RANDOM ? new String[] {"lo", "hi"} : new String[0];
+        int[] def = op.defaults();
+        for (int i = 0; i < settings.length; i++) {
+            if (!op.hasSetting(i)) continue;
+            settings[i] = i < set.length ? op.clampSetting(i, set[i])
+                    : i < legacy.length && tag.contains(legacy[i]) ? op.clampSetting(i, tag.getInt(legacy[i])) : def[i];
+        }
+        ListTag ports = tag.getList("ports", Tag.TAG_COMPOUND);
+        for (int i = 0; i < ends.size(); i++) {
+            int old = saved(i, ports.size());
+            ends.get(i).load(old < 0 ? new CompoundTag() : ports.getCompound(old));
+        }
+    }
+
+    /** Where port {@code i} is in a saved list of {@code count} ports (inputs, then the output), -1 for an input newer than the save. */
+    private int saved(int i, int count) {
+        return i == op.inputs() ? count - 1 : i < count - 1 ? i : -1;
     }
 }

@@ -44,10 +44,10 @@ public final class CircuitWires {
     }
 
     public static int nodeH(Circuit.Node n) {
-        return n.emitter || n.op.inputs() < 2 ? 16 : 24;
+        return n.emitter || n.op.inputs() < 2 ? 16 : n.op.inputs() == 2 ? 24 : 40;
     }
 
-    /** Pin offsets below a node's top: a lone input is at the middle, two are near the corners. */
+    /** Pin offsets below a node's top: a lone input is at the middle, two or three are 16 apart from near the top. */
     public static int inY(Circuit.Node n, int port) {
         return n.op.inputs() < 2 ? 8 : 4 + 16 * port;
     }

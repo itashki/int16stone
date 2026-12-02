@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "int16stone:block/signal_delay"},
+    "facing=east": {"model": "int16stone:block/signal_delay", "y": 90},
+    "facing=south": {"model": "int16stone:block/signal_delay", "y": 180},
+    "facing=west": {"model": "int16stone:block/signal_delay", "y": 270}
+  }
+}

@@ -191,6 +191,7 @@ public class Textures {
         G.put("->", new String[]{"..#..", "...#.", "#####", "...#.", "..#.."});
         G.put("~", new String[]{".#...", "#.#.#", "...#."});
         G.put("clock", new String[]{".####.", "#..#.#", "#..#.#", "#..###", "#....#", ".####."});
+        G.put("hourglass", new String[]{"#####", ".#.#.", "..#..", ".#.#.", "#####"});
         G.put("tri", new String[]{"#..", "##.", "###", "##.", "#.."});
         G.put("<=", new String[]{"..#", ".#.", "#..", ".#.", "..#", "###"});
         G.put(">=", new String[]{"#..", ".#.", "..#", ".#.", "#..", "###"});
@@ -231,10 +232,10 @@ public class Textures {
         {"bit_and", BITWISE, "&"}, {"bit_or", BITWISE, "|"}, {"bit_xor", BITWISE, "^"}, {"bit_not", BITWISE, "~"},
         {"shift_left", BITWISE, "<3", "<3"}, {"shift_right", BITWISE, ">3", ">3"},
         {"sr_latch", MEMORY, "S", "R"}, {"d_flip_flop", MEMORY, "D"}, {"t_flip_flop", MEMORY, "T"},
-        {"timer", TIMER, "clock"}, {"random", RANDOM, "?"},
+        {"timer", TIMER, "clock"}, {"random", RANDOM, "?"}, {"delay", TIMER, "hourglass"},
     };
-    // gates whose one input is at the back; RANDOM has none; the rest take A and B at the back corners
-    static final List<String> ONE_INPUT = List.of("not", "bit_not", "t_flip_flop");
+    // gates whose one input is at the back; the rest take two at the back corners, and the timer a third between them
+    static final List<String> ONE_INPUT = List.of("not", "bit_not", "t_flip_flop"), THREE_INPUTS = List.of("timer");
 
     // ---- gate plates ---------------------------------------------------------------------------------------------
     // post centres on a plate facing north, as in PostSpot
@@ -260,11 +261,11 @@ public class Textures {
         // copper leads from the posts to the chip
         t.rect(7, 3, 2, 1, CU2);
         post(t, FRONT, true);
-        if (name.equals("random")) return t;
-        if (ONE_INPUT.contains(name)) {
+        if (ONE_INPUT.contains(name) || THREE_INPUTS.contains(name)) {
             t.rect(7, 12, 2, 1, CU2);
             post(t, BACK, false);
-        } else {
+        }
+        if (!ONE_INPUT.contains(name)) {
             t.rect(1, 12, 2, 1, CU2);
             t.rect(13, 12, 2, 1, CU2);
             post(t, LEFT, false);
@@ -318,6 +319,23 @@ public class Textures {
         t.rect(12, 10, 3, 3, IR1);
         t.hline(12, 14, 10, IR2);
         t.hline(12, 14, 12, IR0);
+        return t;
+    }
+
+    /**
+     * The Signal Gearbox's arrow as seen from above, pointing up (toward the output end). The model builds it from boxes:
+     * a head of four rows (4-7) and a shaft (rows 8-11), each box's top taking the pixels under it. Row 15 is the boxes' sides.
+     */
+    static Tex gearboxArrow() {
+        Tex t = new Tex();
+        for (int r = 0; r < 4; r++) {
+            t.hline(7 - r, 8 + r, 4 + r, OUT1);
+            t.set(7 - r, 4 + r, r == 3 ? OUT0 : OUT2);
+            t.set(8 + r, 4 + r, r == 3 ? OUT0 : OUT2);
+        }
+        t.rect(6, 8, 4, 4, OUT1);
+        t.hline(6, 9, 11, OUT0);
+        t.hline(0, 15, 15, OUT0);
         return t;
     }
 
@@ -814,6 +832,7 @@ public class Textures {
         put("block/redstone_encoder", redstoneEncoder());
         put("block/block_encoder", blockEncoder());
         put("block/sensor_pedestal_top", pedestalTop());
+        put("block/signal_gearbox_arrow", gearboxArrow());
         Object[][] signs = {{"spiral", LOGIC}, {"eye", TIMER}, {"crown", ARITH}, {"key", BITWISE}, {"flame", OUT2}, {"wave", MEMORY}};
         for (Object[] g : signs) put("block/circuit_sign_" + g[0], circuitSign((String) g[0], (Integer) g[1]));
 

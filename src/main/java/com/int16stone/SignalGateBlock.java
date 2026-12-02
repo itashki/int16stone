@@ -20,7 +20,8 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * One signal gate: a plate whose posts are its ports. The output is at the front (FACING, away from whoever placed it);
- * inputs A and B are the posts in the left and right back corners, a single input is the post at the back.
+ * inputs A and B are the posts in the left and right back corners, a single input is the post at the back, and a third
+ * input stands at the back between the other two.
  * Post index = port index: the inputs, then the output.
  */
 public class SignalGateBlock extends PostBlock {
@@ -36,7 +37,8 @@ public class SignalGateBlock extends PostBlock {
         return switch (op.inputs()) {
             case 0 -> new PostSpot[] {PostSpot.FRONT};
             case 1 -> new PostSpot[] {PostSpot.BACK, PostSpot.FRONT};
-            default -> new PostSpot[] {PostSpot.LEFT, PostSpot.RIGHT, PostSpot.FRONT};
+            case 2 -> new PostSpot[] {PostSpot.LEFT, PostSpot.RIGHT, PostSpot.FRONT};
+            default -> new PostSpot[] {PostSpot.LEFT, PostSpot.RIGHT, PostSpot.BACK, PostSpot.FRONT};
         };
     }
 

@@ -14,7 +14,7 @@ import java.util.Set;
 public final class Circuit {
     public enum CircuitSign { SPIRAL, EYE, CROWN, KEY, FLAME, WAVE }
 
-    public static final int MAX_NODES = 64, MAX_WIRES = 256, LIMIT = 2048, MAX_TIMER = Short.MAX_VALUE;
+    public static final int MAX_NODES = 64, MAX_WIRES = 256, LIMIT = 2048, MAX_TIMER = GateOp.MAX_TIMER;
     private static final int NONE = SignalNetwork.NONE, SIGNS = CircuitSign.values().length, CH = SignalNetwork.CHANNELS;
     private static final long LONG_AGO = Long.MIN_VALUE / 2;
 
@@ -22,7 +22,9 @@ public final class Circuit {
     public static final class Node {
         public GateOp op;
         public boolean emitter;
-        public int id = -1, x, y, value, length = 10, period = 20;
+        public int id = -1, x, y, value;
+        /** A gate's settings, one per input: what the input reads while nothing is wired to it (see {@link GateOp#defaults}). */
+        public int[] settings = new int[0];
         public int output = NONE;
         public long last = LONG_AGO;
         public GateOp.State st = new GateOp.State();
@@ -32,6 +34,7 @@ public final class Circuit {
             Node n = new Node();
             if ("EMITTER".equals(kind)) n.emitter = true;
             else for (GateOp o : GateOp.values()) if (o.name().equals(kind)) n.op = o;
+            if (n.op != null) n.settings = n.op.defaults();
             return n;
         }
 
@@ -140,8 +143,9 @@ public final class Circuit {
                     if (n.op.explodes(in)) return true;
                     int q = n.st.q;
                     boolean prev = n.st.prev;
+                    int rev = n.st.rev;
                     out = n.op.eval(in, n.st, time, mode);
-                    if (q != n.st.q || prev != n.st.prev) changed = true;
+                    if (q != n.st.q || prev != n.st.prev || rev != n.st.rev) changed = true;
                 }
                 if (out == n.output || (n.last <= time && time - n.last < 2)) continue; // a future stamp (copied from a world with a later clock) counts as long ago
                 n.output = out;
@@ -164,23 +168,17 @@ public final class Circuit {
     private int[] nodeInputs(Node n, Wire[] feed, int[][] inputs) {
         int[] in = new int[n.op.inputs()];
         for (int p = 0; p < in.length; p++) in[p] = feed == null || feed[p] == null ? NONE : wireValue(feed[p], inputs);
-        if (n.op == GateOp.TIMER) { // its inputs only override the settings
-            if (in[0] == NONE) in[0] = n.length;
-            if (in[1] == NONE) in[1] = n.period;
-        }
+        n.op.fill(in, n.settings);
         return in;
     }
 
-    /** The port values node {@code i} reads (gates only); a timer's NONE ports are replaced by its settings. */
+    /** The port values node {@code i} reads (gates only); NONE ports are replaced by their settings. */
     public int[] nodeInputs(int i, int[][] inputs) {
         Node n = nodes.get(i);
         int[] in = new int[n.op.inputs()];
         Arrays.fill(in, NONE);
         for (Wire w : wires) if (w.to == i) in[w.port] = wireValue(w, inputs);
-        if (n.op == GateOp.TIMER) { // its inputs only override the settings
-            if (in[0] == NONE) in[0] = n.length;
-            if (in[1] == NONE) in[1] = n.period;
-        }
+        n.op.fill(in, n.settings);
         return in;
     }
 
@@ -199,6 +197,7 @@ public final class Circuit {
         n.id = nextId++;
         n.op = op;
         n.emitter = op == null;
+        if (op != null) n.settings = op.defaults();
         n.x = Math.max(-LIMIT, Math.min(LIMIT, x));
         n.y = Math.max(-LIMIT, Math.min(LIMIT, y));
         nodes.add(n);
@@ -241,10 +240,16 @@ public final class Circuit {
         if (i >= 0 && i < nodes.size() && nodes.get(i).emitter) nodes.get(i).value = int16(value);
     }
 
+    /** Sets what input {@code port} of gate {@code i} reads while it is unwired; ignored for a port without a setting. */
+    public void setSetting(int i, int port, int value) {
+        if (i < 0 || i >= nodes.size() || nodes.get(i).op == null || !nodes.get(i).op.hasSetting(port)) return;
+        nodes.get(i).settings[port] = nodes.get(i).op.clampSetting(port, value);
+    }
+
     public void setTimer(int i, int length, int period) {
         if (i < 0 || i >= nodes.size() || nodes.get(i).op != GateOp.TIMER) return;
-        nodes.get(i).length = Math.max(0, Math.min(MAX_TIMER, length));
-        nodes.get(i).period = Math.max(0, Math.min(MAX_TIMER, period));
+        setSetting(i, 0, length);
+        setSetting(i, 1, period);
     }
 
     /** Gives only {@code face} this sign; other faces may already carry it. */
@@ -295,8 +300,9 @@ public final class Circuit {
             n.x = Math.max(-LIMIT, Math.min(LIMIT, n.x));
             n.y = Math.max(-LIMIT, Math.min(LIMIT, n.y));
             n.value = int16(n.value);
-            n.length = Math.max(0, Math.min(MAX_TIMER, n.length));
-            n.period = Math.max(0, Math.min(MAX_TIMER, n.period));
+            int[] def = n.emitter ? new int[0] : n.op.defaults(), set = n.settings;
+            for (int p = 0; p < def.length; p++) if (n.op.hasSetting(p) && set != null && p < set.length) def[p] = n.op.clampSetting(p, set[p]);
+            n.settings = def;
             n.output = n.output == NONE ? NONE : int16(n.output);
             n.st.q = int16(n.st.q);
             if (n.last < LONG_AGO) n.last = LONG_AGO; // an older stamp overflows the hold check in tick and freezes the node

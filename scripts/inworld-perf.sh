@@ -75,7 +75,7 @@ if [ $R -eq 0 ]; then
   $B --timeout 60 "perf 3s gui" > build/perf-gui.out 2>&1
   cat build/perf-gui.out
   ! grep -q container_button_click build/perf-gui.out || { echo "an open timer screen sent button clicks"; R=1; }
-  $B --timeout 60 "server execute if block 40 -60 50 int16stone:signal_timer{length:10,period:20}" >> build/inworld-perf.out 2>&1 || R=1
+  $B --timeout 60 "server execute if block 40 -60 50 int16stone:signal_timer{settings:[I\\;10,20,1]}" >> build/inworld-perf.out 2>&1 || R=1
 fi
 $B --timeout 60 quit > /dev/null 2>&1
 wait $G

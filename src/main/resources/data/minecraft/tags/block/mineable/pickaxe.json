@@ -18,6 +18,7 @@
     "int16stone:signal_bit_xor",
     "int16stone:signal_circuit",
     "int16stone:signal_d_flip_flop",
+    "int16stone:signal_delay",
     "int16stone:signal_decoder",
     "int16stone:signal_divide",
     "int16stone:signal_emitter",

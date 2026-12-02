@@ -6,6 +6,7 @@ import com.int16stone.CircuitEditPayload;
 import com.int16stone.GateOp;
 import com.int16stone.SignalCircuitBlockEntity;
 import com.int16stone.SignalCircuitMenu;
+import com.int16stone.SignalGateMenu;
 import com.int16stone.SignalNetwork;
 import java.util.Arrays;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -18,6 +19,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.LevelRenderer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
@@ -54,7 +56,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     private long routedAt, routeTime; // when (nanoTime), and how long it took
     private boolean panning;
     private int sel = -1; // selected node (settings panel)
-    private final EditBox[] boxes = new EditBox[2];
+    private final EditBox[] boxes = new EditBox[SignalGateMenu.INPUTS];
     private boolean loading;
     private int dragNode = -1;
     private double grabX, grabY, panGrabX, panGrabY; // where the mouse took hold: inside the dragged node, and of the view
@@ -65,7 +67,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     public SignalCircuitScreen(SignalCircuitMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
         imageWidth = 320;
-        imageHeight = 220;
+        imageHeight = 234; // the last 28 px: the selected node's settings, a label over each box
         inventoryLabelY = -100;
     }
 
@@ -97,16 +99,23 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
                 .bounds(leftPos + 8, topPos + 18, 60, 16).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.int16stone.circuit.tab.circuit"), b -> setTab(false))
                 .bounds(leftPos + 72, topPos + 18, 60, 16).build());
-        for (int f = 0; f < 2; f++) {
+        for (int f = 0; f < boxes.length; f++) {
             int field = f;
-            EditBox box = new EditBox(font, leftPos + 50 + f * 130, topPos + 203, 50, 14, title);
+            EditBox box = new EditBox(font, leftPos + 8 + f * 104, topPos + 215, 60, 14, title);
             box.setResponder(s -> edit(field, s));
             boxes[f] = addRenderableWidget(box);
         }
         setTab(sidesTab);
     }
 
-    /** Applies a typed number of box {@code f} to the selected emitter or timer node, then sends. */
+    /** The input ports of a gate that have a setting, in order: box k edits port k of this list. An emitter has none (its box is its value). */
+    private static List<Integer> settingPorts(Circuit.Node n) {
+        List<Integer> l = new ArrayList<>();
+        for (int p = 0; !n.emitter && p < n.op.inputs(); p++) if (n.op.hasSetting(p)) l.add(p);
+        return l;
+    }
+
+    /** Applies a typed number of box {@code f} to the selected emitter or gate node, then sends. */
     private void edit(int f, String s) {
         if (loading || sel < 0 || sel >= design.nodes.size()) return;
         Circuit.Node n = design.nodes.get(sel);
@@ -116,8 +125,10 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         } catch (NumberFormatException e) {
             return; // empty or a lone minus: wait for more
         }
+        List<Integer> ports = settingPorts(n);
         if (n.emitter) design.setEmitter(sel, v);
-        else design.setTimer(sel, f == 0 ? v : n.length, f == 1 ? v : n.period);
+        else if (f < ports.size()) design.setSetting(sel, ports.get(f), v);
+        else return;
         send();
     }
 
@@ -125,11 +136,14 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     private void updateBoxes() {
         Circuit.Node n = !sidesTab && sel >= 0 && sel < design.nodes.size() ? design.nodes.get(sel) : null;
         loading = true;
-        for (int f = 0; f < 2; f++) {
-            boxes[f].visible = boxes[f].active = n != null && (n.emitter ? f == 0 : n.op == GateOp.TIMER);
+        List<Integer> ports = n == null ? List.of() : settingPorts(n);
+        for (int f = 0; f < boxes.length; f++) {
+            boxes[f].visible = boxes[f].active = n != null && (n.emitter ? f == 0 : f < ports.size());
             if (!boxes[f].visible) continue;
-            boxes[f].setFilter(n.emitter ? s -> s.matches("-?\\d{0,5}") : s -> s.matches("\\d{0,5}"));
-            boxes[f].setValue(Integer.toString(n.emitter ? n.value : f == 0 ? n.length : n.period));
+            // a signal value takes a minus sign; a count of ticks is never negative
+            boolean signed = n.emitter || n.op.signed(ports.get(f));
+            boxes[f].setFilter(signed ? s -> s.matches("-?\\d{0,5}") : s -> s.matches("\\d{0,5}"));
+            boxes[f].setValue(Integer.toString(n.emitter ? n.value : n.settings[ports.get(f)]));
         }
         loading = false;
     }
@@ -391,8 +405,10 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         for (Pin p : pins) if (p.id < 0 || inField(p.x, p.y)) g.fill(p.x - 2, p.y - 2, p.x + 3, p.y + 3, p.equals(hot) ? 0xFFFFFF55 : 0xFFFFFFFF);
         if (boxes[0].visible) {
             Circuit.Node n = design.nodes.get(sel);
-            g.drawString(font, Component.translatable(n.emitter ? "gui.int16stone.circuit.value" : "gui.int16stone.gate.port.length"), leftPos + 8, topPos + 206, 0xFFFFFF, false);
-            if (boxes[1].visible) g.drawString(font, Component.translatable("gui.int16stone.gate.port.period"), leftPos + 138, topPos + 206, 0xFFFFFF, false);
+            List<Integer> ports = settingPorts(n);
+            for (int f = 0; f < boxes.length && boxes[f].visible; f++)
+                g.drawString(font, Component.translatable(n.emitter ? "gui.int16stone.circuit.value"
+                        : "gui.int16stone.gate.port." + n.op.port(ports.get(f)).toLowerCase(Locale.ROOT)), leftPos + 8 + f * 104, topPos + 204, 0xFFFFFF, false);
         }
         List<Integer> pal = palette();
         for (int i = 0; i < pal.size(); i++) {

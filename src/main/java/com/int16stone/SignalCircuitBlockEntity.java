@@ -113,7 +113,12 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+        CompoundTag tag = saveWithoutMetadata(registries);
+        for (Tag t : tag.getList("nodes", Tag.TAG_COMPOUND)) { // a delay's history is the server's business
+            ((CompoundTag) t).remove("line_t");
+            ((CompoundTag) t).remove("line_v");
+        }
+        return tag;
     }
 
     @Override
@@ -144,6 +149,14 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.merge(write(circuit));
+        // A delay's history goes to disk only: write() is also what the editor and the punch cards send.
+        ListTag nodes = tag.getList("nodes", Tag.TAG_COMPOUND);
+        for (int i = 0; i < nodes.size(); i++) {
+            GateOp.State st = circuit.nodes.get(i).st;
+            if (st.lineTimes().length == 0) continue;
+            nodes.getCompound(i).putLongArray("line_t", st.lineTimes());
+            nodes.getCompound(i).putIntArray("line_v", st.lineValues());
+        }
     }
 
     /** The NBT keys of docs/plans/signal-circuit.md; also the edit payload's design. */
@@ -158,8 +171,7 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
             t.putInt("x", n.x);
             t.putInt("y", n.y);
             t.putInt("value", n.value);
-            t.putInt("length", n.length);
-            t.putInt("period", n.period);
+            if (n.settings.length > 0) t.putIntArray("settings", n.settings);
             t.putInt("output", n.output);
             t.putLong("last", n.last);
             t.putInt("q", n.st.q);
@@ -210,12 +222,18 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
             n.x = t.getInt("x");
             n.y = t.getInt("y");
             n.value = t.getInt("value");
-            if (t.contains("length")) n.length = t.getInt("length");
-            if (t.contains("period")) n.period = t.getInt("period");
+            if (t.contains("settings")) {
+                int[] set = t.getIntArray("settings");
+                System.arraycopy(set, 0, n.settings, 0, Math.min(set.length, n.settings.length));
+            } else if (n.op == GateOp.TIMER) { // a timer saved before every gate kept its settings in one list
+                if (t.contains("length")) n.settings[0] = t.getInt("length");
+                if (t.contains("period")) n.settings[1] = t.getInt("period");
+            }
             if (t.contains("output")) n.output = t.getInt("output");
             if (t.contains("last")) n.last = t.getLong("last");
             n.st.q = t.getInt("q");
             n.st.prev = t.getBoolean("prev");
+            n.st.setLine(t.getLongArray("line_t"), t.getIntArray("line_v"));
             c.nodes.add(n);
         }
         for (Tag e : tag.getList("wires", Tag.TAG_COMPOUND)) {

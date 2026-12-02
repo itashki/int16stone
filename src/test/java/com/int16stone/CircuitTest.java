@@ -120,6 +120,68 @@ class CircuitTest {
     }
 
     @Test
+    void timerStrengthRandomRangeAndDelayTakeWiredInputs() {
+        Circuit c = new Circuit();
+        int e = c.addNode(null, 0, 0), tm = c.addNode(GateOp.TIMER, 0, 0), r = c.addNode(GateOp.RANDOM, 0, 0), d = c.addNode(GateOp.DELAY, 0, 0);
+        c.setEmitter(e, 7);
+        assertTrue(c.connect(e, tm, 2, -1)); // strength
+        assertTrue(c.connect(e, r, 0, -1));
+        assertTrue(c.connect(e, r, 1, -1)); // min = max = 7
+        assertTrue(c.connect(e, d, 0, -1));
+        assertTrue(c.connect(e, d, 1, -1)); // 7 delayed by 7 ticks
+        c.connect(tm, t(0), 0, -1);
+        c.connect(r, t(1), 0, -1);
+        c.connect(d, t(2), 0, -1);
+        c.tick(noInputs(), 100, SAT);
+        assertEquals(7, c.outputs()[0][0]);
+        assertEquals(7, c.outputs()[1][0]);
+        assertEquals(NONE, c.outputs()[2][0]);
+        assertTrue(c.changed);
+        for (long time = 101; time < 107; time++) c.tick(noInputs(), time, SAT);
+        assertEquals(NONE, c.outputs()[2][0]);
+        c.tick(noInputs(), 107, SAT);
+        assertEquals(7, c.outputs()[2][0]);
+        c.tick(noInputs(), 108, SAT);
+        assertFalse(c.changed); // a steady delay leaves nothing to save
+        assertFalse(c.connect(e, tm, 3, -1));
+    }
+
+    @Test
+    void everySettingOfAGateIsTheNodesOwn() {
+        Circuit c = new Circuit();
+        int tm = c.addNode(GateOp.TIMER, 0, 0), r = c.addNode(GateOp.RANDOM, 0, 0), d = c.addNode(GateOp.DELAY, 0, 0), add = c.addNode(GateOp.ADD, 0, 0);
+        assertArrayEquals(GateOp.TIMER.defaults(), c.nodes.get(tm).settings);
+        c.setTimer(tm, 30, 20); // always on
+        c.setSetting(tm, 2, -12);
+        c.setSetting(r, 0, 5);
+        c.setSetting(r, 1, 5);
+        c.setSetting(d, 1, 3);
+        c.setSetting(d, 0, 9); // A has no setting
+        c.setSetting(add, 0, 9);
+        c.setSetting(d, 1, -4);
+        assertEquals(0, c.nodes.get(d).settings[1]); // ticks are never negative
+        c.setSetting(d, 1, 3);
+        assertEquals(NONE, c.nodes.get(d).settings[0]);
+        assertEquals(NONE, c.nodes.get(add).settings[0]);
+        c.connect(tm, d, 0, -1);
+        c.connect(tm, t(0), 0, -1);
+        c.connect(r, t(1), 0, -1);
+        c.connect(d, t(2), 0, -1);
+        c.tick(noInputs(), 50, SAT);
+        assertEquals(-12, c.outputs()[0][0]);
+        assertEquals(5, c.outputs()[1][0]);
+        assertEquals(NONE, c.outputs()[2][0]);
+        for (long time = 51; time < 54; time++) c.tick(noInputs(), time, SAT);
+        assertEquals(-12, c.outputs()[2][0]);
+        // loaded settings are brought into range and to the gate's size
+        c.nodes.get(tm).settings = new int[] {-1, 99999};
+        c.nodes.get(r).settings = null;
+        c.sanitize();
+        assertArrayEquals(new int[] {0, GateOp.MAX_TIMER, 1}, c.nodes.get(tm).settings);
+        assertArrayEquals(GateOp.RANDOM.defaults(), c.nodes.get(r).settings);
+    }
+
+    @Test
     void randomChangesAtMostEveryTwoTicks() {
         Circuit c = new Circuit();
         int r = c.addNode(GateOp.RANDOM, 0, 0);
@@ -262,7 +324,7 @@ class CircuitTest {
         c.nodes.add(e);
         Circuit.Node add = Circuit.Node.of("ADD");
         add.output = 70000;
-        add.length = -5;
+        add.settings = new int[] {-5}; // a gate without settings keeps none
         c.nodes.add(add);
         // after dropping BOGUS: emitter = 0, ADD = 1
         c.wires.add(new Circuit.Wire(1, 2, 0, -1)); // first wire into ADD port 0 (old indices: 1 -> 2)
@@ -281,7 +343,7 @@ class CircuitTest {
         assertEquals(Circuit.LIMIT, c.nodes.get(0).x);
         assertEquals(Short.MAX_VALUE, c.nodes.get(0).value);
         assertEquals(Short.MAX_VALUE, c.nodes.get(1).output);
-        assertEquals(0, c.nodes.get(1).length);
+        assertArrayEquals(GateOp.ADD.defaults(), c.nodes.get(1).settings);
         assertEquals(java.util.List.of(new Circuit.Wire(0, 1, 0, -1), new Circuit.Wire(1, -2, 0, 4)), c.wires);
     }
 
@@ -380,11 +442,10 @@ class CircuitTest {
         int a = c.addNode(null, 0, 0), tm = c.addNode(GateOp.TIMER, 0, 0);
         c.nodes.get(a).value = 7;
         c.nodes.get(a).output = 7;
-        c.nodes.get(tm).length = 3;
-        c.nodes.get(tm).period = 9;
-        assertArrayEquals(new int[] {3, 9}, c.nodeInputs(tm, noInputs()));
+        c.setTimer(tm, 3, 9);
+        assertArrayEquals(new int[] {3, 9, 1}, c.nodeInputs(tm, noInputs()));
         c.connect(a, tm, 1, -1);
-        assertArrayEquals(new int[] {3, 7}, c.nodeInputs(tm, noInputs()));
+        assertArrayEquals(new int[] {3, 7, 1}, c.nodeInputs(tm, noInputs()));
         int add = c.addNode(GateOp.ADD, 0, 0);
         assertArrayEquals(new int[] {NONE, NONE}, c.nodeInputs(add, noInputs()));
     }

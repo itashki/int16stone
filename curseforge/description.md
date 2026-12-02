@@ -40,7 +40,7 @@ Every gate and device is a plate with **posts**. Right-click a post with a wire 
 - **Signal Decoder**: turns the strongest signal into redstone power (0–15) and lights up while it does.
 - **Redstone Encoder**: turns the redstone power around it into a signal.
 - **Block Encoder**: reads the block in front of it like a comparator. For inventories it counts items, with a full stack always worth 64.
-- **Gates**: cut any of the 29 from an Empty Gate in a stonecutter. Open a gate with an empty hand to choose the channel of each port.
+- **Gates**: cut any of the 29 from an Empty Gate in a stonecutter. Right-click a gate to choose the channel of each port.
 
 [IMAGE: 12_all_gates.png — Some of the 29 gates]
 

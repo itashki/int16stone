@@ -153,8 +153,8 @@ in 29 operations in four groups:
 
 Gates react within the tick, but their output changes at most once every two
 game ticks. Their settings (port channels, timer settings) are edited in a
-GUI opened with an empty hand. Overflow behaviour is set in the config:
-`overflow` is `SATURATE` (clamp, the default) or `WRAP`.
+GUI opened by right-clicking the gate. Overflow behaviour is set in the
+config: `overflow` is `SATURATE` (clamp, the default) or `WRAP`.
 
 An **Empty Gate** (`signal_gate`) is the blank plate. You can cut any gate
 from it in a stonecutter.

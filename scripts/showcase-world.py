@@ -124,7 +124,7 @@ x = 8
 wire(emitter(x + 1, -6, -1234), reader(x + 5, -6))
 signs(x,
       ["*Emitter", "Sends its value", "on all 16", "channels"],
-      ["Empty hand:", "right-click it", "to set a value", "-32768..32767"],
+      ["Right-click it", "to set a value", "from -32768", "to 32767"],
       ["*Posts", "A plate's posts", "are its built-", "in connectors"],
       ["*Reader", "Shows all 16", "channels on", "its plate"],
       ["The red wire", "carries the red", "channel: the", "reader: -1234"])
@@ -193,7 +193,7 @@ signs(x,
       ["*Gates", "Inputs A and B:", "the back posts.", "Output: front"],
       ["*Adder", "30000 + 30000", "stops at 32767", "(saturates)"],
       ["Config option", "overflow=WRAP", "wraps around", "instead"],
-      ["Empty hand on", "a gate: pick a", "channel for", "each port"],
+      ["Right-click a", "gate: pick a", "channel for", "each port"],
       ["Change the", "emitters and", "watch the", "reader"])
 
 # --- 7: compare gate
@@ -229,7 +229,7 @@ lamp(x + 4, -6, out)
 wire(out, reader(x + 6, -8))
 signs(x,
       ["*Timer", "Pulses 1 for", "Length ticks", "every Period"],
-      ["Defaults: 10", "of every 20", "ticks. Set them", "with empty hand"],
+      ["Defaults: 10", "of every 20", "ticks. Set them", "by right-click"],
       ["Or wire Length", "(left) and", "Period (right)", "as inputs"],
       ["A gate changes", "its output once", "per 2 ticks", "at most"])
 

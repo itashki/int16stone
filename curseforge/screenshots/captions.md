@@ -14,7 +14,7 @@ Title, then description, for each file.
 | `08_latch.png` | SR latch | Two buttons set and reset an SR latch through Redstone Encoders. The lamp remembers the last press. |
 | `12_all_gates.png` | Gates | Arithmetic and logic gates. Each plate shows its operation, with input posts at the back and the output post at the front. |
 | `13_all_gates_row.png` | All 29 gates | Arithmetic, logic, comparison, bitwise, memory, timer and random, all cut from the Empty Gate in a stonecutter. |
-| `16_timer_gui.png` | Gate settings | Opened with an empty hand: the channel of each port, and for the Timer its length, period and signal strength. |
+| `16_timer_gui.png` | Gate settings | Opened by right-clicking a gate: the channel of each port, and for the Timer its length, period and signal strength. |
 | `09_circuit.png` | Signal Circuit | A programmable block with Connectors on its faces. Behind it, the Punch Card Table. |
 | `14_circuit_sides.png` | Signal Circuit: sides | The Sides tab names each face of the circuit with a sign. |
 | `15_circuit_editor.png` | Signal Circuit: editor | The Circuit tab wires gates between the faces and shows live values. Here two inputs are added and sent out. |

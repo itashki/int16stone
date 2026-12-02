@@ -167,7 +167,10 @@ faces. Mount a connector on a face to use it: each face is both an input and
 an output, and signs on a face are shared by all faces carrying them. Its editor has two tabs:
 
 - **Sides**: a 3D view for assigning signs to faces.
-- **Circuit**: a node-and-wire gate editor.
+- **Circuit**: a node-and-wire gate editor. Drag gates in from the palette and
+  drag from pin to pin to wire them. Wires route themselves around the gates;
+  a wire that carries every channel is drawn as a striped ribbon. Hover a
+  gate, a pin or a wire to light up its wires, and right-click a wire to cut it.
 
 Live values are shown while the editor is open. Circuits keep their memory
 (flip-flops, timers) across edits.

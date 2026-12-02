@@ -28,7 +28,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.level.block.state.BlockState;
@@ -45,16 +44,20 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     private boolean pressed;
     private int hovered = -1;
     // Circuit tab state (all client-only)
-    private static final int NW = 36, PAL = GateOp.values().length; // node width; palette index of the emitter
+    private static final int NW = CircuitWires.NW, PAL = GateOp.values().length; // node width; palette index of the emitter
     private record Pin(boolean source, int id, int port, int x, int y) {}
-    private int panX, panY, channel = -1, paletteDrag = -1; // paletteDrag: item(k) index being dragged from the palette
+    private double panX, panY; // as dragged; the view itself moves in lattice steps, see pan()
+    private int channel = -1, paletteDrag = -1; // paletteDrag: item(k) index being dragged from the palette
     private Pin wireStart; // pin a wire drag began on; null when not wiring
-    private static final int RAINBOW = 0; // wireColor sentinel: real colours always have alpha FF
+    private CircuitWires routes; // the wires as last routed
+    private int[] routed; // what they were routed from: the view, the nodes' places and kinds, the wires
+    private long routedAt, routeTime; // when (nanoTime), and how long it took
+    private boolean panning;
     private int sel = -1; // selected node (settings panel)
     private final EditBox[] boxes = new EditBox[2];
     private boolean loading;
-    private int dragNode = -1, dragX, dragY;
-    private double dragDx, dragDy;
+    private int dragNode = -1;
+    private double grabX, grabY, panGrabX, panGrabY; // where the mouse took hold: inside the dragged node, and of the view
     private boolean dragMoved;
     private final int[][] liveIn = new int[6][16]; // live terminal inputs (NONE until the first payload)
     private boolean[] hasLive = new boolean[0]; // per local node: a live entry with the same id exists
@@ -195,31 +198,95 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         return l;
     }
 
-    private int ox() { return leftPos + 160 + panX; }
+    /** The view's shift along one axis: what was dragged, moved to the wires' lattice so that the terminals stay on it. */
+    private static int pan(double dragged) {
+        return CircuitWires.snap((int) Math.round(dragged));
+    }
 
-    private int oy() { return topPos + 100 + panY; }
+    private int ox() { return leftPos + 160 + pan(panX); }
+
+    private int oy() { return topPos + 100 + pan(panY); }
+
+    /** Where a node is drawn: on the lattice, wherever an older design left it. */
+    private int nx(Circuit.Node n) { return ox() + CircuitWires.snap(n.x); }
+
+    private int ny(Circuit.Node n) { return oy() + CircuitWires.snap(n.y); }
 
     private boolean inField(double mx, double my) {
         return mx >= leftPos + 40 && mx < leftPos + 280 && my >= topPos + 40 && my < topPos + 160;
     }
 
+    /** The field and the strips beside it, where the terminals' wires fan out. */
+    private boolean inWires(double mx, double my) {
+        return mx >= leftPos + 26 && mx < leftPos + 294 && my >= topPos + 40 && my < topPos + 160;
+    }
+
     private static int nodeH(Circuit.Node n) {
-        return 12 * Math.max(1, n.emitter ? 0 : n.op.inputs()) + 4;
+        return CircuitWires.nodeH(n);
     }
 
     private List<Pin> pins() {
         List<Pin> l = new ArrayList<>();
         for (int s = 0; s < 6; s++) {
-            l.add(new Pin(true, -s - 1, 0, leftPos + 28, topPos + 48 + s * 20));
-            l.add(new Pin(false, -s - 1, 0, leftPos + 292, topPos + 48 + s * 20));
+            int y = oy() + CircuitWires.termY(s, pan(panY));
+            l.add(new Pin(true, -s - 1, 0, ox() + CircuitWires.termX(true, pan(panX)), y));
+            l.add(new Pin(false, -s - 1, 0, ox() + CircuitWires.termX(false, pan(panX)), y));
         }
         for (int i = 0; i < design.nodes.size(); i++) {
             Circuit.Node n = design.nodes.get(i);
-            int x = ox() + n.x, y = oy() + n.y;
-            l.add(new Pin(true, i, 0, x + NW, y + nodeH(n) / 2));
-            for (int p = 0; !n.emitter && p < n.op.inputs(); p++) l.add(new Pin(false, i, p, x, y + 8 + 12 * p));
+            int x = nx(n), y = ny(n);
+            l.add(new Pin(true, i, 0, x + NW, y + CircuitWires.outY(n)));
+            for (int p = 0; !n.emitter && p < n.op.inputs(); p++) l.add(new Pin(false, i, p, x, y + CircuitWires.inY(n, p)));
         }
         return l;
+    }
+
+    /** The wires' routes; found again only when the view, a node or a wire has changed. */
+    private CircuitWires routes() {
+        int n = design.nodes.size(), m = design.wires.size(), k = 2;
+        int[] key = new int[2 + n * 3 + m * 4], colors = new int[m];
+        key[0] = pan(panX);
+        key[1] = pan(panY);
+        for (Circuit.Node node : design.nodes) {
+            key[k++] = CircuitWires.snap(node.x);
+            key[k++] = CircuitWires.snap(node.y);
+            key[k++] = node.emitter ? -1 : node.op.ordinal();
+        }
+        for (int i = 0; i < m; i++) {
+            Circuit.Wire w = design.wires.get(i);
+            key[k++] = w.from();
+            key[k++] = w.to();
+            key[k++] = w.port();
+            key[k++] = w.channel();
+            colors[i] = wireColor(w.from() < 0 || w.to() < 0, w.channel());
+        }
+        // while a node or the view is dragged the wires stay the same ones, so a design that is slow to route may lag behind the mouse:
+        // routing takes a fifth of the time at most
+        boolean wait = (dragNode >= 0 || panning) && routes != null && routes.paths.length == m && System.nanoTime() - routedAt < 4 * routeTime;
+        if (routes == null || !Arrays.equals(key, routed) && !wait) {
+            long start = System.nanoTime();
+            routed = key;
+            routes = CircuitWires.route(design, pan(panX), pan(panY), colors);
+            routedAt = System.nanoTime();
+            routeTime = routedAt - start;
+        }
+        return routes;
+    }
+
+    /** The wires to light up: those at the pin or the node under the mouse, else the ones running under it; null for none. */
+    private boolean[] hot(int mx, int my) {
+        if (wireStart != null || dragNode >= 0 || paletteDrag >= 0) return null;
+        Pin p = pinAt(mx, my);
+        int n = p == null ? nodeAt(mx, my) : -1;
+        if (p == null && n < 0) return inWires(mx, my) ? routes().at(mx, my, ox(), oy()) : null;
+        boolean[] hot = new boolean[design.wires.size()];
+        boolean any = false;
+        for (int i = 0; i < hot.length; i++) {
+            Circuit.Wire w = design.wires.get(i);
+            hot[i] = p == null ? w.from() == n || w.to() == n : p.source ? w.from() == p.id : w.to() == p.id && (p.id < 0 || w.port() == p.port);
+            any |= hot[i];
+        }
+        return any ? hot : null;
     }
 
     private Pin pinAt(double mx, double my) {
@@ -232,28 +299,14 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         if (!inField(mx, my)) return -1;
         for (int i = design.nodes.size() - 1; i >= 0; i--) {
             Circuit.Node n = design.nodes.get(i);
-            if (mx >= ox() + n.x && mx < ox() + n.x + NW && my >= oy() + n.y && my < oy() + n.y + nodeH(n)) return i;
+            if (mx >= nx(n) && mx < nx(n) + NW && my >= ny(n) && my < ny(n) + nodeH(n)) return i;
         }
         return -1;
     }
 
-    /** ARGB of a wire: dye colour or rainbow on a terminal end, white node to node. */
+    /** ARGB of a wire: dye colour or the all-channel ribbon on a terminal end, white node to node. */
     private static int wireColor(boolean terminalEnd, int channel) {
-        return !terminalEnd ? 0xFFFFFFFF : channel < 0 ? RAINBOW : 0xFF000000 | DyeColor.byId(channel).getTextColor();
-    }
-
-    private static void wire(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
-        if (color != RAINBOW) {
-            line(g, x1, y1, x2, y2, color);
-            return;
-        }
-        int xm = (x1 + x2) / 2, i = 0;
-        int[][] seg = {{x1, y1, xm, y1}, {xm, y1, xm, y2}, {xm, y2, x2, y2}};
-        for (int[] s : seg)
-            for (int x = s[0], y = s[1], dx = Integer.signum(s[2] - x), dy = Integer.signum(s[3] - y);; x += dx, y += dy, i++) {
-                if (i / 3 % 2 == 0) g.fill(x, y, x + 1, y + 1, 0xFF000000 | Mth.hsvToRgb(i / 6 % 8 / 8f, 1, 1));
-                if (x == s[2] && y == s[3]) break;
-            }
+        return !terminalEnd ? 0xFFFFFFFF : channel < 0 ? CircuitWires.MULTI : 0xFF000000 | DyeColor.byId(channel).getTextColor();
     }
 
     /** Left edge of channel swatch {@code i}; they sit where the old channel button was. */
@@ -264,13 +317,6 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     private int swatchAt(double mx, double my) {
         int i = ((int) mx - leftPos - 140) / 10;
         return !sidesTab && mx >= leftPos + 140 && i < 17 && my >= topPos + 18 && my < topPos + 34 ? (i == 16 ? -1 : i) : -2;
-    }
-
-    private static void line(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
-        int xm = (x1 + x2) / 2;
-        g.fill(Math.min(x1, xm), y1, Math.max(x1, xm) + 1, y1 + 1, color);
-        g.fill(xm, Math.min(y1, y2), xm + 1, Math.max(y1, y2) + 1, color);
-        g.fill(Math.min(xm, x2), y2, Math.max(xm, x2) + 1, y2 + 1, color);
     }
 
     /** Copies the menu's live arrays onto the local design: nodes by id (never by index), inputs from the 96 values. */
@@ -302,24 +348,17 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
             g.blit(tex, leftPos + 8, topPos + 40 + s * 20, 0, 0, 16, 16, 16, 16);
             g.blit(tex, leftPos + 296, topPos + 40 + s * 20, 0, 0, 16, 16, 16, 16);
         }
-        g.fill(leftPos + 40, topPos + 40, leftPos + 280, topPos + 160, 0xFF111111);
-        g.enableScissor(leftPos + 26, topPos + 40, leftPos + 294, topPos + 160); // between the sign columns
-        for (Circuit.Wire w : design.wires) {
-            Pin a = pins.stream().filter(p -> p.source && p.id == w.from()).findFirst().orElse(null);
-            Pin b = pins.stream().filter(p -> !p.source && p.id == w.to() && p.port == w.port()).findFirst().orElse(null);
-            if (a != null && b != null)
-                wire(g, a.x, a.y, b.x, b.y, wireColor(w.from() < 0 || w.to() < 0, w.channel()));
-        }
-        if (wireStart != null) {
-            Pin end = pinAt(mouseX, mouseY);
-            boolean term = wireStart.id < 0 || end != null && end.source != wireStart.source && end.id < 0;
-            wire(g, wireStart.x, wireStart.y, mouseX, mouseY, wireColor(term, channel));
-        }
+        // the wires' ground reaches the sign columns; the field, where the nodes are, is marked off inside it
+        g.fill(leftPos + 26, topPos + 40, leftPos + 294, topPos + 160, 0xFF111111);
+        g.fill(leftPos + 39, topPos + 40, leftPos + 40, topPos + 160, 0xFF2A2A2A);
+        g.fill(leftPos + 280, topPos + 40, leftPos + 281, topPos + 160, 0xFF2A2A2A);
+        g.enableScissor(leftPos + 26, topPos + 40, leftPos + 294, topPos + 160);
+        g.drawManaged(() -> routes().draw(g::fill, ox(), oy(), hot(mouseX, mouseY))); // one batch, not a draw call per piece of wire
         g.disableScissor();
         g.enableScissor(leftPos + 40, topPos + 40, leftPos + 280, topPos + 160);
         for (int i = 0; i < design.nodes.size(); i++) {
             Circuit.Node n = design.nodes.get(i);
-            int x = ox() + n.x, y = oy() + n.y;
+            int x = nx(n), y = ny(n);
             g.fill(x, y, x + NW, y + nodeH(n), i == sel ? 0xFFFFFF55 : 0xFF888888);
             g.fill(x + 1, y + 1, x + NW - 1, y + nodeH(n) - 1, 0xFF333333);
             icon(g, itemOf(n), x + 10, y + (nodeH(n) - 16) / 2);
@@ -333,10 +372,19 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
             }
         }
         g.disableScissor();
+        if (wireStart != null) { // the wire being dragged lies over the nodes: it is not routed yet
+            Pin end = pinAt(mouseX, mouseY);
+            boolean term = wireStart.id < 0 || end != null && end.source != wireStart.source && end.id < 0;
+            // from the source end, as the wire will run: a ribbon's strands keep their sides
+            int[] path = wireStart.source ? CircuitWires.elbow(wireStart.x, wireStart.y, mouseX, mouseY) : CircuitWires.elbow(mouseX, mouseY, wireStart.x, wireStart.y);
+            g.enableScissor(leftPos + 26, topPos + 40, leftPos + 294, topPos + 160);
+            for (int layer = 0; layer < 2; layer++) CircuitWires.stroke(g::fill, path, wireColor(term, channel), layer == 0, false);
+            g.disableScissor();
+        }
         for (int i = 0; i < 17; i++) {
             int x = swatchX(i), c = i == 16 ? -1 : i;
             if (c == channel) g.fill(x - 1, topPos + 22, x + 9, topPos + 32, 0xFFFFFFFF);
-            if (c < 0) for (int k = 0; k < 8; k++) g.fill(x + k, topPos + 23, x + k + 1, topPos + 31, 0xFF000000 | Mth.hsvToRgb(k / 8f, 1, 1));
+            if (c < 0) CircuitWires.swatch(g::fill, x, topPos + 23, 8);
             else g.fill(x, topPos + 23, x + 8, topPos + 31, 0xFF000000 | DyeColor.byId(c).getTextColor());
         }
         Pin hot = pinAt(mouseX, mouseY);
@@ -373,6 +421,14 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         }
         int n = nodeAt(mx, my);
         if (n >= 0) return itemOf(design.nodes.get(n)).getDescription();
+        boolean[] under = inWires(mx, my) ? routes().at(mx, my, ox(), oy()) : null;
+        for (int i = 0; under != null && i < under.length; i++) {
+            if (!under[i]) continue;
+            // a net's wires all carry the one value; only a wire with a terminal end has a channel
+            Circuit.Wire w = design.wires.get(i);
+            Component value = Component.literal(val(design.wireValue(w, liveIn)));
+            return w.from() >= 0 && w.to() >= 0 ? value : Component.empty().append(chanName(w.channel())).append(" = ").append(value);
+        }
         List<Integer> pal = palette();
         int i = (mx - leftPos - 8) / 18 + (my - topPos - 166) / 18 * 16;
         if (mx >= leftPos + 8 && my >= topPos + 166 && (mx - leftPos - 8) / 18 < 16 && i >= 0 && i < pal.size()) return item(pal.get(i)).getDescription();
@@ -384,9 +440,14 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         if (button == 0 && swatchAt(mx, my) > -2) channel = swatchAt(mx, my);
         else if (button == 0 && p != null) wireStart = p; else if (button == 1) {
             int n = nodeAt(mx, my);
+            boolean[] cut = p == null && n < 0 && inWires(mx, my) ? routes().at((int) mx, (int) my, ox(), oy()) : null;
             if (p != null) design.clearPin(p.source, p.id, p.port);
             else if (n >= 0) design.removeNode(n);
-            else return false;
+            else if (cut != null) { // the wires running under the mouse: the ones that are lit
+                List<Circuit.Wire> kept = new ArrayList<>();
+                for (int i = 0; i < cut.length; i++) if (!cut[i]) kept.add(design.wires.get(i));
+                design.wires = kept;
+            } else return false;
             sel = -1;
             updateBoxes();
             send();
@@ -396,16 +457,19 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
             if (mx >= leftPos + 8 && my >= topPos + 166 && col < 16 && i >= 0 && i < pal.size()) paletteDrag = pal.get(i);
             else if (nodeAt(mx, my) >= 0) {
                 sel = dragNode = nodeAt(mx, my);
-                dragX = design.nodes.get(sel).x;
-                dragY = design.nodes.get(sel).y;
-                dragDx = dragDy = 0;
+                grabX = mx - ox() - design.nodes.get(sel).x;
+                grabY = my - oy() - design.nodes.get(sel).y;
                 dragMoved = false;
                 updateBoxes();
             } else if (inField(mx, my)) {
                 sel = -1;
                 updateBoxes();
             }
-        } else return button == 2;
+        } else if (button == 2) {
+            panning = true;
+            panGrabX = mx - panX;
+            panGrabY = my - panY;
+        } else return false;
         return true;
     }
 
@@ -492,16 +556,14 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
 
     @Override
     public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-        if (!sidesTab && button == 2) {
-            panX += dx;
-            panY += dy;
+        // both follow the mouse's place, not its steps: the node (or the view) stays under the point it was taken by
+        if (!sidesTab && button == 2 && panning) {
+            panX = x - panGrabX;
+            panY = y - panGrabY;
             return true;
         }
         if (button == 0 && dragNode >= 0 && dragNode < design.nodes.size()) {
-            dragDx += dx;
-            dragDy += dy;
-            dragMoved = true;
-            design.moveNode(dragNode, dragX + (int) Math.round(dragDx), dragY + (int) Math.round(dragDy));
+            dragTo(x, y);
             return true;
         }
         if (!pressed) return super.mouseDragged(x, y, button, dx, dy);
@@ -511,10 +573,19 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         return true;
     }
 
+    /** Puts the dragged node where the mouse now holds it, on the lattice. */
+    private void dragTo(double x, double y) {
+        Circuit.Node n = design.nodes.get(dragNode);
+        int nx = CircuitWires.snap((int) Math.round(x - ox() - grabX)), ny = CircuitWires.snap((int) Math.round(y - oy() - grabY));
+        dragMoved |= nx != n.x || ny != n.y;
+        design.moveNode(dragNode, nx, ny);
+    }
+
     @Override
     public boolean mouseReleased(double x, double y, int button) {
+        if (button == 2) panning = false;
         if (paletteDrag >= 0 && button == 0) {
-            if (inField(x, y) && design.addNode(paletteDrag == PAL ? null : GateOp.values()[paletteDrag], (int) x - ox() - NW / 2, (int) y - oy() - 8) >= 0) send();
+            if (inField(x, y) && design.addNode(paletteDrag == PAL ? null : GateOp.values()[paletteDrag], CircuitWires.snap((int) x - ox() - NW / 2), CircuitWires.snap((int) y - oy() - 8)) >= 0) send();
             paletteDrag = -1;
             return true;
         }
@@ -528,6 +599,7 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
             return true;
         }
         if (dragNode >= 0 && button == 0) {
+            if (dragMoved && dragNode < design.nodes.size()) dragTo(x, y);
             if (dragMoved) send();
             dragNode = -1;
             return true;

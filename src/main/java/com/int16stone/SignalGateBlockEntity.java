@@ -85,11 +85,11 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
         WireEnd.propagate(level, ends.get(op.inputs()).node());
     }
 
-    /** Menu data: 0..2 port channels, 3 length, 4 period, 5 strength. The server clamps what the menu sets. */
+    /** Menu data: 0..2 port channels, 3 length, 4 period, 5 strength, 6 random min, 7 random max. The server clamps what the menu sets. */
     private final ContainerData data = new ContainerData() {
         @Override
         public int get(int i) {
-            return i < 3 ? (i < channels.length ? channels[i] : -1) : i == 3 ? length : i == 4 ? period : strength;
+            return i < 3 ? (i < channels.length ? channels[i] : -1) : i == 3 ? length : i == 4 ? period : i == 5 ? strength : i == 6 ? st.lo : st.hi;
         }
 
         @Override
@@ -99,7 +99,9 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
                 channels[i] = Mth.clamp(v, -1, SignalNetwork.CHANNELS - 1);
             } else if (i == 3) length = Mth.clamp(v, 0, MAX_TIMER);
             else if (i == 4) period = Mth.clamp(v, 0, MAX_TIMER);
-            else strength = Mth.clamp(v, SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
+            else if (i == 5) strength = Mth.clamp(v, SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
+            else if (i == 6) st.lo = Mth.clamp(v, SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
+            else st.hi = Mth.clamp(v, SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
             sync();
             if (level == null || level.isClientSide) return;
             evaluate();
@@ -197,6 +199,8 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
         tag.putIntArray("channels", channels);
         tag.putInt("q", st.q);
         tag.putBoolean("prev", st.prev);
+        tag.putInt("lo", st.lo);
+        tag.putInt("hi", st.hi);
         tag.putInt("length", length);
         tag.putInt("period", period);
         tag.putInt("strength", strength);
@@ -213,6 +217,8 @@ public class SignalGateBlockEntity extends BlockEntity implements MenuProvider, 
         for (int i = 0; i < channels.length; i++) channels[i] = i < c.length ? Mth.clamp(c[i], -1, SignalNetwork.CHANNELS - 1) : -1;
         st.q = Mth.clamp(tag.getInt("q"), SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL);
         st.prev = tag.getBoolean("prev");
+        st.lo = tag.contains("lo") ? Mth.clamp(tag.getInt("lo"), SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL) : SignalNetwork.MIN_SIGNAL;
+        st.hi = tag.contains("hi") ? Mth.clamp(tag.getInt("hi"), SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL) : SignalNetwork.MAX_SIGNAL;
         length = tag.contains("length") ? Mth.clamp(tag.getInt("length"), 0, MAX_TIMER) : 10;
         period = tag.contains("period") ? Mth.clamp(tag.getInt("period"), 0, MAX_TIMER) : 20;
         strength = tag.contains("strength") ? Mth.clamp(tag.getInt("strength"), SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL) : 1;

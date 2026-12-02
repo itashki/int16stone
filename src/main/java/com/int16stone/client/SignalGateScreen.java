@@ -14,17 +14,26 @@ import net.minecraft.world.item.DyeColor;
 
 public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
     private final Button[] buttons = new Button[3];
-    private final EditBox[] boxes = new EditBox[3];
+    private final EditBox[] boxes = new EditBox[5];
     private boolean loading; // setValue always fires the responder; a fill must not send
 
     public SignalGateScreen(SignalGateMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
         imageWidth = menu.op == GateOp.TIMER ? 200 : 176; // room for the timer's "Signal strength" label
-        imageHeight = 28 + (menu.op.inputs() + 1) * 22 + (menu.op == GateOp.TIMER ? 66 : 0);
+        imageHeight = 28 + (menu.op.inputs() + 1) * 22 + (menu.op == GateOp.TIMER ? 66 : menu.op == GateOp.RANDOM ? 44 : 0);
     }
 
     private static Component portName(String key) {
         return Component.translatable("gui.int16stone.gate.port." + key.toLowerCase(Locale.ROOT));
+    }
+
+    /** The first editable menu field (0 timer, 3 random, -1 none) and how many follow. */
+    private int first() {
+        return menu.op == GateOp.TIMER ? 0 : menu.op == GateOp.RANDOM ? 3 : -1;
+    }
+
+    private int count() {
+        return menu.op == GateOp.TIMER ? 3 : 2;
     }
 
     private int click(int id) {
@@ -42,15 +51,15 @@ public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
                     b -> click(port * 17 + (menu.slot(port) + 2) % 17)) // -1 -> 0 -> ... -> 15 -> -1
                     .bounds(leftPos + 8, topPos + 20 + p * 22, imageWidth - 16, 20).build());
         }
-        if (menu.op != GateOp.TIMER) return;
-        for (int f = 0; f < 3; f++) {
+        if (first() < 0) return;
+        for (int f = first(); f < first() + count(); f++) {
             int field = f;
-            EditBox box = new EditBox(font, leftPos + 110, topPos + 28 + ports * 22 + f * 22, 60, 16, title);
-            // strength (field 2) takes a minus sign; length and period are never negative
-            box.setFilter(s -> s.matches(field == 2 ? "-?\\d{0,6}" : "\\d{0,5}"));
+            EditBox box = new EditBox(font, leftPos + 110, topPos + 28 + ports * 22 + (f - first()) * 22, 60, 16, title);
+            // strength (field 2) and the random range take a minus sign; length and period are never negative
+            box.setFilter(s -> s.matches(field >= 2 ? "-?\\d{0,6}" : "\\d{0,5}"));
             box.setResponder(s -> {
                 if (loading || s.isEmpty() || s.equals("-")) return;
-                int min = field == 2 ? SignalNetwork.MIN_SIGNAL : 0;
+                int min = field >= 2 ? SignalNetwork.MIN_SIGNAL : 0;
                 click(SignalGateMenu.timerButton(field, Math.max(min, Math.min(Short.MAX_VALUE, Integer.parseInt(s)))));
             });
             boxes[f] = addRenderableWidget(box);
@@ -60,8 +69,8 @@ public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
     @Override
     protected void containerTick() {
         // data slots arrive after init, so the boxes follow them whenever they are not being typed in
-        if (menu.op == GateOp.TIMER)
-            for (int f = 0; f < 3; f++) if (!boxes[f].isFocused()) {
+        if (first() >= 0)
+            for (int f = first(); f < first() + count(); f++) if (!boxes[f].isFocused()) {
                 loading = true;
                 boxes[f].setValue(Integer.toString(menu.slot(3 + f)));
                 loading = false;
@@ -89,10 +98,9 @@ public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         g.drawString(font, title, titleLabelX, titleLabelY, 0xFFFFFF, false);
-        if (menu.op != GateOp.TIMER) return;
+        if (first() < 0) return;
         int y = 32 + (menu.op.inputs() + 1) * 22;
-        g.drawString(font, portName("length"), 8, y, 0xFFFFFF, false);
-        g.drawString(font, portName("period"), 8, y + 22, 0xFFFFFF, false);
-        g.drawString(font, portName("strength"), 8, y + 44, 0xFFFFFF, false);
+        String[] names = {"length", "period", "strength", "min", "max"};
+        for (int f = first(); f < first() + count(); f++) g.drawString(font, portName(names[f]), 8, y + (f - first()) * 22, 0xFFFFFF, false);
     }
 }

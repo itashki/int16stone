@@ -27,6 +27,20 @@ class GateOpTest {
         }
     }
 
+    @Test void randomHonoursItsRange() {
+        State st = new State();
+        st.lo = 5;
+        st.hi = 7;
+        for (int i = 0; i < 1000; i++) {
+            int v = RANDOM.eval(new int[0], st, 0, Overflow.SATURATE);
+            assertTrue(v >= 5 && v <= 7);
+        }
+        st.lo = 9;
+        st.hi = 3; // swapped bounds still work
+        int v = RANDOM.eval(new int[0], st, 0, Overflow.SATURATE);
+        assertTrue(v >= 3 && v <= 9);
+    }
+
     @Test void explodesOnRealZeroOnly() {
         assertTrue(DIVIDE.explodes(new int[] {5, 0}));
         assertTrue(MODULO.explodes(new int[] {5, 0}));

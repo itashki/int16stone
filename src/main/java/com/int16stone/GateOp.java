@@ -17,6 +17,8 @@ public enum GateOp {
     public static final class State {
         public int q;
         public boolean prev;
+        /** The RANDOM gate's output range. */
+        public int lo = SignalNetwork.MIN_SIGNAL, hi = SignalNetwork.MAX_SIGNAL;
     }
 
     private static final int NONE = SignalNetwork.NONE;
@@ -44,7 +46,7 @@ public enum GateOp {
      * replaced NONE). Returns the output, NONE for no signal. {@code st} is only touched by flip-flops.
      */
     public int eval(int[] in, State st, long time, Overflow mode) {
-        if (this == RANDOM) return ThreadLocalRandom.current().nextInt(SignalNetwork.MIN_SIGNAL, SignalNetwork.MAX_SIGNAL + 1);
+        if (this == RANDOM) return ThreadLocalRandom.current().nextInt(Math.min(st.lo, st.hi), Math.max(st.lo, st.hi) + 1);
         boolean any = false;
         for (int v : in) any |= v != NONE;
         if (this != TIMER && !any) return NONE;

@@ -8,15 +8,15 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Slotless gate menu. Data slots: 0..2 the port channels (-1..15; inputs, then the output), 3 length, 4 period, 5 strength.
+ * Slotless gate menu. Data slots: 0..2 the port channels (-1..15; inputs, then the output), 3 length, 4 period, 5 strength, 6 random min, 7 random max.
  * Button ids: {@code port * 17 + channel + 1} (below {@link #TIMER_BASE}), or {@link #timerButton}.
  */
 public class SignalGateMenu extends AbstractContainerMenu {
-    public static final int SLOTS = 6, TIMER_BASE = 64;
+    public static final int SLOTS = 8, TIMER_BASE = 64;
     /** Timer values are offset by VALUE_OFFSET so a negative strength still encodes inside its field. */
     private static final int VALUE_OFFSET = 1 << 15, TIMER_RANGE = 1 << 16;
 
-    /** Button id that sets timer field (0 length, 1 period, 2 strength) to {@code value}, in SignalNetwork's int16 range. */
+    /** Button id that sets timer field (0 length, 1 period, 2 strength, 3 random min, 4 random max) to {@code value}, in SignalNetwork's int16 range. */
     public static int timerButton(int field, int value) {
         return TIMER_BASE + field * TIMER_RANGE + value + VALUE_OFFSET;
     }
@@ -47,7 +47,7 @@ public class SignalGateMenu extends AbstractContainerMenu {
             return true;
         }
         int field = (id - TIMER_BASE) / TIMER_RANGE;
-        if (op != GateOp.TIMER || field > 2) return false;
+        if (op == GateOp.TIMER ? field > 2 : op != GateOp.RANDOM || field < 3 || field > 4) return false;
         data.set(3 + field, (id - TIMER_BASE) % TIMER_RANGE - VALUE_OFFSET);
         return true;
     }

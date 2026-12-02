@@ -113,9 +113,11 @@ class GateOpTest {
         assertEquals(5, e(ADD, 5, NONE));
         assertEquals(NONE, e(NOT, NONE));
         State st = new State();
-        st.q = 1;
-        assertEquals(NONE, SR_LATCH.eval(new int[] {NONE, NONE}, st, 0, Overflow.SATURATE));
-        assertEquals(1, st.q);
+        st.q = 7;
+        assertEquals(7, SR_LATCH.eval(new int[] {NONE, NONE}, st, 0, Overflow.SATURATE)); // a flip-flop keeps emitting what it stores
+        assertEquals(7, st.q);
+        assertEquals(7, D_FLIP_FLOP.eval(new int[] {NONE, NONE}, st, 0, Overflow.SATURATE));
+        assertEquals(7, T_FLIP_FLOP.eval(new int[] {NONE}, st, 0, Overflow.SATURATE));
     }
 
     @Test void arithmeticOverflow() {
@@ -174,9 +176,10 @@ class GateOpTest {
 
     @Test void srLatch() {
         State st = new State();
-        int[] set = {1, 0}, reset = {0, 1}, hold = {0, 0}, both = {1, 1};
-        assertEquals(1, SR_LATCH.eval(set, st, 0, Overflow.SATURATE));
-        assertEquals(1, SR_LATCH.eval(hold, st, 0, Overflow.SATURATE));
+        int[] set = {-42, 0}, reset = {0, 1}, hold = {0, 0}, both = {1, 1};
+        assertEquals(-42, SR_LATCH.eval(set, st, 0, Overflow.SATURATE)); // stores the value on S
+        assertEquals(-42, SR_LATCH.eval(hold, st, 0, Overflow.SATURATE));
+        assertEquals(9, SR_LATCH.eval(new int[] {9, 0}, st, 0, Overflow.SATURATE)); // a new S value replaces it
         assertEquals(0, SR_LATCH.eval(reset, st, 0, Overflow.SATURATE));
         assertEquals(0, SR_LATCH.eval(both, st, 0, Overflow.SATURATE));
     }
@@ -192,10 +195,12 @@ class GateOpTest {
 
     @Test void tFlipFlop() {
         State st = new State();
-        assertEquals(1, T_FLIP_FLOP.eval(new int[] {1}, st, 0, Overflow.SATURATE));
-        assertEquals(1, T_FLIP_FLOP.eval(new int[] {1}, st, 0, Overflow.SATURATE));
-        assertEquals(1, T_FLIP_FLOP.eval(new int[] {0}, st, 0, Overflow.SATURATE));
-        assertEquals(0, T_FLIP_FLOP.eval(new int[] {1}, st, 0, Overflow.SATURATE));
+        assertEquals(300, T_FLIP_FLOP.eval(new int[] {300}, st, 0, Overflow.SATURATE)); // toggles on to the value on T
+        assertEquals(300, T_FLIP_FLOP.eval(new int[] {5}, st, 0, Overflow.SATURATE));
+        assertEquals(300, T_FLIP_FLOP.eval(new int[] {0}, st, 0, Overflow.SATURATE));
+        assertEquals(0, T_FLIP_FLOP.eval(new int[] {5}, st, 0, Overflow.SATURATE));
+        T_FLIP_FLOP.eval(new int[] {NONE}, st, 0, Overflow.SATURATE);
+        assertEquals(-5, T_FLIP_FLOP.eval(new int[] {-5}, st, 0, Overflow.SATURATE));
     }
 
     private static int t(long time, int length, int period) {

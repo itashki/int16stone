@@ -91,6 +91,9 @@ public enum GateOp {
         return v == NONE && port < settings.length ? settings[port] : v;
     }
 
+    /** True for the flip-flops: they keep emitting what they store even while no input has a signal. */
+    public boolean remembers() { return this == SR_LATCH || this == D_FLIP_FLOP || this == T_FLIP_FLOP; }
+
     private static boolean truthy(int v) { return v != 0; }
 
     private static int fit(int v, Overflow mode) {
@@ -114,7 +117,7 @@ public enum GateOp {
         if (this == DELAY) return delay(st, in[0], in[1] == NONE ? 0 : in[1], time); // no signal is delayed like any value
         boolean any = false;
         for (int v : in) any |= v != NONE;
-        if (this != TIMER && !any) return NONE;
+        if (this != TIMER && !any && !remembers()) return NONE;
         int a = in[0] == NONE ? 0 : in[0];
         int b = in.length > 1 && in[1] != NONE ? in[1] : 0;
         return switch (this) {
@@ -144,7 +147,7 @@ public enum GateOp {
             case SHIFT_RIGHT -> a >> Math.max(0, Math.min(16, b));
             case SR_LATCH -> {
                 if (truthy(b)) st.q = 0;
-                else if (truthy(a)) st.q = 1;
+                else if (truthy(a)) st.q = a;
                 yield st.q;
             }
             case D_FLIP_FLOP -> {
@@ -153,7 +156,7 @@ public enum GateOp {
                 yield st.q;
             }
             case T_FLIP_FLOP -> {
-                if (truthy(a) && !st.prev) st.q = 1 - st.q;
+                if (truthy(a) && !st.prev) st.q = truthy(st.q) ? 0 : a;
                 st.prev = truthy(a);
                 yield st.q;
             }

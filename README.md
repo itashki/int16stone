@@ -71,7 +71,8 @@ coil's colour sets the channel it carries:
 
 Wires can be recoloured by crafting them with dye or by right-clicking them
 with dye. The Wire Cutter cuts all the wires of a post or connector, or only
-the wire you aim at.
+the wire you aim at. While you hold it, the wires a click would cut are
+highlighted.
 
 Wire limits:
 

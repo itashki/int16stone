@@ -29,7 +29,8 @@ public class WrenchItem extends Item {
 
     /** Tools whose useOn must reach the block, so a click with them does not open its GUI. */
     static boolean actsOnBlocks(ItemStack stack) {
-        return stack.getItem() instanceof WrenchItem || stack.getItem() instanceof WireCoilItem || stack.getItem() instanceof PunchCardItem;
+        return stack.getItem() instanceof WrenchItem || stack.getItem() instanceof WireCoilItem || stack.getItem() instanceof PunchCardItem
+                || stack.getItem() instanceof WireCutterItem;
     }
 
     /** The pickup runs here, not in useOn: NeoForge defers block updates (a connector breaking) until a server useOn ends, which is after the capture. */

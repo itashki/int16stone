@@ -4,8 +4,11 @@ import com.int16stone.Int16stone;
 import com.int16stone.SignalNetwork;
 import com.int16stone.WireCoilItem;
 import com.int16stone.WireEnd;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.ryanhcode.sable.companion.ClientSubLevelAccess;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import java.util.Map;
@@ -14,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -52,6 +56,16 @@ final class WireRenderer {
 
     // sizes as art/Textures.java draws them
     private static final Look PLAIN = Look.of("wire", 1, 4), MULTI = Look.of("multi_wire", 2, 16), BIG = Look.of("big_wire", 3, 24);
+
+    // The rim's render type: flat and full-bright like the leash it borrows its shader from, but culled, so a tube drawn
+    // inside out shows only its far sides, which is the part that sticks out past the wire.
+    private static final RenderType RIM = RenderType.create("int16stone_wire_rim", DefaultVertexFormat.POSITION_COLOR_LIGHTMAP,
+            VertexFormat.Mode.QUADS, 1536, RenderType.CompositeState.builder().setShaderState(RenderStateShard.RENDERTYPE_LEASH_SHADER)
+                    .setTextureState(RenderStateShard.NO_TEXTURE).setCullState(RenderStateShard.CULL)
+                    .setLightmapState(RenderStateShard.LIGHTMAP).createCompositeState(false));
+
+    /** A rim round a wire: how far it sticks out, in pixels on screen as seen from {@code eye} (in the block's frame), and its colour. */
+    private record Rim(Vector3f eye, float pixels, int color) {}
 
     private WireRenderer() {}
 
@@ -107,7 +121,22 @@ final class WireRenderer {
                 // passes through shade. With an end on a sub-level the frames differ, so the light just runs from end to end.
                 boolean sample = here == null && farSub == null;
                 int farLight = LevelRenderer.getLightColor(level, far.pos());
-                tube(buffers, pose.last(), level, pos, start, d, len, down, link.getValue(), sample, packedLight, farLight);
+                int channel = link.getValue();
+                if (!ReaderHud.aims(from, id)) {
+                    tube(buffers, pose.last(), level, pos, start, d, len, down, channel, null, sample, packedLight, farLight);
+                    continue;
+                }
+                // the wire a held tool aims at: lit up whatever light it hangs in, inside a white rim whose dark edge
+                // keeps it visible against snow and clouds; the rim is as wide on screen at any distance
+                int bright = LightTexture.FULL_BRIGHT;
+                tube(buffers, pose.last(), level, pos, start, d, len, down, channel, null, false, bright, bright);
+                Minecraft mc = Minecraft.getInstance();
+                Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
+                if (here != null) eye = here.renderPose(partialTick).transformPositionInverse(eye);
+                Vector3f e = eye.subtract(Vec3.atLowerCornerOf(pos)).toVector3f();
+                float pixels = Math.max(2, mc.getWindow().getHeight() / 360f);
+                tube(buffers, pose.last(), level, pos, start, d, len, down, channel, new Rim(e, pixels, 0xFFFFFFFF), false, bright, bright);
+                tube(buffers, pose.last(), level, pos, start, d, len, down, channel, new Rim(e, pixels * 1.5f, 0xFF000000), false, bright, bright);
             }
         }
         return wound;
@@ -117,17 +146,26 @@ final class WireRenderer {
         return channel == SignalNetwork.BIG ? BIG : channel == SignalNetwork.MULTI ? MULTI : PLAIN;
     }
 
-    /** One wire as a textured square tube along its sagging line; the entity shader lights its top and shades its underside. */
+    /**
+     * One wire as a textured square tube along its sagging line; the entity shader lights its top and shades its underside.
+     * With a {@code rim} it is that rim instead: the same tube, wider, flat, full-bright and inside out.
+     */
     private static void tube(MultiBufferSource buffers, PoseStack.Pose pose, Level level, BlockPos origin, Vec3 start, Vec3 d,
-            float len, Vec3 down, int channel, boolean sample, int light0, int light1) {
+            float len, Vec3 down, int channel, Rim rim, boolean sample, int light0, int light1) {
         if (len < 1e-3f) return;
         Look look = look(channel);
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(look.texture()));
-        int segments = channel == SignalNetwork.BIG ? Mth.clamp((int) (len / BIG_SEGMENT_LENGTH), 1, BIG_MAX_SEGMENTS) : SEGMENTS;
+        VertexConsumer vc = buffers.getBuffer(rim != null ? RIM : RenderType.entityCutoutNoCull(look.texture()));
+        int segments = channel != SignalNetwork.BIG ? SEGMENTS
+                // a rim is as wide as each ring's distance from the eye makes it, so beside a long wire its rings must be
+                // close together; a big wire is straight, so more rings draw the same line
+                : rim != null ? Math.max(1, (int) (len * 2)) : Mth.clamp((int) (len / BIG_SEGMENT_LENGTH), 1, BIG_MAX_SEGMENTS);
         // only a plain wire is tinted; the bundles carry their strands' colours in the texture
-        int color = channel < SignalNetwork.MULTI
+        int color = rim != null ? rim.color() : channel < SignalNetwork.MULTI
                 ? FastColor.ARGB32.opaque(WireCoilItem.muted(DyeColor.byId(channel).getTextureDiffuseColor())) : -1;
-        float half = look.half();
+        // how much wider a rim's tube is per block of distance from the eye: a pixel is 2 / (m11 * height) of the distance
+        float grow = rim == null ? 0
+                : rim.pixels() * 2 / (RenderSystem.getProjectionMatrix().m11() * Minecraft.getInstance().getWindow().getHeight());
+        float half = look.half(), prevHalf = half;
         Vector3f up = new Vector3f((float) -down.x, (float) -down.y, (float) -down.z);
         // the wire's centre line, one point per ring
         Vector3f[] points = new Vector3f[segments + 1];
@@ -145,6 +183,7 @@ final class WireRenderer {
             if (side.lengthSquared() < 1e-6f) dir.cross(new Vector3f(0, 0, 1), side);
             side.normalize();
             side.cross(dir, over).normalize();
+            if (rim != null) half = look.half() + grow * c.distance(rim.eye());
             float v = i == 0 ? 0 : prevV + c.distance(points[i - 1]) * 16f / look.rows();
             int light = sample ? LevelRenderer.getLightColor(level, BlockPos.containing(origin.getX() + c.x, origin.getY() + c.y, origin.getZ() + c.z))
                     : lerpLight(light0, light1, (float) i / segments);
@@ -155,6 +194,14 @@ final class WireRenderer {
                     float a0 = corner(f, true), b0 = corner(f, false), a1 = corner(f + 1, true), b1 = corner(f + 1, false);
                     float nx = (a0 + a1) / 2, ny = (b0 + b1) / 2; // the side's normal, in (side, over) terms
                     float u0 = f / 4f, u1 = (f + 1) / 4f;
+                    if (rim != null) {
+                        // the other way round, so the side faces into the tube
+                        flat(vc, pose, c, side, over, a0 * half, b0 * half, color);
+                        flat(vc, pose, c, side, over, a1 * half, b1 * half, color);
+                        flat(vc, pose, p, prevS, prevU, a1 * prevHalf, b1 * prevHalf, color);
+                        flat(vc, pose, p, prevS, prevU, a0 * prevHalf, b0 * prevHalf, color);
+                        continue;
+                    }
                     vertex(vc, pose, p, prevS, prevU, a0 * half, b0 * half, u0, prevV, color, prevLight, nx, ny);
                     vertex(vc, pose, p, prevS, prevU, a1 * half, b1 * half, u1, prevV, color, prevLight, nx, ny);
                     vertex(vc, pose, c, side, over, a1 * half, b1 * half, u1, v, color, light, nx, ny);
@@ -163,6 +210,7 @@ final class WireRenderer {
             }
             prevS.set(side);
             prevU.set(over);
+            prevHalf = half;
             prevV = v;
             prevLight = light;
         }
@@ -185,6 +233,11 @@ final class WireRenderer {
                 .setNormal(pose, side.x * nx + over.x * ny, side.y * nx + over.y * ny, side.z * nx + over.z * ny);
     }
 
+    private static void flat(VertexConsumer vc, PoseStack.Pose pose, Vector3f c, Vector3f side, Vector3f over, float a, float b, int color) {
+        vc.addVertex(pose, c.x + side.x * a + over.x * b, c.y + side.y * a + over.y * b, c.z + side.z * a + over.z * b)
+                .setColor(color).setLight(LightTexture.FULL_BRIGHT);
+    }
+
     /** The wire's centre at {@code t} (0-1), in the block's frame. */
     private static Vector3f point(Vec3 start, Vec3 d, float len, Vec3 down, int channel, float t) {
         float sag = (float) WireCoilItem.sag(t, len, channel);
@@ -197,7 +250,10 @@ final class WireRenderer {
                 (int) Mth.lerp(t, LightTexture.sky(a), LightTexture.sky(b)));
     }
 
-    /** A thick two-ribbon highlight from {@code from} (world space) along {@code d}, in the wire's colour; a zero {@code down} draws it straight. */
+    /**
+     * The preview of the wire a held coil would place: two thick ribbons from {@code from} (world space) along {@code d},
+     * in the wire's colour; a zero {@code down} draws them straight.
+     */
     static void glow(RenderLevelStageEvent event, Vec3 from, Vec3 d, Vec3 down, int channel) {
         Minecraft mc = Minecraft.getInstance();
         float len = (float) d.length();

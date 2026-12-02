@@ -80,7 +80,6 @@ public class Int16stoneClient {
     @SubscribeEvent
     public static void previewWire(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
         if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_PARTICLES) WirePreview.render(event);
-        ReaderHud.highlight(event);
     }
 
     @SubscribeEvent

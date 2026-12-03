@@ -125,7 +125,8 @@ public class InstrumentBlockEntity extends BlockEntity implements PostHost {
     }
 
     private void send(int signal) {
-        if (level == null) return;
+        // the casing has a pin but plays nothing
+        if (level == null || !(getBlockState().getBlock() instanceof InstrumentBlock b) || b.instrument == null) return;
         // a block event's two numbers travel as one byte each: the high byte and the low byte; no signal goes out as 0, silence
         int v = signal == SignalNetwork.NONE ? 0 : signal & 0xffff;
         level.blockEvent(worldPosition, getBlockState().getBlock(), v >> 8, v & 0xff);
@@ -171,7 +172,7 @@ public class InstrumentBlockEntity extends BlockEntity implements PostHost {
         if (level != null && level.isClientSide && !heard && tag.contains("note")) {
             heard = true;
             int signal = tag.getInt("note");
-            if (getBlockState().getBlock() instanceof InstrumentBlock block && !block.instrument.drum && signal != SignalNetwork.NONE && !Instrument.decode(signal).silent()) {
+            if (getBlockState().getBlock() instanceof InstrumentBlock block && block.instrument != null && !block.instrument.drum && signal != SignalNetwork.NONE && !Instrument.decode(signal).silent()) {
                 InstrumentBlock.sink.note(level, worldPosition, block.instrument, signal);
             }
         }

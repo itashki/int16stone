@@ -195,12 +195,14 @@ public final class Int16stone {
             .map(i -> BLOCKS.register(i.id, () -> new InstrumentBlock(i, BlockBehaviour.Properties.of().strength(0.8f)
                     .sound(SoundType.WOOD).noOcclusion()))).toList();
     public static final List<DeferredHolder<Item, Item>> INSTRUMENT_ITEMS = INSTRUMENTS.stream().map(Int16stone::item).toList();
-    /** Cut into any instrument on a stonecutter. */
-    public static final DeferredHolder<Item, Item> INSTRUMENT_BODY = ITEMS.register("instrument_body",
-            () -> new Item(new Item.Properties()));
+    /** The blank instrument, cut into any instrument on a stonecutter; its pin takes a wire but it does nothing. */
+    public static final DeferredHolder<Block, InstrumentCasingBlock> INSTRUMENT_CASING = BLOCKS.register("instrument_casing",
+            () -> new InstrumentCasingBlock(BlockBehaviour.Properties.of().strength(0.8f).sound(SoundType.WOOD).noOcclusion()));
+    public static final DeferredHolder<Item, Item> INSTRUMENT_CASING_ITEM = item(INSTRUMENT_CASING);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<InstrumentBlockEntity>> INSTRUMENT_BE =
             BLOCK_ENTITIES.register("instrument", () -> BlockEntityType.Builder.of(InstrumentBlockEntity::new,
-                    INSTRUMENTS.stream().map(DeferredHolder::get).toArray(Block[]::new)).build(null));
+                    java.util.stream.Stream.concat(INSTRUMENTS.stream(), java.util.stream.Stream.of(INSTRUMENT_CASING))
+                            .map(DeferredHolder::get).toArray(Block[]::new)).build(null));
 
     /** Every block entity type whose posts hold wires: the wire renderer and Create's schematic hooks cover each. */
     public static List<BlockEntityType<? extends BlockEntity>> postTypes() {
@@ -357,7 +359,7 @@ public final class Int16stone {
                 for (var gate : GATE_ITEMS) event.accept(gate.get());
                 event.accept(SIGNAL_CIRCUIT_ITEM.get());
                 event.accept(SIGNAL_LAMP_ITEM.get());
-                event.accept(INSTRUMENT_BODY.get());
+                event.accept(INSTRUMENT_CASING_ITEM.get());
                 for (var instrument : INSTRUMENT_ITEMS) event.accept(instrument.get());
             }
         });

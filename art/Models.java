@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * Writes the models that are built from boxes: the plates (gates and signal devices, with their blockstates),
  * the connector, the big connector and its reel, the Punch Card Table, the Punch Card Archive, the Signal Lamp and
- * the Signal Contact (with its blockstate) and the instruments (body, jaws, item models and blockstates).
+ * the Signal Contact (with its blockstate) and the instruments and the Instrument Casing (body, jaws, item models and blockstates).
  * Run from the repo root: java art/Models.java
  * This file is the editable source of those models; it stands in for their .bbmodel files. Textures: art/Textures.java.
  */
@@ -533,6 +533,12 @@ public class Models {
             write(ASSETS + "models/item/" + id + ".json", item.append("}\n}").toString());
             blockstate(id, FACING);
         }
+        // the Instrument Casing: a blank instrument whose jaws never open, so they are part of its one model
+        String casing = "instrument_casing";
+        model(casing, tex("instrument_closed"), null, List.of(), "front", tex(casing + "_front"), "side", tex(casing + "_side"),
+                "top", tex(casing + "_top"), "particle", tex(casing + "_side"));
+        write(ASSETS + "models/item/" + casing + ".json", "{\n  \"parent\": \"" + tex(casing) + "\"\n}");
+        blockstate(casing, FACING);
     }
 
     public static void main(String[] a) throws Exception {

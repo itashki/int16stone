@@ -206,7 +206,7 @@ charges the connector's item and one wire coil per wire.
 
 - All int16stone items are in the **int16stone** creative tab.
 - Wire coils use the tag `int16stone:wire_coils` in recipes.
-- Instruments are cut from an **Instrument Body** (`instrument_body`) in a stonecutter.
+- Instruments are cut from an **Instrument Casing** (`instrument_casing`) in a stonecutter. The casing is a plain grey instrument whose pin takes a wire but plays nothing.
 - Dye recipes for each colour live in `src/main/resources/data/int16stone/recipe/dye/`.
 - Each block and item has a recipe in `src/main/resources/data/int16stone/recipe/`.
 

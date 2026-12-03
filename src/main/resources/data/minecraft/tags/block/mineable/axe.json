@@ -1,6 +1,7 @@
 {
   "values": [
     "int16stone:drafting_table",
+    "int16stone:instrument_casing",
     "int16stone:kick_drum",
     "int16stone:snare_drum",
     "int16stone:hi_hat",

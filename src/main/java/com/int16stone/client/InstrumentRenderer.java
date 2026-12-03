@@ -64,7 +64,7 @@ public class InstrumentRenderer implements BlockEntityRenderer<InstrumentBlockEn
     @Override
     public void render(InstrumentBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         WireRenderer.draw(be, partialTick, pose, buffers, light);
-        if (!(be.getBlockState().getBlock() instanceof InstrumentBlock block)) return;
+        if (!(be.getBlockState().getBlock() instanceof InstrumentBlock block) || block.instrument == null) return; // the casing's mouth stays shut
         // ease toward the sound's openness: quick to open, a little slower to close
         long now = System.nanoTime();
         float dt = be.mouthTime == 0 ? 0 : Math.min(0.1f, (now - be.mouthTime) / 1e9f);

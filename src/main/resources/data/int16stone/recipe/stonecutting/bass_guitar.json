@@ -1,7 +1,7 @@
 {
   "type": "minecraft:stonecutting",
   "ingredient": {
-    "item": "int16stone:instrument_body"
+    "item": "int16stone:instrument_casing"
   },
   "result": {
     "id": "int16stone:bass_guitar",

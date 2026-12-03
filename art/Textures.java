@@ -1041,7 +1041,8 @@ public class Textures {
     static final int[] DRUMS = {0x6e1a14, 0xa02c20, 0xc84a34, 0xee8a66}, BASS = {0x23246a, 0x3a3aa0, 0x5c5ccc, 0xa2a2f2},
         KEYS = {SL0, SL2, SL3, 0x6a7080}, STRINGS = {0x1c4a2a, 0x2c7040, 0x449a5a, 0x8cd49a}, WIND = {CYAN0, 0x23809a, CYAN1, CYAN3},
         SYNTH = {0x4a1a6a, 0x7430a0, 0xa052d0, 0xd8a2f6}, GUITAR = {0x8a5a10, 0xc48a1c, 0xe8b43a, 0xf8dc86},
-        VOICE = {0x842a52, 0xb84474, 0xe0669a, 0xf9b4d0};
+        VOICE = {0x842a52, 0xb84474, 0xe0669a, 0xf9b4d0},
+        CASING = {IR2, ST1, ST3, ST5}; // the Instrument Casing: bare stone grey, no family yet
     static final int GOLD0 = 0x8a5a14, GOLD1 = 0xc8922a, GOLD2 = 0xf0c84a, GOLD3 = 0xfff0a0;                 // brass and bronze
     static final Object[][] INSTRUMENTS = {
         {"kick_drum", DRUMS}, {"snare_drum", DRUMS}, {"hi_hat", DRUMS}, {"crash_cymbal", DRUMS}, {"synth_bass", BASS}, {"bass_guitar", BASS},
@@ -1630,14 +1631,6 @@ public class Textures {
                 "................");
     }
 
-    /** The Instrument Body: a bare copper casing with the steel mouth shut, before a stonecutter gives it its family. */
-    static Tex instrumentBody() {
-        Tex t = instrumentFront("instrument_body", new int[] {CU0, CU1, CU2, CU3});
-        for (int[] p : new int[][] {{0, 0}, {15, 0}, {0, 15}, {15, 15}}) t.clear(p[0], p[1]);
-        t.set(7, 13, OUT2); t.set(8, 13, OUT1); // the redstone in it
-        return t;
-    }
-
     /** The Portable Signal Reader: a slate handset with a lit screen, two keys and a copper probe on top. */
     static Tex portableReader() {
         Tex t = new Tex();
@@ -1733,6 +1726,10 @@ public class Textures {
             put("block/" + id + "_side", instrumentSide(id, family));
             put("block/" + id + "_top", instrumentTop(id, family));
         }
+        // the Instrument Casing: a blank instrument, no emblem on its sides and no picture on its top
+        put("block/instrument_casing_front", instrumentFront("instrument_casing", CASING));
+        put("block/instrument_casing_side", body(CASING, "instrument_casing".hashCode()));
+        put("block/instrument_casing_top", body(CASING, "instrument_casing".hashCode() + 5));
         put("item/wire_coil", spool(0));
         put("item/wire_coil_wire", spoolWire(null, 0));
         put("item/multi_wire_coil_wire", spoolWire(MULTI_STRANDS, 0));
@@ -1740,7 +1737,6 @@ public class Textures {
         put("item/big_wire_coil_wire", spoolWire(BIG_STRANDS, 1));
         put("item/portable_signal_reader", portableReader());
         put("item/wire_cutter", wireCutter());
-        put("item/instrument_body", instrumentBody());
         put("item/signal_punch_card", punchCard(false));
         put("item/signal_punch_card_overlay", punchCard(true));
         // the card as the game shows it: manila when it is not dyed, then a few dyes
@@ -1764,11 +1760,14 @@ public class Textures {
         }
         List<String> names = new ArrayList<>(ALL.keySet());
         sheet("build/textures-gates.png", 10, names.stream().filter(n -> n.contains("signal_") && !n.contains("emitter") && !n.contains("decoder") && !n.contains("lamp") && !n.contains("contact")).toList());
-        List<String> instruments = new ArrayList<>(names.stream().filter(n -> n.startsWith("block/instrument_")).toList());
+        List<String> parts = List.of("block/instrument_socket", "block/instrument_mouth", "block/instrument_jaw");
+        List<String> instruments = new ArrayList<>();
+        for (String part : new String[] {"_front", "_side", "_top"}) instruments.add("block/instrument_casing" + part);
         for (Object[] i : INSTRUMENTS) for (String part : new String[] {"_front", "_side", "_top"}) instruments.add("block/" + i[0] + part);
         names.removeAll(instruments);
-        sheet("build/textures-instruments.png", 6, instruments.subList(3, instruments.size()));
-        sheet("build/textures-instrument-parts.png", 3, instruments.subList(0, 3));
+        names.removeAll(parts);
+        sheet("build/textures-instruments.png", 6, instruments);
+        sheet("build/textures-instrument-parts.png", 3, parts);
         sheet("build/textures-devices.png", 8, names.stream().filter(n -> n.startsWith("block/") && (!n.contains("signal_") || n.contains("emitter") || n.contains("decoder") || n.contains("lamp") || n.contains("contact"))).toList());
         sheet("build/textures-items.png", 8, names.stream().filter(n -> !n.startsWith("block/")).toList());
         System.out.println(ALL.size() + " textures");

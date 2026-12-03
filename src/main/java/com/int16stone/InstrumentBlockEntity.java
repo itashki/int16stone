@@ -16,7 +16,9 @@ import net.minecraft.world.phys.Vec3;
 /**
  * An instrument block's pin: it reads one channel (or the biggest, -1) and sends every change of the note signal to
  * nearby clients as a block event, which they play ({@link InstrumentBlock#triggerEvent}). It reads on
- * {@link SignalClock}'s sample ticks; a note with the late bit goes out one game tick later. Nothing is played for the value the pin has when the block loads.
+ * {@link SignalClock}'s sample ticks; a note with the late bit goes out one game tick later. The server plays nothing for
+ * the value the pin has when the block loads; instead a client that loads the block starts the note held there (from
+ * the update tag), so a held note sounds again after a reload or when a player comes near.
  */
 public class InstrumentBlockEntity extends BlockEntity implements PostHost {
     /** The pin tip on a block facing north, in pixels: the middle of the back socket, 1 px in from the back face. */
@@ -31,6 +33,7 @@ public class InstrumentBlockEntity extends BlockEntity implements PostHost {
     /** Client only, for the renderer: how far the mouth is open (0-1) and when that was last worked out (System.nanoTime). */
     public float mouth;
     public long mouthTime;
+    private boolean heard; // client only: the held note from the first update tag has been started
 
     public InstrumentBlockEntity(BlockPos pos, BlockState state) {
         super(Int16stone.INSTRUMENT_BE.get(), pos, state);
@@ -142,7 +145,9 @@ public class InstrumentBlockEntity extends BlockEntity implements PostHost {
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+        CompoundTag tag = saveWithoutMetadata(registries);
+        tag.putInt("note", primed ? last : reading());
+        return tag;
     }
 
     @Override
@@ -162,5 +167,13 @@ public class InstrumentBlockEntity extends BlockEntity implements PostHost {
         super.loadAdditional(tag, registries);
         channel = tag.contains("channel") ? Mth.clamp(tag.getInt("channel"), -1, SignalNetwork.CHANNELS - 1) : -1;
         WireEnd.loadAll(ends, tag);
+        // a client that just loaded the block starts the note held on it (a drum hit is not held, so it stays quiet)
+        if (level != null && level.isClientSide && !heard && tag.contains("note")) {
+            heard = true;
+            int signal = tag.getInt("note");
+            if (getBlockState().getBlock() instanceof InstrumentBlock block && !block.instrument.drum && signal != SignalNetwork.NONE && !Instrument.decode(signal).silent()) {
+                InstrumentBlock.sink.note(level, worldPosition, block.instrument, signal);
+            }
+        }
     }
 }

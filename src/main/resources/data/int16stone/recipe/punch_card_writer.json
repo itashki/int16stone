@@ -10,7 +10,7 @@
       "item": "minecraft:stone"
     },
     "K": {
-      "item": "int16stone:signal_punch_card"
+      "tag": "int16stone:signal_punch_cards"
     },
     "R": {
       "item": "minecraft:redstone"

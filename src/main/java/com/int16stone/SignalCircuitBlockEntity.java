@@ -194,6 +194,7 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         }
         tag.put("nodes", nodes);
         tag.putInt("nextId", circuit.nextId);
+        if (!circuit.name.isEmpty()) tag.putString("name", circuit.name);
         ListTag wires = new ListTag();
         for (Circuit.Wire w : circuit.wires) {
             CompoundTag t = new CompoundTag();
@@ -231,6 +232,7 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         int[] signs = tag.getIntArray("signs");
         if (signs.length == c.signs.length) System.arraycopy(signs, 0, c.signs, 0, signs.length);
         c.nextId = tag.getInt("nextId");
+        c.name = cleanName(tag.getString("name"));
         for (Tag e : tag.getList("nodes", Tag.TAG_COMPOUND)) {
             CompoundTag t = (CompoundTag) e;
             Circuit.Node n = Circuit.Node.of(t.getString("kind"));
@@ -265,6 +267,12 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         return c;
     }
 
+    /** {@code name} as a circuit keeps it: one line, trimmed, at most {@link Circuit#MAX_NAME} chars. */
+    public static String cleanName(String name) {
+        name = name.replaceAll("[\\p{Cntrl}]", " ").strip();
+        return name.length() > Circuit.MAX_NAME ? name.substring(0, Circuit.MAX_NAME).strip() : name;
+    }
+
     @Override
     public Component getDisplayName() {
         return getBlockState().getBlock().getName();
@@ -289,18 +297,20 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
         for (Direction d : Direction.values()) ConnectorBlockEntity.propagate(level, worldPosition.relative(d));
     }
 
-    /** The design only: no sides and no live outputs. */
+    /** The design only: no sides, no live outputs and no name (a blueprint keeps the name as its item name). */
     public static CompoundTag blueprint(Circuit c) {
         CompoundTag tag = write(c);
         tag.remove("signs");
         tag.remove("outputs");
+        tag.remove("name");
         return tag;
     }
 
-    /** Loads a blueprint's design, keeping this circuit's own signs. */
-    public void applyBlueprint(CompoundTag blueprint, Player player) {
+    /** Loads a blueprint's design, keeping this circuit's own signs; the circuit takes {@code name} unless it is blank. */
+    public void applyBlueprint(CompoundTag blueprint, String name, Player player) {
         CompoundTag tag = blueprint.copy();
         tag.putIntArray("signs", circuit.signs);
+        tag.putString("name", name.isBlank() ? circuit.name : name);
         applyDesign(tag, player);
     }
 }

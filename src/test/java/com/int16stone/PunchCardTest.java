@@ -23,6 +23,20 @@ class PunchCardTest {
     }
 
     @Test
+    void nameRoundTrips() {
+        short[] v = {1, -2, 3};
+        String text = PunchCard.format(v, "My card");
+        assertEquals("My card", PunchCard.name(text));
+        assertArrayEquals(v, PunchCard.parse(text, 100));
+        assertArrayEquals(new short[] {1, -2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+                PunchCard.parseTape(PunchCard.format(v, "Tape"), 10));
+        assertEquals(PunchCard.format(v), PunchCard.format(v, " "));
+        assertEquals("a b", PunchCard.name(PunchCard.format(v, "a\nb")));
+        assertNull(PunchCard.name("1 2 # name: no\n# other\n"));
+        assertNull(PunchCard.name("# name:   \n1"));
+    }
+
+    @Test
     void formatRoundTrips() {
         short[] v = new short[40];
         for (int i = 0; i < v.length; i++) v[i] = (short) (i * 1000 - 20000);

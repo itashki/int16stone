@@ -86,7 +86,9 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
     private void importFile() {
         try {
             CompoundTag tag = NbtIo.readCompressed(dir.resolve(files.get(selected)), NbtAccounter.create(2_000_000L));
-            CompoundTag design = SignalCircuitBlockEntity.blueprint(SignalCircuitBlockEntity.read(tag));
+            com.int16stone.Circuit circuit = SignalCircuitBlockEntity.read(tag);
+            CompoundTag design = SignalCircuitBlockEntity.blueprint(circuit);
+            if (!circuit.name.isEmpty()) design.putString("name", circuit.name); // the blueprint takes the file's name
             long wait = com.int16stone.Uploads.hold(com.int16stone.Uploads.wireBytes(design));
             if (wait > 0) throw new IllegalStateException(com.int16stone.Uploads.waitMessage(wait).getString());
             PacketDistributor.sendToServer(new BlueprintUploadPayload(design));
@@ -97,13 +99,16 @@ public class DraftingTableScreen extends AbstractContainerScreen<DraftingTableMe
     }
 
     private void exportBlueprint() {
-        String base = name.getValue().replaceAll("[^A-Za-z0-9_-]", "");
+        String base = (name.getValue().isBlank() ? com.int16stone.PunchCardItem.name(held()) : name.getValue()).replaceAll("[^A-Za-z0-9_-]", "");
         if (base.isEmpty()) base = "blueprint";
         String file = base + ".nbt";
         for (int i = 2; Files.exists(dir.resolve(file)); i++) file = base + "_" + i + ".nbt";
         try {
             Files.createDirectories(dir);
-            NbtIo.writeCompressed(held().get(Int16stone.CIRCUIT_DESIGN.get()), dir.resolve(file));
+            CompoundTag design = held().get(Int16stone.CIRCUIT_DESIGN.get()).copy();
+            String named = com.int16stone.PunchCardItem.name(held());
+            if (!named.isBlank()) design.putString("name", named); // the blueprint's name goes with the file
+            NbtIo.writeCompressed(design, dir.resolve(file));
             refresh();
             ok(Component.translatable("gui.int16stone.drafting_table.exported", file));
         } catch (IOException | RuntimeException e) {

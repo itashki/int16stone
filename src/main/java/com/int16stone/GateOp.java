@@ -13,7 +13,7 @@ public enum GateOp {
     IMPLIES("A", "B"), GREATER("A", "B"), GREATER_EQUAL("A", "B"), LESS("A", "B"), LESS_EQUAL("A", "B"), NOT_EQUAL("A", "B"),
     BIT_AND("A", "B"), BIT_OR("A", "B"), BIT_XOR("A", "B"), BIT_NOT("A"), SHIFT_LEFT("A", "B"), SHIFT_RIGHT("A", "B"),
     SR_LATCH("S", "R"), D_FLIP_FLOP("D", "Clock"), T_FLIP_FLOP("T"), TIMER("Length", "Period", "Strength"), RANDOM("Min", "Max"), DELAY("A", "Delay"),
-    BIT_SPLIT("A", "High");
+    BIT_SPLIT("A", "High"), BIT_MERGE("A");
 
     public enum Overflow { SATURATE, WRAP }
 
@@ -78,12 +78,27 @@ public enum GateOp {
     /** True for the Bit Splitter: its output differs per channel (see {@link #bit}), which a circuit node cannot carry. */
     public boolean splits() { return this == BIT_SPLIT; }
 
+    /** True for the Bit Merger: its input reads all 16 channels at once (see {@link #merge}), which a circuit node cannot carry. */
+    public boolean merges() { return this == BIT_MERGE; }
+
     /** Whether a Signal Circuit may hold this op as a node. */
-    public boolean inCircuit() { return !splits(); }
+    public boolean inCircuit() { return !splits() && !merges(); }
 
     /** The Bit Splitter's output on channel {@code bit} for input {@code value}: {@code high} when that bit is set, else 0; no signal for no signal. */
     public static int bit(int value, int bit, int high) {
         return value == NONE ? NONE : (value >> bit & 1) != 0 ? high : 0;
+    }
+
+    /** The Bit Merger's value for the 16 channels {@code signals}: bit k is set when channel k carries a nonzero signal; no signal when no channel has one. */
+    public static int merge(int[] signals) {
+        if (signals == null) return NONE;
+        int v = 0;
+        boolean any = false;
+        for (int k = 0; k < Math.min(16, signals.length); k++) {
+            any |= signals[k] != NONE;
+            if (signals[k] != NONE && signals[k] != 0) v |= 1 << k;
+        }
+        return any ? (short) v : NONE; // bit 15 is the sign bit
     }
 
     public int clampSetting(int port, int v) {
@@ -97,9 +112,10 @@ public enum GateOp {
 
     /**
      * What input {@code port} reads: from {@code signals} (null for none) the value on {@code channel}, or the biggest
-     * one for -1, and its setting while that is no signal.
+     * one for -1, and its setting while that is no signal. The Bit Merger's input packs all channels (see {@link #merge}).
      */
     public int read(int port, int[] signals, int channel, int[] settings) {
+        if (merges()) return merge(signals);
         int v = signals == null ? NONE : channel < 0 ? SignalNetwork.max(signals) : signals[channel];
         return v == NONE && port < settings.length ? settings[port] : v;
     }
@@ -175,6 +191,7 @@ public enum GateOp {
             }
             case RANDOM, DELAY -> throw new IllegalStateException(); // handled above
             case BIT_SPLIT -> in[0] == NONE ? NONE : a; // the value to split; the caller spreads it with bit()
+            case BIT_MERGE -> a; // read() already packed the channels
             case TIMER -> {
                 int[] w = timerWindow(a, b);
                 yield time % w[1] < w[0] ? (in.length > 2 && in[2] != NONE ? in[2] : 1) : 0;

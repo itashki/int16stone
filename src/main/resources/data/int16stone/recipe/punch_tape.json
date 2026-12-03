@@ -3,16 +3,16 @@
   "category": "redstone",
   "ingredients": [
     {
-      "item": "int16stone:signal_punch_card"
+      "tag": "int16stone:signal_punch_cards"
     },
     {
-      "item": "int16stone:signal_punch_card"
+      "tag": "int16stone:signal_punch_cards"
     },
     {
-      "item": "int16stone:signal_punch_card"
+      "tag": "int16stone:signal_punch_cards"
     },
     {
-      "item": "int16stone:signal_punch_card"
+      "tag": "int16stone:signal_punch_cards"
     },
     {
       "item": "minecraft:iron_nugget"

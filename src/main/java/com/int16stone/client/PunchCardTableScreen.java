@@ -20,27 +20,28 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * The Punch Card Table's editor: a list of the held card's steps, edited here and written onto the card by Save. A
  * Punch Tape shows one channel's column at a time (the channel button picks it); Insert, Add and Delete act on whole
- * steps, a new step being 0 on the other channels. Scroll with the wheel (shift for a page) or drag the bar.
+ * steps, a new step being 0 on the other channels. The name box renames the card on Save. Scroll with the wheel (shift for a page) or drag the bar.
  */
 public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> {
     private static final int ROWS = 10, ROW_H = 11, LIST_X = 8, LIST_Y = 18, LIST_W = 150, BAR_X = LIST_X + LIST_W + 2;
     private final ShortArrayList values = new ShortArrayList();
     private CardSignals loaded; // what the held card held when the list was last loaded from it
+    private String loadedName = ""; // and its name then
     private boolean dirty, dragging;
     private int selected = -1, scroll;
     private Component status = Component.empty();
     private int statusColor = 0xFFFFFF;
-    private EditBox value;
+    private EditBox value, name;
     private Button set, insert, add, delete, clear, save, channelButton;
     private int width = 1, channel; // signals to a step of the held card, and the tape channel shown
 
     public PunchCardTableScreen(HeldCardMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
         imageWidth = 200;
-        imageHeight = 196;
+        imageHeight = 218;
     }
 
-    private static Component text(String key, Object... args) {
+    private static net.minecraft.network.chat.MutableComponent text(String key, Object... args) {
         return Component.translatable("gui.int16stone.card_table." + key, args);
     }
 
@@ -57,6 +58,17 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
         delete = addRenderableWidget(Button.builder(text("delete"), b -> delete()).bounds(leftPos + 8, y + 22, 58, 20).build());
         clear = addRenderableWidget(Button.builder(text("clear"), b -> clear()).bounds(leftPos + 70, y + 22, 58, 20).build());
         save = addRenderableWidget(Button.builder(text("save"), b -> save()).bounds(leftPos + 132, y + 22, 60, 20).build());
+        name = new EditBox(font, leftPos + 8, y + 46, 184, 16, text("name"));
+        name.setMaxLength(PunchCardItem.MAX_NAME);
+        name.setHint(text("name").withColor(0x888888));
+        name.setValue(loadedName);
+        name.setResponder(s -> {
+            if (!s.equals(loadedName)) {
+                dirty = true;
+                say(text("unsaved"), 0xFFFF55);
+            }
+        });
+        addRenderableWidget(name);
         channelButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
             channel = (channel + (Screen.hasShiftDown() ? 15 : 1)) % 16;
             if (selected >= 0) value.setValue(String.valueOf(cell(selected)));
@@ -145,9 +157,10 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
             say(com.int16stone.Uploads.waitMessage(wait), 0xFF5555);
             return;
         }
-        PacketDistributor.sendToServer(new CardUploadPayload(card));
+        PacketDistributor.sendToServer(new CardUploadPayload(card, java.util.Optional.of(name.getValue())));
         dirty = false;
-        loaded = card; // the held card catches up when the server has written it; until then keep the list
+        loaded = card;
+        loadedName = name.getValue().strip(); // the held card catches up when the server has written it; until then keep the list
         say(text("saved", rows()), 0xFFFFFF);
     }
 
@@ -171,6 +184,10 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
         var held = minecraft.player.getMainHandItem();
         boolean card = held.getItem() instanceof PunchCardItem;
         CardSignals now = card ? PunchCardItem.signals(held) : null;
+        if (!dirty && card && !PunchCardItem.name(held).equals(loadedName)) {
+            loadedName = PunchCardItem.name(held);
+            name.setValue(loadedName);
+        }
         if (!dirty && card && (!now.equals(loaded) || width != PunchCardItem.width(held))) {
             width = PunchCardItem.width(held);
             values.clear();
@@ -243,7 +260,8 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
             else add();
             return true;
         }
-        return value.keyPressed(key, scan, mods) || value.canConsumeInput() || super.keyPressed(key, scan, mods);
+        EditBox box = name.isFocused() ? name : value;
+        return box.keyPressed(key, scan, mods) || box.canConsumeInput() || super.keyPressed(key, scan, mods);
     }
 
     @Override

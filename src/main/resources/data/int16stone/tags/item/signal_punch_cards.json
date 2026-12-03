@@ -1,0 +1,21 @@
+{
+  "values": [
+    "int16stone:signal_punch_card",
+    "int16stone:white_signal_punch_card",
+    "int16stone:orange_signal_punch_card",
+    "int16stone:magenta_signal_punch_card",
+    "int16stone:light_blue_signal_punch_card",
+    "int16stone:yellow_signal_punch_card",
+    "int16stone:lime_signal_punch_card",
+    "int16stone:pink_signal_punch_card",
+    "int16stone:gray_signal_punch_card",
+    "int16stone:light_gray_signal_punch_card",
+    "int16stone:cyan_signal_punch_card",
+    "int16stone:purple_signal_punch_card",
+    "int16stone:blue_signal_punch_card",
+    "int16stone:brown_signal_punch_card",
+    "int16stone:green_signal_punch_card",
+    "int16stone:red_signal_punch_card",
+    "int16stone:black_signal_punch_card"
+  ]
+}

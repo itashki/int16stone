@@ -26,6 +26,8 @@ public class Int16stoneClient {
         event.registerBlockEntityRenderer(Int16stone.SIGNAL_CIRCUIT_BE.get(), CircuitRenderer::new);
         // every plate draws its own wires: a wire is drawn by its lower-UUID end, whatever block that end is on
         for (var type : Int16stone.postTypes()) event.registerBlockEntityRenderer(type, PlateRenderer::new);
+        // not a post type (Create's schematic hooks skip it), but its wires are drawn the same way
+        event.registerBlockEntityRenderer(Int16stone.SIGNAL_CONTACT_BE.get(), PlateRenderer::new);
         if (ModList.get().isLoaded("create")) com.int16stone.create.client.CreateClient.registerRenderers(event);
     }
 
@@ -55,12 +57,14 @@ public class Int16stoneClient {
                 Int16stone.DYED_BLUEPRINTS.stream().map(h -> h.get()).toArray(net.minecraft.world.item.Item[]::new));
     }
 
-    // a punch card's body (layer 0) takes its dye colour, a blank card the colour of plain card
+    // a punch card's or tape's body (layer 0) takes its dye colour, an undyed one the colour of plain card
     @SubscribeEvent
     public static void registerCardColors(RegisterColorHandlersEvent.Item event) {
-        event.register((stack, layer) -> layer == 0
-                ? FastColor.ARGB32.opaque(net.minecraft.world.item.component.DyedItemColor.getOrDefault(stack, com.int16stone.PunchCardItem.BLANK)) : -1,
-                Int16stone.PUNCH_CARD.get());
+        var items = new java.util.ArrayList<net.minecraft.world.item.Item>(java.util.List.of(Int16stone.PUNCH_CARD.get(), Int16stone.PUNCH_TAPE.get()));
+        for (var h : Int16stone.DYED_PUNCH_CARDS) items.add(h.get());
+        for (var h : Int16stone.DYED_PUNCH_TAPES) items.add(h.get());
+        event.register((stack, layer) -> layer == 0 ? FastColor.ARGB32.opaque(com.int16stone.PunchCardItem.color(stack)) : -1,
+                items.toArray(net.minecraft.world.item.Item[]::new));
     }
 
     // the card in a Punch Card Reader or Writer (tintindex 0) is drawn in its colour
@@ -121,6 +125,7 @@ public class Int16stoneClient {
         if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             WirePreview.render(event);
             ReaderHud.renderPosts(event);
+            ContactSparks.render(event);
         }
     }
 

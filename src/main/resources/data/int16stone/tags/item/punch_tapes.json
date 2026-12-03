@@ -1,0 +1,21 @@
+{
+  "values": [
+    "int16stone:punch_tape",
+    "int16stone:white_punch_tape",
+    "int16stone:orange_punch_tape",
+    "int16stone:magenta_punch_tape",
+    "int16stone:light_blue_punch_tape",
+    "int16stone:yellow_punch_tape",
+    "int16stone:lime_punch_tape",
+    "int16stone:pink_punch_tape",
+    "int16stone:gray_punch_tape",
+    "int16stone:light_gray_punch_tape",
+    "int16stone:cyan_punch_tape",
+    "int16stone:purple_punch_tape",
+    "int16stone:blue_punch_tape",
+    "int16stone:brown_punch_tape",
+    "int16stone:green_punch_tape",
+    "int16stone:red_punch_tape",
+    "int16stone:black_punch_tape"
+  ]
+}

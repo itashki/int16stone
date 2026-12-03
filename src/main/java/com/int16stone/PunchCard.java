@@ -83,6 +83,28 @@ public final class PunchCard {
         return Arrays.copyOf(out, n * TAPE);
     }
 
+    /** The comment line that carries a card's name in its file. */
+    static final String NAME = "# name: ";
+
+    /** The name a card file gives in its {@link #NAME} line, else null. */
+    public static String name(String text) {
+        for (String line : text.split("\n")) {
+            line = line.strip();
+            if (line.startsWith(NAME.strip())) {
+                String n = line.substring(NAME.strip().length()).strip();
+                return n.isEmpty() ? null : n;
+            }
+        }
+        return null;
+    }
+
+    /** {@link #format(short[])} with a {@link #NAME} line first when {@code name} is not blank. */
+    public static String format(short[] values, String name) {
+        String body = format(values);
+        if (name == null || name.isBlank()) return body;
+        return NAME + name.replaceAll("[\\r\\n]", " ").strip() + "\n" + body;
+    }
+
     /** A card file: 16 signals per line, so parse(format(v)) gives v back; for a tape that is one step per line, so parseTape(format(v)) does too. */
     public static String format(short[] values) {
         StringBuilder b = new StringBuilder(values.length * 4);

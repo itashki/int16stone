@@ -1,0 +1,4 @@
+{
+  "parent": "int16stone:block/signal_contact",
+  "textures": {"particle": "int16stone:block/signal_contact_side_on", "side": "int16stone:block/signal_contact_side_on", "pad": "int16stone:block/signal_contact_pad_on", "socket": "int16stone:block/signal_contact_socket"}
+}

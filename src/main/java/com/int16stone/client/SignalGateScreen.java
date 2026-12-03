@@ -48,6 +48,7 @@ public class SignalGateScreen extends AbstractContainerScreen<SignalGateMenu> {
             buttons[p] = addRenderableWidget(Button.builder(Component.empty(),
                     b -> click(port * 17 + (menu.slot(port) + 2) % 17)) // -1 -> 0 -> ... -> 15 -> -1
                     .bounds(leftPos + 8, topPos + 20 + p * 22, imageWidth - 16, 20).build());
+            buttons[p].active = !(menu.op.merges() && p == 0); // the Bit Merger's input reads every channel
         }
         for (int p = 0, row = 0; p < menu.op.inputs(); p++) {
             boxes[p] = null;

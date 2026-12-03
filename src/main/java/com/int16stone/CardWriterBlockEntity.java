@@ -19,6 +19,7 @@ public class CardWriterBlockEntity extends CardDeviceBlockEntity {
 
     private final PunchCard.Recorder rec = new PunchCard.Recorder();
     private boolean dirty, pausePin, fresh = true; // dirty: the buffer has signals the card lacks
+    private boolean wrote; // recorded onto this card since it went in
 
     public CardWriterBlockEntity(BlockPos pos, BlockState state) {
         super(Int16stone.CARD_WRITER_BE.get(), pos, state, PORTS.length);
@@ -43,6 +44,17 @@ public class CardWriterBlockEntity extends CardDeviceBlockEntity {
         short[] v = PunchCardItem.signals(card).values();
         rec.load(v.length % width() == 0 ? v : java.util.Arrays.copyOf(v, v.length - v.length % width())); // whole steps only
         dirty = false;
+        wrote = false;
+    }
+
+    /**
+     * Automation takes the card once something was recorded onto it and the recording is paused (from the GUI, by the
+     * Pause pin, or because the card is full). Unlike a player, it may take a card its Pause pin holds, so a writer run
+     * only by its pins can hand its card on.
+     */
+    @Override
+    protected boolean released() {
+        return wrote && (!rec.recording || pausePin);
     }
 
     @Override
@@ -77,6 +89,10 @@ public class CardWriterBlockEntity extends CardDeviceBlockEntity {
             dirty = true;
             setChanged();
         }
+        if (rec.recording && !wrote) {
+            wrote = true;
+            setChanged();
+        }
         if (was && !rec.recording) bake(); // the card filled up
     }
 
@@ -86,10 +102,13 @@ public class CardWriterBlockEntity extends CardDeviceBlockEntity {
         switch (id) {
             case CardDeviceMenu.START -> {
                 rec.start();
-                dirty = true;
+                dirty = wrote = true;
             }
             case CardDeviceMenu.RESUME -> {
-                if (!full()) rec.resume();
+                if (!full()) {
+                    rec.resume();
+                    wrote = true;
+                }
             }
             case CardDeviceMenu.PAUSE, CardDeviceMenu.STOP -> {
                 rec.pause();
@@ -135,6 +154,7 @@ public class CardWriterBlockEntity extends CardDeviceBlockEntity {
         super.saveAdditional(tag, registries); // bakes the buffer onto the card
         CompoundTag s = new CompoundTag();
         s.putBoolean("recording", rec.recording);
+        s.putBoolean("wrote", wrote);
         tag.put("state", s);
     }
 
@@ -142,5 +162,6 @@ public class CardWriterBlockEntity extends CardDeviceBlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         if (!card.isEmpty() && tag.getCompound("state").getBoolean("recording")) rec.resume();
+        wrote = !card.isEmpty() && tag.getCompound("state").getBoolean("wrote");
     }
 }

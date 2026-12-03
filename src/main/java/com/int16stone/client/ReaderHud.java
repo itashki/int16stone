@@ -56,6 +56,9 @@ public final class ReaderHud {
 
     // the posts of the block the reader is aimed at
     private static List<Post> posts = List.of();
+    // the aimed Signal Circuit's name, or of the circuit the aimed connector sits on, and where to float it; null for none
+    private static Component circuitName;
+    private static Vec3 circuitAt;
 
     private static final boolean CURIOS = net.neoforged.fml.ModList.get().isLoaded("curios");
 
@@ -66,6 +69,7 @@ public final class ReaderHud {
         aimed = Set.of();
         reading = null;
         posts = List.of();
+        circuitName = null;
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         // the reader reads from either hand or a Curios slot; the cutter's click is certain only from the main hand
         boolean reader = mc.player.getMainHandItem().is(Int16stone.PORTABLE_READER.get())
@@ -80,9 +84,19 @@ public final class ReaderHud {
         WireEnd at = mc.hitResult instanceof BlockHitResult block && block.getType() == HitResult.Type.BLOCK
                 ? WireEnd.aimed(mc.level, block.getBlockPos(), block.getLocation()) : null;
         if (reader && at != null) posts = posts(at);
+        if (reader && mc.hitResult instanceof BlockHitResult block && block.getType() == HitResult.Type.BLOCK) circuit(mc.level, block.getBlockPos());
         WireEnd end = cutter ? at : null;
         if (end != null) aimed = wires(mc.level, end);
         else if (hit != null) aimed = Set.of(hit);
+    }
+
+    /** Notes the name of the circuit at {@code pos}, or of the one a connector at {@code pos} sits on. */
+    private static void circuit(Level level, net.minecraft.core.BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof com.int16stone.ConnectorBlockEntity c) pos = c.base();
+        if (!(level.getBlockEntity(pos) instanceof com.int16stone.SignalCircuitBlockEntity be) || be.circuit().name.isEmpty()) return;
+        circuitName = Component.literal(be.circuit().name);
+        // world space: a sub-level's blocks live far away in its plot
+        circuitAt = dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.projectOutOfSubLevel(level, Vec3.atCenterOf(pos).add(0, 0.85, 0));
     }
 
     private static Set<WireEnd.Hit> wires(Level level, WireEnd end) {
@@ -143,11 +157,20 @@ public final class ReaderHud {
     static void renderPosts(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         List<Post> list = posts;
-        if (list.isEmpty() || mc.options.hideGui) return;
+        Component name = circuitName;
+        if (list.isEmpty() && name == null || mc.options.hideGui) return;
         Vec3 cam = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         Font font = mc.font;
+        if (name != null) { // the circuit's name floats over it like a name tag
+            pose.pushPose();
+            pose.translate(circuitAt.x - cam.x, circuitAt.y - cam.y, circuitAt.z - cam.z);
+            pose.mulPose(event.getCamera().rotation());
+            pose.scale(TEXT_SCALE * 1.6f, -TEXT_SCALE * 1.6f, TEXT_SCALE * 1.6f);
+            text(pose, buffers, font, new Post(null, name, true), -font.width(name) / 2f, 0);
+            pose.popPose();
+        }
         for (int i = 0; i < list.size(); i++) {
             Post post = list.get(i);
             if (post.end().host instanceof SignalLampBlockEntity lamp) {

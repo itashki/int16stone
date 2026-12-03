@@ -8,7 +8,8 @@ import java.util.Map;
 
 /**
  * Writes the models that are built from boxes: the plates (gates and signal devices, with their blockstates),
- * the connector, the big connector and its reel, the Punch Card Table, the Punch Card Archive and the Signal Lamp.
+ * the connector, the big connector and its reel, the Punch Card Table, the Punch Card Archive, the Signal Lamp and
+ * the Signal Contact (with its blockstate).
  * Run from the repo root: java art/Models.java
  * This file is the editable source of those models; it stands in for their .bbmodel files. Textures: art/Textures.java.
  */
@@ -16,8 +17,8 @@ public class Models {
     static final String ASSETS = "src/main/resources/assets/int16stone/";
     static final String[] GATES = {"add", "subtract", "multiply", "divide", "modulo", "and", "or", "xor", "not", "nor", "nand", "equal",
         "implies", "greater", "greater_equal", "less", "less_equal", "not_equal", "bit_and", "bit_or", "bit_xor", "bit_not",
-        "shift_left", "shift_right", "sr_latch", "d_flip_flop", "t_flip_flop", "timer", "random", "delay", "bit_split"};
-    static final List<String> ONE_INPUT = List.of("not", "bit_not", "t_flip_flop"), THREE_INPUTS = List.of("timer");
+        "shift_left", "shift_right", "sr_latch", "d_flip_flop", "t_flip_flop", "timer", "random", "delay", "bit_split", "bit_merge"};
+    static final List<String> ONE_INPUT = List.of("not", "bit_not", "t_flip_flop", "bit_merge"), THREE_INPUTS = List.of("timer");
 
     // ---- a small model writer ------------------------------------------------------------------------------------
     static String num(double v) {
@@ -397,7 +398,59 @@ public class Models {
                 "particle", tex("signal_lamp"));
     }
 
+    static final String[][] FACE = {{"west", "east"}, {"down", "up"}, {"north", "south"}}; // [axis][0 toward minus, 1 toward plus]
+
+    /** A box on the contact's side at the {@code sign} end of {@code axis}: p and q run along the next two axes, d is the depth from that side. */
+    static Box sideBox(int axis, int sign, double p0, double q0, double p1, double q1, double d0, double d1) {
+        double[] lo = new double[3], hi = new double[3];
+        lo[(axis + 1) % 3] = p0; hi[(axis + 1) % 3] = p1;
+        lo[(axis + 2) % 3] = q0; hi[(axis + 2) % 3] = q1;
+        lo[axis] = sign > 0 ? 16 - d1 : d0; hi[axis] = sign > 0 ? 16 - d0 : d1;
+        return new Box(lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]);
+    }
+
+    /**
+     * The Signal Contact, its pad toward north. Each other side is a frame round a socket 8x8 and 3 deep, with a 2x2
+     * pin on its floor whose tip is 1 pixel inside the side: SignalContactBlockEntity.TIP puts the wires there. The
+     * side texture lies over frame, floor and tip alike; walls and pin sides come from signal_contact_socket. The
+     * paired model swaps in the lit textures. The blockstate turns the model like the lamp's.
+     */
+    static void contact() throws Exception {
+        List<Box> boxes = new ArrayList<>(List.of(new Box(0, 0, 0, 16, 16, 16).auto("north", "#pad", "cull")));
+        for (int[] side : new int[][] {{0, 1}, {0, -1}, {1, 1}, {1, -1}, {2, 1}}) {
+            int axis = side[0], sign = side[1];
+            String out = FACE[axis][sign > 0 ? 1 : 0];
+            String[] p = FACE[(axis + 1) % 3], q = FACE[(axis + 2) % 3];
+            // the frame's four bars: the side itself and the socket wall each bar turns inward
+            boxes.add(sideBox(axis, sign, 0, 12, 16, 16, 0, 3).auto(out, "#side", "cull").uv(q[0], "#socket", 0, 0, 8, 3));
+            boxes.add(sideBox(axis, sign, 0, 0, 16, 4, 0, 3).auto(out, "#side", "cull").uv(q[1], "#socket", 0, 0, 8, 3));
+            boxes.add(sideBox(axis, sign, 0, 4, 4, 12, 0, 3).auto(out, "#side", "cull").uv(p[1], "#socket", 0, 0, 8, 3));
+            boxes.add(sideBox(axis, sign, 12, 4, 16, 12, 0, 3).auto(out, "#side", "cull").uv(p[0], "#socket", 0, 0, 8, 3));
+            boxes.add(sideBox(axis, sign, 4, 4, 12, 12, 3, 4).auto(out, "#side")); // the floor
+            Box pin = sideBox(axis, sign, 7, 7, 9, 9, 1, 3).auto(out, "#side");
+            for (String d : new String[] {p[0], p[1], q[0], q[1]}) pin.uv(d, "#socket", 8, 0, 10, 2);
+            boxes.add(pin);
+        }
+        String[][] turns = {{"north", ""}, {"south", ", \"y\": 180"}, {"east", ", \"y\": 90"}, {"west", ", \"y\": 270"},
+            {"down", ", \"x\": 90"}, {"up", ", \"x\": 270"}};
+        StringBuilder b = new StringBuilder("{\n  \"variants\": {\n");
+        for (String on : new String[] {"", "_on"}) {
+            String name = "signal_contact" + on;
+            // the lit model only swaps textures: its parent has the boxes
+            model(name, on.isEmpty() ? "minecraft:block/block" : tex("signal_contact"), null, on.isEmpty() ? boxes : List.of(),
+                    "particle", tex("signal_contact_side" + on), "side", tex("signal_contact_side" + on),
+                    "pad", tex("signal_contact_pad" + on), "socket", tex("signal_contact_socket"));
+            for (String[] t : turns) {
+                b.append("    \"connected=" + !on.isEmpty() + ",facing=" + t[0] + "\": {\"model\": \"" + tex(name) + "\"" + t[1] + "}")
+                        .append(on.isEmpty() || t != turns[5] ? ",\n" : "\n");
+            }
+        }
+        write(ASSETS + "blockstates/signal_contact.json", b.append("  }\n}").toString());
+        write(ASSETS + "models/item/signal_contact.json", "{\"parent\": \"int16stone:block/signal_contact\"}");
+    }
+
     public static void main(String[] a) throws Exception {
+        contact();
         lamp();
         plates();
         connector();

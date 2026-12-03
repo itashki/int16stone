@@ -1,0 +1,16 @@
+{
+  "type": "int16stone:keep_blueprint",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "tag": "int16stone:punch_tapes"
+    },
+    {
+      "item": "minecraft:light_gray_dye"
+    }
+  ],
+  "result": {
+    "id": "int16stone:light_gray_punch_tape",
+    "count": 1
+  }
+}

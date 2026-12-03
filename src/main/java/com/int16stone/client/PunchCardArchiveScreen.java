@@ -25,7 +25,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * The Punch Card Archive: lists the {@code punch_cards/*.txt} files in the game folder, imports one onto the held card
  * or exports the held card. A file is plain text, signals separated by spaces, commas or new lines ({@link PunchCard#parse});
- * for a Punch Tape, one step per line with a signal per channel ({@link PunchCard#parseTape}).
+ * for a Punch Tape, one step per line with a signal per channel ({@link PunchCard#parseTape}). Export writes the card's
+ * name in a comment line ({@link PunchCard#name}), and import gives a named file's name back to the card.
  */
 public class PunchCardArchiveScreen extends AbstractContainerScreen<HeldCardMenu> {
     private static final int ROWS = 6, ROW_H = 12;
@@ -95,7 +96,7 @@ public class PunchCardArchiveScreen extends AbstractContainerScreen<HeldCardMenu
             short[] values = width == 1 ? PunchCard.parse(text, max) : PunchCard.parseTape(text, max / width);
             long wait = com.int16stone.Uploads.hold(values.length * 2L);
             if (wait > 0) throw new IllegalArgumentException(com.int16stone.Uploads.waitMessage(wait).getString());
-            PacketDistributor.sendToServer(new CardUploadPayload(CardSignals.of(values)));
+            PacketDistributor.sendToServer(new CardUploadPayload(CardSignals.of(values), java.util.Optional.ofNullable(PunchCard.name(text)).map(n -> n.length() > PunchCardItem.MAX_NAME ? n.substring(0, PunchCardItem.MAX_NAME) : n)));
             ok(Component.translatable("gui.int16stone.card_archive.imported", values.length / width));
         } catch (IOException | RuntimeException e) {
             fail(String.valueOf(e.getMessage()));
@@ -103,13 +104,13 @@ public class PunchCardArchiveScreen extends AbstractContainerScreen<HeldCardMenu
     }
 
     private void exportCard() {
-        String base = name.getValue().replaceAll("[^A-Za-z0-9_-]", "");
+        String base = (name.getValue().isBlank() ? PunchCardItem.name(held()) : name.getValue()).replaceAll("[^A-Za-z0-9_-]", "");
         if (base.isEmpty()) base = "card";
         String file = base + ".txt";
         for (int i = 2; Files.exists(dir.resolve(file)); i++) file = base + "_" + i + ".txt";
         try {
             Files.createDirectories(dir);
-            Files.writeString(dir.resolve(file), PunchCard.format(PunchCardItem.signals(held()).values()), StandardCharsets.UTF_8);
+            Files.writeString(dir.resolve(file), PunchCard.format(PunchCardItem.signals(held()).values(), PunchCardItem.name(held())), StandardCharsets.UTF_8);
             refresh();
             ok(Component.translatable("gui.int16stone.drafting_table.exported", file));
         } catch (IOException | RuntimeException e) {

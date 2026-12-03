@@ -204,6 +204,7 @@ public class Textures {
         G.put("key", new String[]{".##.....", "#..#####", "#..#.#.#", ".##....."});
         G.put("flame", new String[]{"..#..", ".##..", ".###.", "#####", "#####", "#####", ".###."});
         G.put("split", new String[]{"....###.#", "...#.....", "####.##.#", "...#.....", "....###.#"});
+        G.put("merge", new String[]{"#.###....", ".....#...", "#.##.####", ".....#...", "#.###...."});
         G.put("wave", new String[]{".#.....#.", "#.#...#.#", "...#.#...", "....#...."});
     }
 
@@ -235,10 +236,10 @@ public class Textures {
         {"shift_left", BITWISE, "<3", "<3"}, {"shift_right", BITWISE, ">3", ">3"},
         {"sr_latch", MEMORY, "S", "R"}, {"d_flip_flop", MEMORY, "D"}, {"t_flip_flop", MEMORY, "T"},
         {"timer", TIMER, "clock"}, {"random", RANDOM, "?"}, {"delay", TIMER, "hourglass"},
-        {"bit_split", BITWISE, "split"},
+        {"bit_split", BITWISE, "split"}, {"bit_merge", BITWISE, "merge"},
     };
     // gates whose one input is at the back; the rest take two at the back corners, and the timer a third between them
-    static final List<String> ONE_INPUT = List.of("not", "bit_not", "t_flip_flop"), THREE_INPUTS = List.of("timer");
+    static final List<String> ONE_INPUT = List.of("not", "bit_not", "t_flip_flop", "bit_merge"), THREE_INPUTS = List.of("timer");
 
     // ---- gate plates ---------------------------------------------------------------------------------------------
     // post centres on a plate facing north, as in PostSpot
@@ -989,6 +990,52 @@ public class Textures {
         return t;
     }
 
+    // ---- signal contact ------------------------------------------------------------------------------------------
+    /**
+     * A Signal Contact side: casing round a socket. The model shows the middle 8x8 as the socket's floor, 3 pixels down,
+     * and the 2x2 in its centre as the copper tip of the pin that stands there; a paired contact's floor glows round the pin.
+     */
+    static Tex contactSide(boolean on) {
+        Tex t = plate(91);
+        // the iron rim of the opening, then the floor in the walls' shadow
+        t.rect(3, 3, 10, 10, IR1);
+        t.hline(3, 12, 3, IR3); t.vline(3, 3, 12, IR3);
+        t.hline(4, 12, 12, IR0); t.vline(12, 4, 12, IR0);
+        t.rect(4, 4, 8, 8, SL1);
+        t.hline(4, 11, 4, SL0); t.vline(4, 4, 11, SL0);
+        t.rect(6, 6, 4, 4, on ? CYAN0 : SL2);
+        // the pin's tip is copper either way: only the floor round it lights up
+        t.rect(7, 7, 2, 2, CU3);
+        t.set(7, 7, CU4);
+        t.set(8, 8, CU2);
+        return t;
+    }
+
+    /** What the contact's sockets hide: a wall (8x3 at 0,0) and a pin's side (2x2 at 8,0), both plain so any turn fits. */
+    static Tex contactSocket() {
+        Tex t = new Tex();
+        for (int y = 0; y < 3; y++) for (int x = 0; x < 8; x++) t.set(x, y, hash(x, y, 93) < 0.3 ? IR0 : IR1);
+        t.rect(8, 0, 2, 2, CU1);
+        t.set(8, 0, CU2);
+        return t;
+    }
+
+    /** The contact's pad: a copper plate in a slate bed, the pilot light in its middle; a paired pad has a live cyan rim. */
+    static Tex contactPad(boolean on) {
+        Tex t = plate(92);
+        slate(t, 2, 2, 12, 12);
+        t.rect(4, 4, 8, 8, CU2);
+        t.hline(4, 11, 4, CU3); t.vline(4, 4, 11, CU3);
+        t.hline(4, 11, 11, CU1); t.vline(11, 4, 11, CU1);
+        t.set(4, 4, CU4); t.set(11, 11, CU0);
+        t.rect(6, 6, 4, 4, SL1);
+        for (int i = 3; on && i <= 12; i++) for (int[] p : new int[][] {{i, 3}, {i, 12}, {3, i}, {12, i}}) t.set(p[0], p[1], CYAN2);
+        t.rect(7, 7, 2, 2, on ? CYAN2 : CYAN0);
+        t.set(7, 7, on ? 0xffffff : CYAN1);
+        if (on) t.set(8, 8, CYAN3);
+        return t;
+    }
+
     // ---- items ---------------------------------------------------------------------------------------------------
     /** The spool of a wire coil, seen from the side: two wooden flanges; the wire layer fills the gap between them. */
     static Tex spool(int inset) {
@@ -1157,6 +1204,11 @@ public class Textures {
         put("block/punch_card_archive_drawer", archiveDrawer());
         put("block/signal_lamp", lampFace());
         put("block/signal_lamp_socket", lampSocket());
+        for (boolean on : new boolean[] {false, true}) {
+            put("block/signal_contact_side" + (on ? "_on" : ""), contactSide(on));
+            put("block/signal_contact_pad" + (on ? "_on" : ""), contactPad(on));
+        }
+        put("block/signal_contact_socket", contactSocket());
         put("item/wire_coil", spool(0));
         put("item/wire_coil_wire", spoolWire(null, 0));
         put("item/multi_wire_coil_wire", spoolWire(MULTI_STRANDS, 0));
@@ -1186,8 +1238,8 @@ public class Textures {
             ImageIO.write(e.getValue().image(), "png", f);
         }
         List<String> names = new ArrayList<>(ALL.keySet());
-        sheet("build/textures-gates.png", 10, names.stream().filter(n -> n.contains("signal_") && !n.contains("emitter") && !n.contains("decoder") && !n.contains("lamp")).toList());
-        sheet("build/textures-devices.png", 8, names.stream().filter(n -> n.startsWith("block/") && (!n.contains("signal_") || n.contains("emitter") || n.contains("decoder") || n.contains("lamp"))).toList());
+        sheet("build/textures-gates.png", 10, names.stream().filter(n -> n.contains("signal_") && !n.contains("emitter") && !n.contains("decoder") && !n.contains("lamp") && !n.contains("contact")).toList());
+        sheet("build/textures-devices.png", 8, names.stream().filter(n -> n.startsWith("block/") && (!n.contains("signal_") || n.contains("emitter") || n.contains("decoder") || n.contains("lamp") || n.contains("contact"))).toList());
         sheet("build/textures-items.png", 8, names.stream().filter(n -> !n.startsWith("block/")).toList());
         System.out.println(ALL.size() + " textures");
     }

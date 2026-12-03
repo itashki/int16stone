@@ -52,6 +52,9 @@ public final class Circuit {
     /** Face ({@code Direction} ordinal) to sign ordinal; several faces may share a sign. */
     public final int[] signs = {0, 1, 2, 3, 4, 5};
     public final List<Node> nodes = new ArrayList<>();
+    /** The name a player gave the circuit, "" for none; a blueprint saved from it takes it. At most {@link #MAX_NAME} chars. */
+    public String name = "";
+    public static final int MAX_NAME = 50;
     /** The next node id; never goes back, so a deleted node's id is not reused. */
     public int nextId;
     public List<Wire> wires = new ArrayList<>();

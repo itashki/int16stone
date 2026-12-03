@@ -1,0 +1,16 @@
+{
+  "type": "int16stone:keep_blueprint",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "tag": "int16stone:signal_punch_cards"
+    },
+    {
+      "item": "minecraft:purple_dye"
+    }
+  ],
+  "result": {
+    "id": "int16stone:purple_signal_punch_card",
+    "count": 1
+  }
+}

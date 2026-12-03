@@ -46,23 +46,24 @@ public class CircuitBlueprintItem extends Item {
         }
         if (ctx.getLevel().isClientSide) return InteractionResult.SUCCESS;
         if (filled) {
-            be.applyBlueprint(stack.get(Int16stone.CIRCUIT_DESIGN.get()), player);
+            be.applyBlueprint(stack.get(Int16stone.CIRCUIT_DESIGN.get()), PunchCardItem.name(stack), player);
             say(player, "loaded");
             return InteractionResult.CONSUME;
         }
-        write(stack, ctx.getHand(), player, SignalCircuitBlockEntity.blueprint(be.circuit()));
+        write(stack, ctx.getHand(), player, SignalCircuitBlockEntity.blueprint(be.circuit()), be.circuit().name);
         say(player, "saved");
         return InteractionResult.CONSUME;
     }
 
-    /** Writes {@code design} onto one blueprint of {@code stack}: in place for a single blueprint, else split off to the inventory. */
-    static void write(ItemStack stack, net.minecraft.world.InteractionHand hand, Player player, net.minecraft.nbt.CompoundTag design) {
-        if (stack.getCount() == 1) {
-            stack.set(Int16stone.CIRCUIT_DESIGN.get(), design);
-            return;
-        }
-        ItemStack filled = stack.copyWithCount(1);
+    /**
+     * Writes {@code design} onto one blueprint of {@code stack}: in place for a single blueprint, else split off to the
+     * inventory. A non-blank {@code name} becomes the blueprint's name; a blank one leaves its name as it is.
+     */
+    static void write(ItemStack stack, net.minecraft.world.InteractionHand hand, Player player, net.minecraft.nbt.CompoundTag design, String name) {
+        ItemStack filled = stack.getCount() == 1 ? stack : stack.copyWithCount(1);
         filled.set(Int16stone.CIRCUIT_DESIGN.get(), design);
+        if (!name.isBlank()) PunchCardItem.setName(filled, name);
+        if (filled == stack) return;
         player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, filled, false));
     }
 

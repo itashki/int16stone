@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "S": {
+      "item": "minecraft:smooth_stone"
+    },
+    "R": {
+      "item": "int16stone:connector"
+    }
+  },
+  "pattern": [
+    "CCC",
+    "SRS",
+    "SSS"
+  ],
+  "result": {
+    "id": "int16stone:signal_contact",
+    "count": 2
+  }
+}

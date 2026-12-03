@@ -1,0 +1,16 @@
+{
+  "type": "int16stone:keep_blueprint",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "tag": "int16stone:punch_tapes"
+    },
+    {
+      "item": "minecraft:orange_dye"
+    }
+  ],
+  "result": {
+    "id": "int16stone:orange_punch_tape",
+    "count": 1
+  }
+}

@@ -10,7 +10,7 @@ import net.minecraft.world.InteractionHand;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** A circuit design imported from a file, to be written onto the main-hand blueprint. {@code bytes}: what it took in the packet, 0 for one that was never encoded. */
+/** A circuit design imported from a file, to be written onto the main-hand blueprint (its {@code name} names the blueprint). {@code bytes}: what it took in the packet, 0 for one that was never encoded. */
 public record BlueprintUploadPayload(CompoundTag design, int bytes) implements CustomPacketPayload {
     public BlueprintUploadPayload(CompoundTag design) {
         this(design, 0);
@@ -40,7 +40,10 @@ public record BlueprintUploadPayload(CompoundTag design, int bytes) implements C
             var stack = player.getMainHandItem();
             if (!Uploads.accept(player, bytes)) return;
             if (player.containerMenu instanceof DraftingTableMenu menu && menu.stillValid(player) && stack.getItem() instanceof CircuitBlueprintItem)
-                CircuitBlueprintItem.write(stack, InteractionHand.MAIN_HAND, player, SignalCircuitBlockEntity.blueprint(SignalCircuitBlockEntity.read(design)));
+            {
+                Circuit c = SignalCircuitBlockEntity.read(design);
+                CircuitBlueprintItem.write(stack, InteractionHand.MAIN_HAND, player, SignalCircuitBlockEntity.blueprint(c), c.name);
+            }
         });
     }
 }

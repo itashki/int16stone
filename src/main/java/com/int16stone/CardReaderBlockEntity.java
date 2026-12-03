@@ -56,6 +56,12 @@ public class CardReaderBlockEntity extends CardDeviceBlockEntity {
         return port == OUT ? SignalNetwork.max(output) : super.reading(port);
     }
 
+    /** Automation takes the card once it has played through (never while looping), or at once if it has no steps to play. */
+    @Override
+    protected boolean released() {
+        return player.mode == PunchCard.Player.Mode.FINISHED || steps() == 0;
+    }
+
     /** Redstone ticks per signal: the Period pin's signal, else the GUI's. */
     private int period() {
         int p = pin(PERIOD);

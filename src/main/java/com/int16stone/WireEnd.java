@@ -569,6 +569,14 @@ public final class WireEnd {
             WireEnd far = end.far(link.getKey());
             if (far != null) out.add(new SignalNetwork.Wire<>(far.node(), link.getValue()));
         }
+        // two Signal Contacts whose pads meet are joined as if by an all-channel wire
+        // and a contact's own pins are one relay
+        if (end.host instanceof SignalContactBlockEntity c) {
+            for (int p = 0; p < ContactPairing.PORTS; p++) {
+                if (p != node.port()) out.add(new SignalNetwork.Wire<>(new Node(node.pos(), p), SignalNetwork.MULTI));
+                if (c.partner() != null) out.add(new SignalNetwork.Wire<>(new Node(c.partner(), p), SignalNetwork.MULTI));
+            }
+        }
         return out;
     }
 

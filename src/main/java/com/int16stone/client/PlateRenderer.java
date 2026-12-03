@@ -1,9 +1,9 @@
 package com.int16stone.client;
 
 import com.int16stone.PlateBlock;
-import com.int16stone.PostHost;
 import com.int16stone.ReaderBlock;
 import com.int16stone.SignalNetwork;
+import com.int16stone.WireEnd;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.gui.Font;
@@ -33,17 +33,17 @@ public class PlateRenderer<T extends BlockEntity> implements BlockEntityRenderer
 
     @Override
     public AABB getRenderBoundingBox(T be) {
-        return be instanceof PostHost host ? WireRenderer.box(host) : new AABB(be.getBlockPos());
+        return be instanceof WireEnd.Host host ? WireRenderer.box(host) : new AABB(be.getBlockPos());
     }
 
     @Override
     public boolean shouldRender(T be, Vec3 camera) {
-        return be instanceof PostHost host && WireRenderer.inRange(host, camera, getViewDistance());
+        return be instanceof WireEnd.Host host && WireRenderer.inRange(host, camera, getViewDistance());
     }
 
     @Override
     public void render(T be, float partialTick, PoseStack pose, MultiBufferSource buffers, int packedLight, int packedOverlay) {
-        if (!(be instanceof PostHost host)) return;
+        if (!(be instanceof WireEnd.Host host)) return;
         WireRenderer.draw(host, partialTick, pose, buffers, packedLight);
         BlockState state = be.getBlockState();
         if (state.getBlock() instanceof ReaderBlock) table(host.ends().get(0).signals(), state, pose, buffers);

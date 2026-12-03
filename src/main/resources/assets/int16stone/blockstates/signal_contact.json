@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "connected=false,facing=north": {"model": "int16stone:block/signal_contact"},
+    "connected=false,facing=south": {"model": "int16stone:block/signal_contact", "y": 180},
+    "connected=false,facing=east": {"model": "int16stone:block/signal_contact", "y": 90},
+    "connected=false,facing=west": {"model": "int16stone:block/signal_contact", "y": 270},
+    "connected=false,facing=down": {"model": "int16stone:block/signal_contact", "x": 90},
+    "connected=false,facing=up": {"model": "int16stone:block/signal_contact", "x": 270},
+    "connected=true,facing=north": {"model": "int16stone:block/signal_contact_on"},
+    "connected=true,facing=south": {"model": "int16stone:block/signal_contact_on", "y": 180},
+    "connected=true,facing=east": {"model": "int16stone:block/signal_contact_on", "y": 90},
+    "connected=true,facing=west": {"model": "int16stone:block/signal_contact_on", "y": 270},
+    "connected=true,facing=down": {"model": "int16stone:block/signal_contact_on", "x": 90},
+    "connected=true,facing=up": {"model": "int16stone:block/signal_contact_on", "x": 270}
+  }
+}

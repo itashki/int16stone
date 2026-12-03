@@ -1,0 +1,27 @@
+- New **Punch Card**: holds a sequence of int16 signals. Dye it like a blueprint.
+- **Punch Card Writer**: records its input onto a card every redstone tick.
+- **Punch Card Reader**: plays a card back one signal per period. Set the period and loop in its GUI. Start, stop and pause it from the GUI or from its pins.
+- **Punch Card Table**: edit the card in your main hand. You can set, insert, add and delete steps, or clear the card.
+- **Punch Card Archive**: imports and exports cards as `.txt` files in the `punch_cards` folder of your game directory.
+- New **Punch Tape**: a 16-channel punch card. Each step holds one signal per channel. The Writer records all 16 channels of its input, the Reader plays each one back on its own channel, and the Table edits one channel at a time. Tape files hold one step per line.
+- New server config `punchCardMaxBytes` sets the largest card size (128 KiB by default, 2 bytes per signal).
+- The old punch cards that save Signal Circuits are now called **Circuit Blueprints** and have a new blueprint texture. Cards in existing worlds load as blueprints.
+- The new **Drafting Table** imports and exports blueprints and accepts dyed ones. Files now go to the `blueprints` folder in your game directory. An old `punchcards` folder is moved there automatically.
+- **Signal Lamp**: a full-cube lamp with a socket on its front. Its four pins set the colour of the other five sides (red, green and blue, each 0-255) and the light level (0-15). A pin with no signal uses the value from the GUI.
+- **Signal Bit Splitter**: splits input A into its 16 bits. Channel k at the front carries the High value when bit k is set and 0 when it is not. Cut it from the Empty Gate in a stonecutter.
+- The **SR Latch** now stores the value on S instead of 1. The **T Flip-Flop** toggles between 0 and the value on T. All flip-flops keep their stored value while their inputs carry no signal.
+- A newly placed flip-flop gives no signal until it has stored a value, and keeps that state across reloads.
+- Gates, Signal Circuits, the Block Encoder and the card devices now run on a shared clock. Each one reads its inputs on one tick and updates its output on the next, so every device adds one redstone tick of delay. Results no longer depend on the order blocks update in, and long chains of gates stay stable.
+- New server config `uploadBytesPerSecond` (64 KiB/s by default) limits how fast one player can send punch cards, blueprints and Signal Circuit edits to the server. A player who sends data too fast is told how many seconds to wait.
+- Large wired builds, such as walls of lamps, cost much less per tick: signal networks are cached until their wires change.
+- Short wires and distant wires are drawn with fewer segments, so big wired builds render faster.
+- The Portable Signal Reader's pin labels on a lamp now sit around the socket instead of stacking on top of each other.
+- New **Signal Delay** gate: outputs what input A was a set number of ticks ago.
+- Every gate input can now have a value from the GUI that it uses while nothing is wired to it. This replaces the timer-only Length and Period fields. The Timer gets a Signal strength input, and the Random Signal Generator's range is set through its Minimum and Maximum inputs.
+- The **Portable Signal Reader** shows a label over each post of the gate or connector you aim at, with the port name, channel and current value. The post a click would select is highlighted. The reader works from either hand.
+- The Portable Signal Reader can be worn in a **Curios** charm slot. Curios is optional.
+- Block GUIs open with any item in hand, not only with an empty hand. The Wrench, wire coils and blueprints still act on the block instead.
+- The Random Signal Generator has an output range (Minimum and Maximum).
+- Holding the Wire Cutter highlights the wires a click would cut.
+- In the Signal Circuit's Circuit tab, wires are routed around gates and their values. They branch at dots and cross each other at right angles. All-channel wires are drawn as striped ribbons. Hovering a gate, pin or wire highlights its wires, and right-clicking a wire cuts it.
+- Fixed: a Redstone Encoder placed next to powered redstone now outputs that power right away.

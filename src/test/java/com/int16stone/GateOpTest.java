@@ -14,7 +14,7 @@ class GateOpTest {
 
     @Test void ids() {
         assertEquals("signal_shift_left", SHIFT_LEFT.id());
-        assertEquals(31, values().length);
+        assertEquals(32, values().length);
         assertEquals(1, NOT.inputs());
         assertEquals("Clock", D_FLIP_FLOP.port(1));
     }
@@ -33,6 +33,28 @@ class GateOpTest {
         assertTrue(BIT_AND.inCircuit());
         assertEquals(-1, new Circuit().addNode(BIT_SPLIT, 0, 0));
         assertNull(Circuit.Node.of("BIT_SPLIT").op);
+    }
+
+    @Test void bitMergerPacksChannels() {
+        int[] ch = new int[16];
+        java.util.Arrays.fill(ch, NONE);
+        assertEquals(NONE, BIT_MERGE.read(0, ch, -1, BIT_MERGE.defaults()));
+        assertEquals(NONE, BIT_MERGE.read(0, null, -1, BIT_MERGE.defaults()));
+        ch[0] = 0; // a real zero is a 0 bit, but still a signal
+        assertEquals(0, merge(ch));
+        ch[1] = 7; ch[3] = -2; // any nonzero value is a 1 bit
+        assertEquals(0b1010, BIT_MERGE.read(0, ch, 5, BIT_MERGE.defaults())); // the input channel does not matter
+        ch[15] = 1;
+        assertEquals((short) 0x800a, merge(ch)); // bit 15 is the sign bit
+        assertEquals(0b1010, e(BIT_MERGE, 0b1010));
+        assertEquals(NONE, e(BIT_MERGE, NONE));
+        for (int v : new int[] {0, 1, 0x1234, -1, -32768, 32767}) {
+            int[] split = new int[16];
+            for (int k = 0; k < 16; k++) split[k] = bit(v, k, 9);
+            assertEquals(v, merge(split)); // undoes the Bit Splitter
+        }
+        assertFalse(BIT_MERGE.inCircuit());
+        assertEquals(-1, new Circuit().addNode(BIT_MERGE, 0, 0));
     }
 
     @Test void randomStaysInRange() {

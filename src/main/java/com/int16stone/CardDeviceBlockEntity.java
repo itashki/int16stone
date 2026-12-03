@@ -16,16 +16,17 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /**
- * A plate that holds one Punch Card: the Punch Card Reader and Writer. The card sits in {@link #card}; only the menu's
- * slot reaches it (not hoppers), and it drops when the block goes. Clients get whether there is a card and its colour,
- * never its signals.
+ * A plate that holds one Punch Card: the Punch Card Reader and Writer. The card sits in {@link #card}; the menu's slot
+ * and {@link #items} (hoppers, funnels: any side) reach it, and it drops when the block goes. Automation puts a card in
+ * only when the device is empty and takes it out only once {@link #released()}. Clients get whether there is a card
+ * and its colour, never its signals.
  */
 public abstract class CardDeviceBlockEntity extends BlockEntity implements MenuProvider, PostHost {
     protected ItemStack card = ItemStack.EMPTY;
@@ -78,6 +79,45 @@ public abstract class CardDeviceBlockEntity extends BlockEntity implements MenuP
     /** Puts what the device keeps of the card onto it, before the card leaves. */
     protected void bake() {
     }
+
+    /** Whether automation may take the card out now: the device is done with it. */
+    protected abstract boolean released();
+
+    /** The card slot for hoppers and other automation, on every side. */
+    public final IItemHandler items = new IItemHandler() {
+        @Override
+        public int getSlots() {
+            return 1;
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return card;
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            if (stack.isEmpty() || !card.isEmpty() || !isItemValid(slot, stack)) return stack;
+            if (!simulate) setCard(stack.copyWithCount(1));
+            return stack.copyWithCount(stack.getCount() - 1);
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            if (amount <= 0 || card.isEmpty() || !released()) return ItemStack.EMPTY;
+            return simulate ? card.copy() : takeCard();
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return 1;
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return stack.getItem() instanceof PunchCardItem;
+        }
+    };
 
     /** Whether a player may take the card out now. */
     public boolean cardLocked() {
@@ -217,7 +257,7 @@ public abstract class CardDeviceBlockEntity extends BlockEntity implements MenuP
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         WireEnd.saveAll(ends, tag);
-        tag.putInt("color", card.isEmpty() ? -1 : DyedItemColor.getOrDefault(card, PunchCardItem.BLANK) & 0xFFFFFF);
+        tag.putInt("color", card.isEmpty() ? -1 : PunchCardItem.color(card));
         writeClient(tag);
         return tag;
     }

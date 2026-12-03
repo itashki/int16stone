@@ -117,6 +117,17 @@ public final class Int16stone {
             BLOCK_ENTITIES.register("connector", () -> BlockEntityType.Builder
                     .of(ConnectorBlockEntity::new, CONNECTOR.get(), BIG_WIRE_CONNECTOR.get()).build(null));
 
+    public static final DeferredHolder<Block, SignalContactBlock> SIGNAL_CONTACT = BLOCKS.register("signal_contact",
+            () -> new SignalContactBlock(BlockBehaviour.Properties.of().strength(1.5f).requiresCorrectToolForDrops()
+                    // like the lamp: an occluding block has no light inside, so its sockets would be drawn black
+                    .noOcclusion()
+                    .lightLevel(s -> s.getValue(SignalContactBlock.CONNECTED) ? 4 : 0)));
+    public static final DeferredHolder<Item, Item> SIGNAL_CONTACT_ITEM = ITEMS.register("signal_contact",
+            () -> new BlockItem(SIGNAL_CONTACT.get(), new Item.Properties()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SignalContactBlockEntity>> SIGNAL_CONTACT_BE =
+            BLOCK_ENTITIES.register("signal_contact", () -> BlockEntityType.Builder
+                    .of(SignalContactBlockEntity::new, SIGNAL_CONTACT.get()).build(null));
+
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
 
     // Gates and signal devices are plates: they lie on a floor like a repeater, and their posts are built-in connectors.
@@ -203,9 +214,16 @@ public final class Int16stone {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CardSignals>> CARD_SIGNALS = COMPONENTS.register("card_signals",
             () -> DataComponentType.<CardSignals>builder().persistent(CardSignals.CODEC).networkSynchronized(CardSignals.STREAM_CODEC).build());
     public static final DeferredHolder<Item, Item> PUNCH_CARD = ITEMS.register("signal_punch_card",
-            () -> new PunchCardItem(PunchCard.CARD, new Item.Properties()));
+            () -> new PunchCardItem(PunchCard.CARD, null, new Item.Properties()));
     public static final DeferredHolder<Item, Item> PUNCH_TAPE = ITEMS.register("punch_tape",
-            () -> new PunchCardItem(PunchCard.TAPE, new Item.Properties()));
+            () -> new PunchCardItem(PunchCard.TAPE, null, new Item.Properties()));
+    // 16 dyed cards and tapes each, indexed by DyeColor.getId(); the dye recipes (KeepBlueprintRecipe) keep the signals
+    public static final List<DeferredHolder<Item, Item>> DYED_PUNCH_CARDS = Arrays.stream(DyeColor.values())
+            .map(c -> ITEMS.<Item>register(c.getName() + "_signal_punch_card", () -> new PunchCardItem(PunchCard.CARD, c, new Item.Properties())))
+            .toList();
+    public static final List<DeferredHolder<Item, Item>> DYED_PUNCH_TAPES = Arrays.stream(DyeColor.values())
+            .map(c -> ITEMS.<Item>register(c.getName() + "_punch_tape", () -> new PunchCardItem(PunchCard.TAPE, c, new Item.Properties())))
+            .toList();
     public static final DeferredHolder<MenuType<?>, MenuType<HeldCardMenu>> PUNCH_CARD_TABLE_MENU = MENUS.register("punch_card_table",
             () -> IMenuTypeExtension.create((id, inv, buf) -> new HeldCardMenu(Int16stone.PUNCH_CARD_TABLE_MENU.get(), id, ContainerLevelAccess.NULL, Int16stone.PUNCH_CARD_TABLE)));
     public static final DeferredHolder<MenuType<?>, MenuType<HeldCardMenu>> PUNCH_CARD_ARCHIVE_MENU = MENUS.register("punch_card_archive",
@@ -283,6 +301,11 @@ public final class Int16stone {
         bus.addListener(CircuitDesignPayload::register);
         bus.addListener(BlueprintUploadPayload::register);
         bus.addListener(CardUploadPayload::register);
+        // hoppers and other automation reach a card device's slot
+        bus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent e) -> {
+            e.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, CARD_READER_BE.get(), (be, side) -> be.items);
+            e.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, CARD_WRITER_BE.get(), (be, side) -> be.items);
+        });
         // the signal gearbox needs Create; without it the block, item and entity type do not exist
         if (ModList.get().isLoaded("create")) com.int16stone.create.CreateIntegration.register(bus);
         // the sensor pedestal needs Simulated (Create Aeronautics)
@@ -291,6 +314,7 @@ public final class Int16stone {
             if (event.getTabKey().equals(TAB.getKey())) {
                 event.accept(CONNECTOR_ITEM.get());
                 event.accept(BIG_WIRE_CONNECTOR_ITEM.get());
+                event.accept(SIGNAL_CONTACT_ITEM.get());
                 for (var coil : WIRE_COILS) event.accept(coil.get());
                 event.accept(MULTI_WIRE_COIL.get());
                 event.accept(BIG_WIRE_COIL.get());
@@ -300,7 +324,9 @@ public final class Int16stone {
                 for (var blueprint : DYED_BLUEPRINTS) event.accept(blueprint.get());
                 event.accept(DRAFTING_TABLE_ITEM.get());
                 event.accept(PUNCH_CARD.get());
+                for (var card : DYED_PUNCH_CARDS) event.accept(card.get());
                 event.accept(PUNCH_TAPE.get());
+                for (var tape : DYED_PUNCH_TAPES) event.accept(tape.get());
                 event.accept(PUNCH_CARD_TABLE_ITEM.get());
                 event.accept(PUNCH_CARD_ARCHIVE_ITEM.get());
                 event.accept(PUNCH_CARD_WRITER_ITEM.get());

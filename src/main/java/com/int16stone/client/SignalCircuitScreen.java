@@ -36,11 +36,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** Signal Circuit editor shell: a local design copy and two tabs; the tab bodies come in later steps. */
+/** Signal Circuit editor: a local design copy, a name box by the title and two tabs; it opens on the Circuit tab. */
 public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMenu> {
     protected Circuit design = new Circuit();
     private net.minecraft.nbt.CompoundTag applied; // the menu design this screen last took
-    protected boolean sidesTab = true;
+    protected boolean sidesTab = false;
+    private EditBox nameBox;
     private static final int VIEW_SCALE = 40;
     private double yaw = 30, pitch = 25, dragged;
     private boolean pressed;
@@ -86,6 +87,11 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         wireStart = null;
         paletteDrag = -1;
         sel = -1;
+        if (!design.name.equals(nameBox.getValue().strip())) {
+            loading = true;
+            nameBox.setValue(design.name);
+            loading = false;
+        }
         for (int i = 0; selId >= 0 && i < design.nodes.size(); i++) if (design.nodes.get(i).id == selId) sel = i;
         updateBoxes();
     }
@@ -121,6 +127,16 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
             box.setResponder(s -> edit(field, s));
             boxes[f] = addRenderableWidget(box);
         }
+        nameBox = new EditBox(font, leftPos + 16 + font.width(title), topPos + 3, 150, 12, Component.translatable("gui.int16stone.circuit.name"));
+        nameBox.setMaxLength(com.int16stone.Circuit.MAX_NAME);
+        nameBox.setHint(Component.translatable("gui.int16stone.circuit.name").withColor(0x888888));
+        nameBox.setValue(design.name);
+        nameBox.setResponder(s -> {
+            if (loading) return;
+            design.name = SignalCircuitBlockEntity.cleanName(s);
+            send();
+        });
+        addRenderableWidget(nameBox);
         setTab(sidesTab);
     }
 

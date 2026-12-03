@@ -81,7 +81,8 @@ public class ConnectorBlockEntity extends BlockEntity implements WireEnd.Host {
         }
     }
 
-    private BlockPos base() {
+    /** The block this connector is mounted on. */
+    public BlockPos base() {
         return worldPosition.relative(getBlockState().getValue(ConnectorBlock.FACING).getOpposite());
     }
 

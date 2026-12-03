@@ -11,7 +11,7 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 
-/** A shapeless recipe (so JEI lists it) whose result keeps the saved circuit design of the blueprint in the grid. */
+/** A shapeless recipe (so JEI lists it) whose result keeps the saved circuit design or card signals of the item in the grid. */
 public class KeepBlueprintRecipe extends ShapelessRecipe {
     public static final RecipeSerializer<KeepBlueprintRecipe> SERIALIZER = new RecipeSerializer<>() {
         private final ShapelessRecipe.Serializer base = new ShapelessRecipe.Serializer();
@@ -34,8 +34,10 @@ public class KeepBlueprintRecipe extends ShapelessRecipe {
     @Override
     public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
         ItemStack out = super.assemble(input, registries);
-        for (ItemStack in : input.items())
+        for (ItemStack in : input.items()) {
             if (in.has(Int16stone.CIRCUIT_DESIGN.get())) out.set(Int16stone.CIRCUIT_DESIGN.get(), in.get(Int16stone.CIRCUIT_DESIGN.get()));
+            if (in.has(Int16stone.CARD_SIGNALS.get())) out.set(Int16stone.CARD_SIGNALS.get(), in.get(Int16stone.CARD_SIGNALS.get()));
+        }
         return out;
     }
 

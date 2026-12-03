@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "int16stone:instrument_body"
+  },
+  "result": {
+    "id": "int16stone:kick_drum",
+    "count": 1
+  }
+}

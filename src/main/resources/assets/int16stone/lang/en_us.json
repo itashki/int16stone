@@ -8,6 +8,7 @@
   "item.int16stone.big_wire_coil": "Big Wire Coil",
   "item.int16stone.wire_cutter": "Wire Cutter",
   "item.int16stone.wrench": "Wrench",
+  "item.int16stone.instrument_body": "Instrument Body",
   "item.int16stone.circuit_blueprint": "Circuit Blueprint",
   "item.int16stone.circuit_blueprint.colored": "%s Circuit Blueprint",
   "block.int16stone.punch_card_table": "Punch Card Table",

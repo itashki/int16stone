@@ -16,7 +16,7 @@
       "item": "minecraft:redstone"
     },
     "P": {
-      "item": "minecraft:repeater"
+      "item": "minecraft:dispenser"
     }
   },
   "result": {

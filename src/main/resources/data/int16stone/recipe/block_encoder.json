@@ -9,7 +9,7 @@
       "item": "minecraft:redstone"
     },
     "Q": {
-      "item": "minecraft:observer"
+      "item": "minecraft:comparator"
     }
   },
   "pattern": [

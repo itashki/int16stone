@@ -13,12 +13,15 @@
     },
     "C": {
       "item": "minecraft:copper_ingot"
+    },
+    "O": {
+      "item": "minecraft:observer"
     }
   },
   "pattern": [
     "SGS",
-    "RCR",
-    "SSS"
+    "ROR",
+    "SCS"
   ],
   "result": {
     "id": "int16stone:reader",

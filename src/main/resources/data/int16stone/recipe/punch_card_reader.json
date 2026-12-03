@@ -16,7 +16,7 @@
       "item": "minecraft:redstone"
     },
     "C": {
-      "item": "minecraft:comparator"
+      "item": "minecraft:observer"
     }
   },
   "result": {

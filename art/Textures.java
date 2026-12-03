@@ -1630,6 +1630,14 @@ public class Textures {
                 "................");
     }
 
+    /** The Instrument Body: a bare copper casing with the steel mouth shut, before a stonecutter gives it its family. */
+    static Tex instrumentBody() {
+        Tex t = instrumentFront("instrument_body", new int[] {CU0, CU1, CU2, CU3});
+        for (int[] p : new int[][] {{0, 0}, {15, 0}, {0, 15}, {15, 15}}) t.clear(p[0], p[1]);
+        t.set(7, 13, OUT2); t.set(8, 13, OUT1); // the redstone in it
+        return t;
+    }
+
     /** The Portable Signal Reader: a slate handset with a lit screen, two keys and a copper probe on top. */
     static Tex portableReader() {
         Tex t = new Tex();
@@ -1732,6 +1740,7 @@ public class Textures {
         put("item/big_wire_coil_wire", spoolWire(BIG_STRANDS, 1));
         put("item/portable_signal_reader", portableReader());
         put("item/wire_cutter", wireCutter());
+        put("item/instrument_body", instrumentBody());
         put("item/signal_punch_card", punchCard(false));
         put("item/signal_punch_card_overlay", punchCard(true));
         // the card as the game shows it: manila when it is not dyed, then a few dyes

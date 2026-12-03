@@ -8,13 +8,13 @@
     "R": {
       "item": "minecraft:redstone"
     },
-    "Q": {
-      "item": "minecraft:repeater"
+    "C": {
+      "item": "minecraft:copper_ingot"
     }
   },
   "pattern": [
     "SSS",
-    "RQR",
+    "RCR",
     "SSS"
   ],
   "result": {

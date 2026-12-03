@@ -9,13 +9,10 @@
   ],
   "ingredients": [
     {
-      "item": "create:shaft"
+      "item": "create:gearbox"
     },
     {
-      "item": "create:andesite_alloy"
-    },
-    {
-      "item": "minecraft:redstone"
+      "item": "create:precision_mechanism"
     }
   ],
   "result": {

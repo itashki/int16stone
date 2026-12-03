@@ -9,7 +9,7 @@
       "item": "minecraft:redstone"
     },
     "P": {
-      "item": "minecraft:repeater"
+      "item": "minecraft:redstone_block"
     }
   },
   "pattern": [

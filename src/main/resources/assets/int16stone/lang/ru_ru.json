@@ -8,6 +8,7 @@
   "item.int16stone.big_wire_coil": "Катушка большого провода",
   "item.int16stone.wire_cutter": "Кусачки для проводов",
   "item.int16stone.wrench": "Гаечный ключ",
+  "item.int16stone.instrument_body": "Корпус инструмента",
   "item.int16stone.circuit_blueprint": "Чертёж схемы",
   "item.int16stone.circuit_blueprint.colored": "%s чертёж схемы",
   "block.int16stone.punch_card_table": "Стол для перфокарт",

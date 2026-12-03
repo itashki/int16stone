@@ -2,6 +2,9 @@
   "parent": "minecraft:block/block",
   "textures": {"jaw": "int16stone:block/instrument_jaw"},
   "elements": [
-    {"from": [2, 8, 1], "to": [14, 12, 3], "faces": {"north": {"uv": [2, 4, 14, 8], "texture": "#front"}, "south": {"uv": [0, 0, 12, 4], "texture": "#jaw"}, "west": {"uv": [12, 0, 14, 4], "texture": "#jaw"}, "east": {"uv": [14, 0, 12, 4], "texture": "#jaw"}, "down": {"uv": [0, 12, 12, 10], "texture": "#jaw"}, "up": {"uv": [0, 14, 12, 16], "texture": "#jaw"}}}
+    {"from": [2, 10, 1], "to": [14, 12, 3], "faces": {"north": {"uv": [2, 4, 14, 6], "texture": "#front"}, "south": {"uv": [0, 0, 12, 2], "texture": "#jaw"}, "west": {"uv": [14, 0, 16, 2], "texture": "#jaw"}, "east": {"uv": [14, 0, 16, 2], "texture": "#jaw"}, "down": {"uv": [0, 12, 12, 14], "texture": "#jaw"}, "up": {"uv": [0, 14, 12, 16], "texture": "#jaw"}}},
+    {"from": [2, 6, 1], "to": [4, 10, 3], "faces": {"north": {"uv": [12, 6, 14, 10], "texture": "#front"}, "south": {"uv": [0, 2, 2, 6], "texture": "#jaw"}, "west": {"uv": [12, 0, 14, 4], "texture": "#jaw"}, "east": {"uv": [12, 0, 14, 4], "texture": "#jaw"}, "down": {"uv": [12, 4, 14, 6], "texture": "#jaw"}}},
+    {"from": [6, 6, 1], "to": [8, 10, 3], "faces": {"north": {"uv": [8, 6, 10, 10], "texture": "#front"}, "south": {"uv": [4, 2, 6, 6], "texture": "#jaw"}, "west": {"uv": [12, 0, 14, 4], "texture": "#jaw"}, "east": {"uv": [12, 0, 14, 4], "texture": "#jaw"}, "down": {"uv": [12, 4, 14, 6], "texture": "#jaw"}}},
+    {"from": [10, 6, 1], "to": [12, 10, 3], "faces": {"north": {"uv": [4, 6, 6, 10], "texture": "#front"}, "south": {"uv": [8, 2, 10, 6], "texture": "#jaw"}, "west": {"uv": [12, 0, 14, 4], "texture": "#jaw"}, "east": {"uv": [12, 0, 14, 4], "texture": "#jaw"}, "down": {"uv": [12, 4, 14, 6], "texture": "#jaw"}}}
   ]
 }

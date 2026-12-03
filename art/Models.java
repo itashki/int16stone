@@ -456,8 +456,9 @@ public class Models {
     /**
      * An instrument's body, its mouth toward north: a slab (z 8..12) between two frames. The front frame leaves the mouth
      * open (x 2..14, y 4..12, 8 deep), the back one the socket (x 2..14, y 2..14, 4 deep) with one 2x2 pin on its floor
-     * whose tip is at z 15. The front texture lies over the frame and the closed jaws alike; the sides lend their outer
-     * two pixels to the rim of the socket. Wall and pin strips: art/Textures.java instrumentMouth() and instrumentSocket().
+     * whose tip is at z 15. A loudspeaker (x 4..12, y 5..11) stands two pixels off the mouth's back wall. The front
+     * texture lies over the frame and the closed jaws alike; the sides lend their outer two pixels to the rim of the
+     * socket. Wall, speaker and pin strips: art/Textures.java instrumentMouth() and instrumentSocket().
      */
     static List<Box> instrumentBody() {
         List<Box> boxes = new ArrayList<>();
@@ -483,23 +484,30 @@ public class Models {
         boxes.add(new Box(7, 7, 12, 9, 9, 15).auto("south", "#socket")
                 .uv("west", "#socket", 3, 14, 0, 16).uv("east", "#socket", 0, 14, 3, 16)
                 .uv("up", "#socket", 0, 3, 2, 0).uv("down", "#socket", 0, 0, 2, 3));
+        // the loudspeaker on the mouth's back wall
+        boxes.add(new Box(4, 5, 6, 12, 11, 8).auto("north", "#mouth").face("up", "#mouth", 0, 0).face("down", "#mouth", 0, 0)
+                .face("west", "#mouth", 0, 2).face("east", "#mouth", 0, 2));
         return boxes;
     }
 
     /**
-     * A jaw, closed: the upper one fills x 2..14, y 8..12, z 1..3, the lower one y 4..8. They stand one pixel behind the
-     * front, so the renderer can slide them apart: the upper jaw up to 3 pixels up, the lower one 3 down, into the solid
-     * frame above and below the mouth, which hides all of a jaw but its lip. No face is culled.
-     * Backs, teeth and edges: art/Textures.java instrumentJaw().
+     * A jaw, closed: a steel plate with three square teeth. The upper plate fills x 2..14, y 10..12, z 1..3 and its teeth
+     * hang from it (2 wide, y 6..10, at x 2, 6 and 10); the lower plate fills y 4..6 and its teeth stand in the gaps (x 4,
+     * 8 and 12), so the shut jaws fill the mouth. They stand one pixel behind the front, so the renderer can slide them
+     * apart: the upper jaw up to 3 pixels up, the lower one 3 down, into the solid frame above and below the mouth,
+     * which hides the plates and the roots of the teeth. No face is culled.
+     * Backs, edges and tooth sides: art/Textures.java instrumentJaw().
      */
-    static Box jaw(boolean upper) {
-        Box b = new Box(2, upper ? 8 : 4, 1, 14, upper ? 12 : 8, 3).auto("north", "#front");
-        int v = upper ? 0 : 5;
-        b.face("south", "#jaw", 0, v).face("west", "#jaw", 12, v).uv("east", "#jaw", 14, v, 12, v + 4);
-        // the teeth are on the face that meets the other jaw, the other edge goes into the frame
-        if (upper) b.uv("down", "#jaw", 0, 12, 12, 10).uv("up", "#jaw", 0, 14, 12, 16);
-        else b.uv("up", "#jaw", 0, 12, 12, 14).uv("down", "#jaw", 0, 14, 12, 16);
-        return b;
+    static List<Box> jaw(boolean upper) {
+        List<Box> boxes = new ArrayList<>();
+        boxes.add(new Box(2, upper ? 10 : 4, 1, 14, upper ? 12 : 6, 3).auto("north", "#front")
+                .face("south", "#jaw", 0, upper ? 0 : 10).face("west", "#jaw", 14, 0).face("east", "#jaw", 14, 0)
+                .face(upper ? "down" : "up", "#jaw", 0, 12).face(upper ? "up" : "down", "#jaw", 0, 14));
+        for (int x = upper ? 2 : 4; x < 14; x += 4) {
+            boxes.add(new Box(x, 6, 1, x + 2, 10, 3).auto("north", "#front").face("south", "#jaw", x - 2, upper ? 2 : 6)
+                    .face("west", "#jaw", 12, 0).face("east", "#jaw", 12, 0).face(upper ? "down" : "up", "#jaw", 12, 4));
+        }
+        return boxes;
     }
 
     static void instruments() throws Exception {
@@ -507,12 +515,12 @@ public class Models {
         String[] shared = {"socket", tex("instrument_socket"), "mouth", tex("instrument_mouth")};
         String[] jawTex = {"jaw", tex("instrument_jaw")};
         List<Box> closed = new ArrayList<>(instrumentBody());
-        closed.add(jaw(true));
-        closed.add(jaw(false));
+        closed.addAll(jaw(true));
+        closed.addAll(jaw(false));
         // the parents hold the boxes and the shared textures; an instrument's models only name its own textures
         model("instrument", block, null, instrumentBody(), shared);
-        model("instrument_jaw_upper", block, null, List.of(jaw(true)), jawTex);
-        model("instrument_jaw_lower", block, null, List.of(jaw(false)), jawTex);
+        model("instrument_jaw_upper", block, null, jaw(true), jawTex);
+        model("instrument_jaw_lower", block, null, jaw(false), jawTex);
         model("instrument_closed", block, null, closed, "socket", shared[1], "mouth", shared[3], "jaw", jawTex[1]); // the item
         for (String id : INSTRUMENTS) {
             String[] own = {"front", tex(id + "_front"), "side", tex(id + "_side"), "top", tex(id + "_top"), "particle", tex(id + "_side")};

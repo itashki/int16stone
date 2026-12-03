@@ -10,7 +10,10 @@
       "id": "int16stone:sensor_pedestal",
       "required": false
     },
-    "int16stone:signal_contact",
+    {
+      "id": "int16stone:signal_contact",
+      "required": false
+    },
     "int16stone:signal_add",
     "int16stone:signal_bit_merge",
     "int16stone:signal_bit_split",

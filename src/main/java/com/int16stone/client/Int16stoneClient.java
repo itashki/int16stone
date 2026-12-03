@@ -27,7 +27,7 @@ public class Int16stoneClient {
         // every plate draws its own wires: a wire is drawn by its lower-UUID end, whatever block that end is on
         for (var type : Int16stone.postTypes()) event.registerBlockEntityRenderer(type, PlateRenderer::new);
         // not a post type (Create's schematic hooks skip it), but its wires are drawn the same way
-        event.registerBlockEntityRenderer(Int16stone.SIGNAL_CONTACT_BE.get(), PlateRenderer::new);
+        if (Int16stone.HAS_CONTACT) event.registerBlockEntityRenderer(Int16stone.SIGNAL_CONTACT_BE.get(), PlateRenderer::new);
         if (ModList.get().isLoaded("create")) com.int16stone.create.client.CreateClient.registerRenderers(event);
     }
 

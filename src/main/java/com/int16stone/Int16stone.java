@@ -117,14 +117,17 @@ public final class Int16stone {
             BLOCK_ENTITIES.register("connector", () -> BlockEntityType.Builder
                     .of(ConnectorBlockEntity::new, CONNECTOR.get(), BIG_WIRE_CONNECTOR.get()).build(null));
 
-    public static final DeferredHolder<Block, SignalContactBlock> SIGNAL_CONTACT = BLOCKS.register("signal_contact",
+    /** The Signal Contact only does something a wire cannot when contacts sit on different Sable sub-levels, so it exists only with Sable. */
+    public static final boolean HAS_CONTACT = ModList.get().isLoaded("sable");
+    // null without Sable
+    public static final DeferredHolder<Block, SignalContactBlock> SIGNAL_CONTACT = !HAS_CONTACT ? null : BLOCKS.register("signal_contact",
             () -> new SignalContactBlock(BlockBehaviour.Properties.of().strength(1.5f).requiresCorrectToolForDrops()
                     // like the lamp: an occluding block has no light inside, so its sockets would be drawn black
                     .noOcclusion()
                     .lightLevel(s -> s.getValue(SignalContactBlock.CONNECTED) ? 4 : 0)));
-    public static final DeferredHolder<Item, Item> SIGNAL_CONTACT_ITEM = ITEMS.register("signal_contact",
+    public static final DeferredHolder<Item, Item> SIGNAL_CONTACT_ITEM = !HAS_CONTACT ? null : ITEMS.register("signal_contact",
             () -> new BlockItem(SIGNAL_CONTACT.get(), new Item.Properties()));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SignalContactBlockEntity>> SIGNAL_CONTACT_BE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SignalContactBlockEntity>> SIGNAL_CONTACT_BE = !HAS_CONTACT ? null :
             BLOCK_ENTITIES.register("signal_contact", () -> BlockEntityType.Builder
                     .of(SignalContactBlockEntity::new, SIGNAL_CONTACT.get()).build(null));
 
@@ -315,7 +318,7 @@ public final class Int16stone {
             if (event.getTabKey().equals(TAB.getKey())) {
                 event.accept(CONNECTOR_ITEM.get());
                 event.accept(BIG_WIRE_CONNECTOR_ITEM.get());
-                event.accept(SIGNAL_CONTACT_ITEM.get());
+                if (HAS_CONTACT) event.accept(SIGNAL_CONTACT_ITEM.get());
                 for (var coil : WIRE_COILS) event.accept(coil.get());
                 event.accept(MULTI_WIRE_COIL.get());
                 event.accept(BIG_WIRE_COIL.get());

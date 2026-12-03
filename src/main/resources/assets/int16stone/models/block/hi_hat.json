@@ -1,0 +1,4 @@
+{
+  "parent": "int16stone:block/instrument",
+  "textures": {"front": "int16stone:block/hi_hat_front", "side": "int16stone:block/hi_hat_side", "top": "int16stone:block/hi_hat_top", "particle": "int16stone:block/hi_hat_side"}
+}

@@ -1,5 +1,21 @@
 {
   "values": [
-    "int16stone:drafting_table"
+    "int16stone:drafting_table",
+    "int16stone:kick_drum",
+    "int16stone:snare_drum",
+    "int16stone:hi_hat",
+    "int16stone:crash_cymbal",
+    "int16stone:synth_bass",
+    "int16stone:bass_guitar",
+    "int16stone:piano",
+    "int16stone:organ",
+    "int16stone:bells",
+    "int16stone:strings",
+    "int16stone:harp",
+    "int16stone:flute",
+    "int16stone:brass",
+    "int16stone:synth_lead",
+    "int16stone:electric_guitar",
+    "int16stone:choir"
   ]
 }

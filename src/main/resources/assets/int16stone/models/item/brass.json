@@ -1,0 +1,4 @@
+{
+  "parent": "int16stone:block/instrument_closed",
+  "textures": {"front": "int16stone:block/brass_front", "side": "int16stone:block/brass_side", "top": "int16stone:block/brass_top", "particle": "int16stone:block/brass_side"}
+}

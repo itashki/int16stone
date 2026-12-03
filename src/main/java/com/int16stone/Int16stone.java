@@ -190,10 +190,19 @@ public final class Int16stone {
             BLOCK_ENTITIES.register("signal_lamp", () -> BlockEntityType.Builder
                     .of(SignalLampBlockEntity::new, SIGNAL_LAMP.get()).build(null));
 
+    /** The 16 instrument blocks, in {@link Instrument} order, and their items. */
+    public static final List<DeferredHolder<Block, InstrumentBlock>> INSTRUMENTS = Arrays.stream(Instrument.values())
+            .map(i -> BLOCKS.register(i.id, () -> new InstrumentBlock(i, BlockBehaviour.Properties.of().strength(0.8f)
+                    .sound(SoundType.WOOD).noOcclusion()))).toList();
+    public static final List<DeferredHolder<Item, Item>> INSTRUMENT_ITEMS = INSTRUMENTS.stream().map(Int16stone::item).toList();
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<InstrumentBlockEntity>> INSTRUMENT_BE =
+            BLOCK_ENTITIES.register("instrument", () -> BlockEntityType.Builder.of(InstrumentBlockEntity::new,
+                    INSTRUMENTS.stream().map(DeferredHolder::get).toArray(Block[]::new)).build(null));
+
     /** Every block entity type whose posts hold wires: the wire renderer and Create's schematic hooks cover each. */
     public static List<BlockEntityType<? extends BlockEntity>> postTypes() {
         return List.of(SIGNAL_GATE_BE.get(), SIGNAL_EMITTER_BE.get(), BLOCK_ENCODER_BE.get(), POST_BE.get(), SIGNAL_LAMP_BE.get(),
-                CARD_READER_BE.get(), CARD_WRITER_BE.get());
+                CARD_READER_BE.get(), CARD_WRITER_BE.get(), INSTRUMENT_BE.get());
     }
 
     public static final DeferredHolder<Block, SignalCircuitBlock> SIGNAL_CIRCUIT = BLOCKS.register("signal_circuit",
@@ -345,6 +354,7 @@ public final class Int16stone {
                 for (var gate : GATE_ITEMS) event.accept(gate.get());
                 event.accept(SIGNAL_CIRCUIT_ITEM.get());
                 event.accept(SIGNAL_LAMP_ITEM.get());
+                for (var instrument : INSTRUMENT_ITEMS) event.accept(instrument.get());
             }
         });
     }

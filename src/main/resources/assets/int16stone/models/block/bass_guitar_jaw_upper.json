@@ -1,0 +1,4 @@
+{
+  "parent": "int16stone:block/instrument_jaw_upper",
+  "textures": {"front": "int16stone:block/bass_guitar_front", "particle": "int16stone:block/bass_guitar_side"}
+}

@@ -15,7 +15,9 @@ With a dev client running (nix develop -c ./gradlew runClient):
   $B "server reload; server function badapple:build"
 
 Options: --tiles WxH (default 4x3), --calib (each chunk shows an F and its index instead of the video),
---world <save name> (default int16stone-bad-apple).
+--world <save name> (default int16stone-bad-apple), --music <tape file> (a band of instrument blocks behind the
+platform plays the tape along with the video; make the tape with scripts/MidiToTape.java, whose header comments say
+which instrument each channel is for).
 """
 import argparse
 import json
@@ -35,6 +37,7 @@ ap.add_argument("video", nargs="?")
 ap.add_argument("--tiles", default="4x3")
 ap.add_argument("--calib", action="store_true")
 ap.add_argument("--world", default="int16stone-bad-apple")
+ap.add_argument("--music")
 args = ap.parse_args()
 TW, TH = map(int, args.tiles.split("x"))
 W, H = 16 * TW, 16 * TH
@@ -191,6 +194,35 @@ wire(enc["restart"], top, START_CH)
 wire(latch[2], top, PAUSE_CH)
 wire(top, foot, BIG)
 wire(foot, backbone, BIG)
+
+# --- the band: a row of instrument blocks behind the platform, facing it, and a reader playing the music tape
+if args.music:
+    text = pathlib.Path(args.music).read_text()
+    kinds = {}
+    for line in text.splitlines():
+        if line.startswith("# channel "):  # "# channel 3 (light_blue wire): hi_hat"
+            kinds[int(line.split()[2])] = line.rsplit(":", 1)[1].strip()
+    music = bytearray()
+    for line in text.splitlines():
+        line = line.split("#", 1)[0].split()
+        if line:
+            for v in (line + ["0"] * 16)[:16]:
+                music += int(v).to_bytes(2, "big", signed=True)
+    if len(music) < 32 * len(frames):  # both readers loop: a music tape as long as the video keeps them together
+        music += bytes(32 * len(frames) - len(music))
+    zb = ZS + 6
+    blocks.insert(0, f"fill {XC - 9} {F} {zb - 1} {XC + 8} {F} {zb + 3} polished_andesite")
+    arr = ",".join(f"{b - 256 if b > 127 else b}b" for b in music)
+    card = f'{{id:"int16stone:punch_tape",count:1,components:{{"int16stone:card_signals":[B;{arr}]}}}}'
+    mr = device(XC, F + 1, zb + 2, "int16stone:punch_card_reader[facing=south,card=true]", 5,
+                f"card:{card},state:{{mode:1,held:0b,loop:1b,pos:0,wait:2,period:1}}")
+    hub = connector(XC + 2, F + 1, zb + 2)
+    wire(top, hub, BIG)
+    wire(hub, mr[0], START_CH)
+    wire(hub, mr[2], PAUSE_CH)
+    for c, kind in sorted(kinds.items()):
+        pin = device(XC - 8 + c, F + 1, zb, f"int16stone:{kind}[facing=north]", 1, "channel:-1")[0]
+        wire(mr[4], pin, c)  # a wire of colour c carries channel c
 
 out = ["gamemode creative @a", "time set 18000", "weather clear"] + blocks
 for x, y, z, spec, extra in placed:

@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "int16stone:block/organ"},
+    "facing=east": {"model": "int16stone:block/organ", "y": 90},
+    "facing=south": {"model": "int16stone:block/organ", "y": 180},
+    "facing=west": {"model": "int16stone:block/organ", "y": 270}
+  }
+}

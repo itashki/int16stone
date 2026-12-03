@@ -1036,6 +1036,411 @@ public class Textures {
         return t;
     }
 
+    // ---- instruments ---------------------------------------------------------------------------------------------
+    // family colours, dark to light: the body of every instrument of the family
+    static final int[] DRUMS = {0x6e1a14, 0xa02c20, 0xc84a34, 0xee8a66}, BASS = {0x23246a, 0x3a3aa0, 0x5c5ccc, 0xa2a2f2},
+        KEYS = {SL0, SL2, SL3, 0x6a7080}, STRINGS = {0x1c4a2a, 0x2c7040, 0x449a5a, 0x8cd49a}, WIND = {CYAN0, 0x23809a, CYAN1, CYAN3},
+        SYNTH = {0x4a1a6a, 0x7430a0, 0xa052d0, 0xd8a2f6}, GUITAR = {0x8a5a10, 0xc48a1c, 0xe8b43a, 0xf8dc86},
+        VOICE = {0x842a52, 0xb84474, 0xe0669a, 0xf9b4d0};
+    static final int GOLD0 = 0x8a5a14, GOLD1 = 0xc8922a, GOLD2 = 0xf0c84a, GOLD3 = 0xfff0a0;                 // brass and bronze
+    static final int MOUTH0 = 0x1a0a0e, MOUTH1 = 0x34121a, MOUTH2 = 0x5a1c26, MOUTH3 = 0x8c3038, TONGUE = 0xc85a5e; // inside a mouth
+    static final Object[][] INSTRUMENTS = {
+        {"kick_drum", DRUMS}, {"snare_drum", DRUMS}, {"hi_hat", DRUMS}, {"crash_cymbal", DRUMS}, {"synth_bass", BASS}, {"bass_guitar", BASS},
+        {"piano", KEYS}, {"organ", KEYS}, {"bells", KEYS}, {"strings", STRINGS}, {"harp", STRINGS}, {"flute", WIND}, {"brass", WIND},
+        {"synth_lead", SYNTH}, {"electric_guitar", GUITAR}, {"choir", VOICE},
+    };
+
+    /** An instrument's casing in its family's colours: soft blotches in a frame lit from the top left. */
+    static Tex body(int[] f, int seed) {
+        Tex t = new Tex();
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
+            double n = 0.7 * blotch(x, y, seed, 4) + 0.3 * hash(x, y, seed + 1);
+            t.set(x, y, n < 0.3 ? mul(f[1], 0.93) : n < 0.75 ? f[1] : mix(f[1], f[2], 0.3));
+        }
+        for (int i = 0; i < 16; i++) { t.set(i, 0, f[0]); t.set(0, i, f[0]); t.set(i, 15, mul(f[0], 0.8)); t.set(15, i, mul(f[0], 0.8)); }
+        for (int i = 1; i < 15; i++) { t.set(i, 1, f[2]); t.set(1, i, f[2]); t.shade(i, 14, 0.82); t.shade(14, i, 0.82); }
+        t.set(1, 1, f[3]);
+        return t;
+    }
+
+    /** A sprite drawn at (2, 2), the corner of the 12x12 field a body leaves for its emblem. */
+    static void emblem(Tex t, Map<Character, Integer> key, String... rows) {
+        t.blit(sprite(key, rows), 2, 2);
+    }
+
+    static final Map<Character, Integer> INK = Map.ofEntries(
+        Map.entry('k', SL0), Map.entry('K', SL2), Map.entry('w', CE3), Map.entry('c', CE2), Map.entry('e', CE1), Map.entry('E', CE0),
+        Map.entry('G', GOLD3), Map.entry('g', GOLD2), Map.entry('o', GOLD1), Map.entry('O', GOLD0),
+        Map.entry('S', 0xe6e9ee), Map.entry('s', ST5), Map.entry('d', ST1), Map.entry('D', IR1), Map.entry('i', IR3),
+        Map.entry('B', WD4), Map.entry('b', WD3), Map.entry('n', WD1), Map.entry('N', WD0), Map.entry('m', WD2),
+        Map.entry('R', OUT3), Map.entry('r', OUT2), Map.entry('q', OUT1), Map.entry('Q', OUT0),
+        Map.entry('f', 0xf2c8a0), Map.entry('F', 0xd09a78), Map.entry('h', 0x5a3a22), Map.entry('y', 0xe8c04a),
+        Map.entry('p', 0xf4f4fa), Map.entry('P', 0xb8b8d0), Map.entry('C', CYAN2), Map.entry('a', ARITH));
+
+    /** A screen of a synth: a slate tile {@code h} high at the top of the emblem field. */
+    static void screen(Tex t, int h) {
+        t.rect(2, 2, 12, h, SL0);
+        t.hline(2, 13, 2, IR0); t.vline(2, 2, 1 + h, IR0);
+        t.hline(3, 13, 1 + h, SL3); t.vline(13, 3, 1 + h, SL3);
+    }
+
+    /** The emblem on an instrument's two sides. The mouth is at the left of one side and the right of the other, so none points anywhere. */
+    static Tex instrumentSide(String id, int[] f) {
+        Tex t = body(f, id.hashCode());
+        switch (id) {
+            case "kick_drum" -> emblem(t, INK, // the batter head in its hoop, the beater's patch in the middle
+                "....iiii....",
+                "..iiwwwwii..",
+                ".iwwwwwwwwi.",
+                ".iwwwwwwwci.",
+                "iwwwwccwwwci",
+                "iwwwcKKcwwci",
+                "iwwwcKKcwwcD",
+                "iwwwwccwwccD",
+                ".iwwwwwwwcD.",
+                ".iwcwwwcccD.",
+                "..DDccccDD..",
+                "....DDDD....");
+            case "snare_drum" -> emblem(t, INK, // a shallow steel shell under two crossed sticks, the snare wires below
+                "B..........B",
+                ".B........B.",
+                "..B......B..",
+                "iiiBiiiiBiii",
+                "wwwwBwwBcccc",
+                "DDDDDDDDDDDD",
+                "SsdSsdSsdSsd",
+                "SsdSsdSsdSsd",
+                "SsdSsdSsdSsd",
+                "iiiiiiiiiiii",
+                ".k.k.k.k.k.k",
+                "k.k.k.k.k.k.");
+            case "hi_hat" -> emblem(t, INK, // two cymbals face to face on a stand
+                ".....Sd.....",
+                ".....Sd.....",
+                "...GGggoo...",
+                "GGggggggggoo",
+                "............",
+                "OOooooooooOO",
+                "...OOooOO...",
+                ".....Sd.....",
+                ".....Sd.....",
+                ".....Sd.....",
+                "....iSdi....",
+                "..ii.Sd.ii..");
+            case "crash_cymbal" -> emblem(t, INK, // one big bronze disc with its grooves and bell
+                "....gggg....",
+                "..ggGGGGgg..",
+                ".gGGggggggg.",
+                ".gGggooogog.",
+                "gGggoGGgogog",
+                "gGgoGGggoggo",
+                "gGgoGgKgoggo",
+                "gggogggooggo",
+                ".ggooooogoo.",
+                ".ggggggggoo.",
+                "..ooggoooo..",
+                "....oooo....");
+            case "synth_bass" -> { // a slow square wave on a screen, three knobs under it
+                screen(t, 8);
+                int[] wave = {7, 4, 4, 4, 7, 7, 7, 4, 4, 4};
+                for (int i = 0; i < 10; i++) {
+                    t.rect(3 + i, wave[i], 1, 2, ARITH);
+                    if (i > 0 && wave[i] != wave[i - 1]) t.vline(3 + i, 4, 8, ARITH);
+                }
+                for (int x : new int[] {3, 7, 11}) { t.rect(x, 11, 2, 2, IR1); t.set(x, 11, ST5); t.set(x + 1, 12, IR0); }
+            }
+            case "bass_guitar" -> emblem(t, INK, // a long neck with four tuners, a rounded sunburst body
+                "....innd....",
+                "....innd....",
+                "....innd....",
+                ".....nn.....",
+                ".....nn.....",
+                ".....nn.....",
+                "..NN.nn.NN..",
+                ".NmmbnnbmmN.",
+                ".NmbBkkBbmN.",
+                ".NmbBkkBbmN.",
+                ".NmmbiibmmN.",
+                "..NNNNNNNN..");
+            case "piano" -> { // an octave of keys under the raised lid
+                t.rect(2, 2, 12, 3, SL0);
+                t.hline(2, 13, 2, f[3]);
+                t.hline(3, 12, 4, GOLD1);
+                for (int x = 0; x < 12; x++) for (int y = 5; y < 13; y++) t.set(2 + x, y, x % 2 == 0 ? CE3 : CE2);
+                for (int x : new int[] {1, 3, 7, 9}) t.rect(2 + x, 5, 1, 5, SL0);
+                t.hline(2, 13, 13, CE0);
+            }
+            case "organ" -> { // a rank of pipes, the tallest in the middle, on a wooden chest
+                int[] top = {5, 3, 2, 4};
+                for (int i = 0; i < 4; i++) {
+                    int x = 2 + i * 3;
+                    t.vline(x, top[i], 11, 0xe6e9ee); t.vline(x + 1, top[i], 11, ST2);
+                    t.set(x, top[i], 0xffffff);
+                    t.set(x, 9, SL0); t.set(x + 1, 9, SL0); // the pipe's mouth
+                    t.vline(x + 2, top[i] + 1, 11, mul(f[1], 0.7));
+                }
+                t.rect(2, 12, 12, 2, WD2);
+                t.hline(2, 13, 12, WD4); t.hline(2, 13, 13, WD0);
+            }
+            case "bells" -> emblem(t, INK, // a bronze bell and its clapper
+                ".....ii.....",
+                "....iGgi....",
+                "....Ggoo....",
+                "...GGggoo...",
+                "...Gggggo...",
+                "...Gggggo...",
+                "..GGgggooo..",
+                "..Ggggggoo..",
+                ".GGggggggoo.",
+                "GGggggggggoO",
+                "OOOOOooOOOOO",
+                ".....ss.....");
+            case "strings" -> emblem(t, INK, // a violin: scroll, neck, a waisted body with two f-holes
+                ".....NN.....",
+                "....innd....",
+                ".....nn.....",
+                ".....nn.....",
+                "...BbnnbN...",
+                "..BbbnnbbN..",
+                "..BkbnnbkN..",
+                "...BbnnbN...",
+                "..BkbnnbkN..",
+                ".BbbbwwbbbN.",
+                ".BbbbkkbbbN.",
+                "..NNNkkNNN..");
+            case "harp" -> { // a golden frame, the strings between its neck and its sloping soundboard
+                for (int c = 3; c <= 11; c += 2) t.vline(c, 3, c + 1, 0xe6e9ee);
+                for (int r = 0; r < 11; r++) { t.set(2 + r, 3 + r, GOLD1); t.set(2 + r, 2 + r, GOLD2); }
+                t.hline(2, 13, 2, GOLD2); t.hline(2, 12, 3, GOLD0);
+                t.vline(12, 2, 13, GOLD2); t.vline(13, 2, 13, GOLD1);
+                t.set(2, 2, GOLD3); t.set(12, 2, GOLD3);
+                t.hline(10, 13, 13, GOLD0);
+            }
+            case "flute" -> emblem(t, INK, // a silver tube held aslant: the lip plate at its head, a row of keys down it
+                ".........SS.",
+                "........SsSd",
+                ".......SKsd.",
+                "......Sssd..",
+                ".....SsKd...",
+                "....Sssd....",
+                "...SsKd.....",
+                "..Sssd......",
+                ".SsKd.......",
+                "Sssd........",
+                "Ssd.........",
+                ".d..........");
+            case "brass" -> emblem(t, INK, // a trumpet: mouthpiece, three valves, the flaring bell
+                "............",
+                "............",
+                "....S.S.S...",
+                "....g.g.g..G",
+                "....g.g.g.Gg",
+                "sGGGGGGGGGgo",
+                "soooooooooKo",
+                "..g.g.g.g.go",
+                "..oooooooo.o",
+                "............",
+                "............",
+                "............");
+            case "synth_lead" -> { // a fast saw wave on a screen over a strip of keys
+                screen(t, 7);
+                for (int i = 0; i < 10; i++) {
+                    t.set(3 + i, 7 - i % 4, CYAN2);
+                    if (i % 4 == 0 && i > 0) t.vline(3 + i, 4, 7, CYAN1);
+                }
+                for (int x = 0; x < 12; x++) for (int y = 10; y < 14; y++) t.set(2 + x, y, x % 2 == 0 ? CE3 : CE2);
+                for (int x : new int[] {1, 3, 7, 9}) t.rect(2 + x, 10, 1, 2, SL0);
+            }
+            case "electric_guitar" -> emblem(t, INK, // a solid body with two horns, a white pickguard and two pickups
+                "....qnn.....",
+                "....qnn.....",
+                ".....nn.....",
+                ".....nn.....",
+                ".....nn.....",
+                "..r..nn..r..",
+                "..rq.nn.rq..",
+                ".RrrqnnrrqQ.",
+                ".RrpkkkkprQ.",
+                ".RrppnnpprQ.",
+                ".RrpkkkkpqQ.",
+                "..QqqqqqqQ..");
+            case "choir" -> emblem(t, INK, // three singers in robes, mouths open, a note over them
+                "......k.....",
+                "......kk....",
+                "......k.k...",
+                "....kkk.....",
+                "....kk......",
+                "hhh.....hhh.",
+                "fkf.hhh.fkf.",
+                "fQf.fkf.fQf.",
+                "ppp.fQf.ppp.",
+                "pPppppppPpp.",
+                "pPppyyppPpp.",
+                "pPppPPppPpp.");
+            default -> throw new IllegalArgumentException(id);
+        }
+        return t;
+    }
+
+    /** A disc of {@code r} pixels round the middle of a face; {@code ring} picks each pixel's colour from its distance. */
+    static void disc(Tex t, double r, java.util.function.DoubleFunction<Integer> ring) {
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
+            double d = Math.hypot(x - 7.5, y - 7.5);
+            if (d <= r) t.set(x, y, x + y < 13 && d > r - 1.2 ? mix(ring.apply(d), 0xffffff, 0.2) : ring.apply(d));
+        }
+    }
+
+    /**
+     * An instrument's top and bottom. The drums show a head or a cymbal from above and the piano its strings; the rest
+     * have the note block's round sound hole, ringed in the colour of the instrument's own emblem.
+     */
+    static Tex instrumentTop(String id, int[] f) {
+        Tex t = body(f, id.hashCode() + 5);
+        switch (id) {
+            case "kick_drum", "snare_drum" -> { // the head in its hoop, with tension lugs
+                boolean kick = id.equals("kick_drum");
+                disc(t, 6.2, d -> d > 5.2 ? (kick ? WD1 : IR3) : d > 4.4 ? CE1 : kick && d < 1.6 ? SL3 : d < 3 ? CE3 : CE2);
+                for (int[] p : new int[][] {{7, 1}, {8, 14}, {1, 8}, {14, 7}}) t.set(p[0], p[1], ST5);
+            }
+            case "hi_hat", "crash_cymbal" -> { // a cymbal: grooves, the bell and the stand's wing nut
+                boolean crash = id.equals("crash_cymbal");
+                // the hi-hat is smaller, and the rim of its lower cymbal shows as a dark ring round the upper one
+                disc(t, crash ? 6.6 : 5.6, d -> d < 1 ? IR1 : d < 2.2 ? GOLD3 : !crash && d > 4.4 ? GOLD0 : (int) (d * (crash ? 1.0 : 1.4)) % 2 == 0 ? GOLD2 : GOLD1);
+                for (int i = 2; i < 6; i++) t.set(7 + i, 7 - i + (crash ? 0 : 1), GOLD3); // the light's streak
+            }
+            case "piano" -> { // the open case: the iron frame and its strings fanning out
+                t.rect(2, 2, 12, 12, SL0);
+                t.hline(2, 13, 2, GOLD1); t.hline(2, 13, 13, WD1);
+                for (int x = 3; x <= 12; x++) t.vline(x, 3, 12 - (x - 3) * 2 / 3, x % 2 == 1 ? GOLD2 : ST4);
+                for (int x = 3; x <= 12; x += 3) t.set(x, 4, IR3);
+            }
+            default -> {
+                int ring = switch (id) {
+                    case "synth_bass" -> ARITH;
+                    case "synth_lead" -> CYAN2;
+                    case "bass_guitar", "strings" -> WD3;
+                    case "electric_guitar" -> OUT2;
+                    case "flute", "organ" -> ST5;
+                    case "choir" -> 0xf4f4fa;
+                    default -> GOLD2; // bells, harp, brass
+                };
+                disc(t, 5.4, d -> d > 4.3 ? ring : d > 3.4 ? mul(ring, 0.6) : SL0);
+                // the grille over the hole
+                for (int y = 5; y <= 10; y++) for (int x = 5; x <= 10; x++) if ((x + y) % 2 == 0 && Math.hypot(x - 7.5, y - 7.5) < 3.3) t.set(x, y, SL3);
+            }
+        }
+        return t;
+    }
+
+    /**
+     * An instrument's face with its mouth shut. The model lays it over the frame and over the two jaws, which stand one
+     * pixel behind it (the upper one is the 12x4 at 2,4, the lower one the 12x4 at 2,8), so the teeth clenched along the
+     * seam belong half to each.
+     */
+    static Tex instrumentFront(String id, int[] f) {
+        Tex t = body(f, id.hashCode() + 9);
+        // the jaws: two plates of the family's light colour, each lit from above
+        for (int j = 0; j < 2; j++) {
+            int y = 4 + j * 4;
+            t.rect(2, y, 12, 4, f[2]);
+            t.hline(2, 13, y, j == 0 ? f[3] : mix(f[2], f[3], 0.5));
+            t.vline(2, y, y + 3, mix(f[2], f[3], 0.4));
+            t.vline(13, y, y + 3, f[1]);
+        }
+        t.hline(3, 13, 5, mix(f[2], f[1], 0.5));
+        t.hline(3, 13, 10, f[1]);
+        t.hline(2, 13, 11, f[0]);
+        // lips drawn back from the teeth: the upper ones point down, the lower ones fit between them
+        t.hline(2, 13, 6, f[0]);
+        t.hline(2, 13, 9, f[0]);
+        for (int x = 2; x <= 13; x++) {
+            boolean up = (x / 2) % 2 == 1;
+            t.set(x, 7, x == 2 || x == 13 ? f[0] : up ? CE3 : MOUTH1);
+            t.set(x, 8, x == 2 || x == 13 ? f[0] : up ? MOUTH1 : CE2);
+        }
+        return t;
+    }
+
+    /**
+     * The inside of every instrument's mouth. The back wall (12x8 at 2,4) is drawn as it is seen through the open mouth:
+     * a throat and the root of the tongue. The model hides the ring round it, which holds the walls' shade from the
+     * opening to the back wall: left to right (8x2 at 0,14) and top to bottom (2x8 at 14,0).
+     */
+    static Tex instrumentMouth() {
+        Tex t = new Tex();
+        t.rect(0, 0, 16, 16, MOUTH0);
+        t.rect(2, 4, 12, 8, MOUTH1);
+        t.hline(2, 13, 4, MOUTH0); t.vline(2, 4, 11, MOUTH0); t.vline(13, 4, 11, MOUTH0);
+        t.rect(5, 5, 6, 4, MOUTH0);
+        t.rect(7, 6, 2, 3, 0x0c0406);
+        t.rect(7, 4, 2, 2, MOUTH3); t.set(7, 4, MOUTH2); t.set(8, 4, MOUTH2); // the uvula
+        t.rect(4, 10, 8, 2, MOUTH3);
+        t.hline(5, 10, 9, MOUTH3);
+        t.hline(5, 10, 10, TONGUE); t.hline(6, 9, 9, TONGUE);
+        t.set(7, 11, MOUTH2); t.set(8, 11, MOUTH2);
+        int[] walls = {MOUTH3, MOUTH3, MOUTH2, MOUTH2, MOUTH2, MOUTH1, MOUTH1, MOUTH0};
+        for (int k = 0; k < 8; k++) {
+            t.vline(k, 14, 15, walls[k]);
+            t.hline(14, 15, k, walls[k]);
+        }
+        return t;
+    }
+
+    /**
+     * What the jaws hide while the mouth is shut; layout in art/Models.java jaw(). The upper jaw's back (12x4 at 0,0) and
+     * the lower one's (12x4 at 0,5), teeth toward the seam; the face that meets the other jaw (the upper jaw's 12x2 at
+     * 0,10 and the lower one's at 0,12, the front row first); the edge that goes into the frame (12x2 at 0,14); a jaw's
+     * end (2x4 at 12,0 and 12,5, the front column first).
+     */
+    static Tex instrumentJaw() {
+        Tex t = new Tex();
+        t.rect(0, 0, 16, 16, MOUTH2);
+        for (int j = 0; j < 2; j++) {
+            int y = j * 5, gum = j == 0 ? 2 : 1, teeth = j == 0 ? 3 : 0;
+            t.hline(0, 11, y + (j == 0 ? 0 : 3), MOUTH1);
+            t.hline(0, 11, y + gum, MOUTH3);
+            for (int x = 0; x < 12; x++) t.set(x, y + teeth, x == 0 || x == 11 ? MOUTH1 : ((x / 2) % 2 == 1) == (j == 0) ? CE2 : MOUTH0);
+            t.vline(12, y, y + 3, MOUTH3); t.vline(13, y, y + 3, MOUTH1);
+        }
+        for (int x = 0; x < 12; x++) {
+            boolean tooth = x > 0 && x < 11 && (x / 2) % 2 == 1, lower = x > 0 && x < 11 && !tooth;
+            t.set(x, 10, tooth ? CE3 : MOUTH1); t.set(x, 11, tooth ? CE1 : MOUTH1);
+            t.set(x, 12, lower ? CE2 : MOUTH1); t.set(x, 13, lower ? CE1 : MOUTH1);
+        }
+        t.hline(0, 11, 14, MOUTH3); t.hline(0, 11, 15, MOUTH1);
+        return t;
+    }
+
+    /**
+     * The socket in an instrument's back. The floor (12x12 at 2,2) is drawn as it is seen from behind, the pin's 2x2
+     * copper tip in its middle on a blue pad, as the pin is an input. The model hides the ring round the floor, which
+     * holds the rest: the pin's side as a strip tip first (3x2 at 0,14) and tip on top (2x3 at 0,0); the walls' shade
+     * from the opening to the floor, left to right (4x2 at 12,14) and top to bottom (2x4 at 14,2).
+     */
+    static Tex instrumentSocket() {
+        Tex t = new Tex();
+        t.rect(0, 0, 16, 16, IR0);
+        t.rect(2, 2, 12, 12, SL0);
+        t.rect(3, 3, 10, 10, SL1);
+        for (int[] p : new int[][] {{4, 4}, {11, 4}, {4, 11}, {11, 11}}) t.set(p[0], p[1], IR2); // screws
+        t.rect(5, 5, 6, 6, IN0);
+        t.hline(5, 10, 5, IN1); t.vline(5, 5, 10, IN1);
+        t.rect(6, 6, 4, 4, mul(IN0, 0.7));
+        t.rect(7, 7, 2, 2, CU3);
+        t.set(7, 7, CU4); t.set(8, 8, CU2);
+        shadow(t, 7, 7, 2, 2);
+        int[] walls = {IR1, IR0, SL1, SL0}, pin = {CU4, CU3, CU2}, shade = {CU3, CU1, CU0};
+        for (int k = 0; k < 4; k++) {
+            t.vline(12 + k, 14, 15, walls[k]);
+            t.hline(14, 15, 2 + k, walls[k]);
+        }
+        for (int k = 0; k < 3; k++) {
+            t.set(k, 14, pin[k]); t.set(k, 15, shade[k]);
+            t.set(0, k, pin[k]); t.set(1, k, shade[k]);
+        }
+        return t;
+    }
+
     // ---- items ---------------------------------------------------------------------------------------------------
     /** The spool of a wire coil, seen from the side: two wooden flanges; the wire layer fills the gap between them. */
     static Tex spool(int inset) {
@@ -1209,6 +1614,16 @@ public class Textures {
             put("block/signal_contact_pad" + (on ? "_on" : ""), contactPad(on));
         }
         put("block/signal_contact_socket", contactSocket());
+        put("block/instrument_socket", instrumentSocket());
+        put("block/instrument_mouth", instrumentMouth());
+        put("block/instrument_jaw", instrumentJaw());
+        for (Object[] i : INSTRUMENTS) {
+            String id = (String) i[0];
+            int[] family = (int[]) i[1];
+            put("block/" + id + "_front", instrumentFront(id, family));
+            put("block/" + id + "_side", instrumentSide(id, family));
+            put("block/" + id + "_top", instrumentTop(id, family));
+        }
         put("item/wire_coil", spool(0));
         put("item/wire_coil_wire", spoolWire(null, 0));
         put("item/multi_wire_coil_wire", spoolWire(MULTI_STRANDS, 0));
@@ -1239,6 +1654,11 @@ public class Textures {
         }
         List<String> names = new ArrayList<>(ALL.keySet());
         sheet("build/textures-gates.png", 10, names.stream().filter(n -> n.contains("signal_") && !n.contains("emitter") && !n.contains("decoder") && !n.contains("lamp") && !n.contains("contact")).toList());
+        List<String> instruments = new ArrayList<>(names.stream().filter(n -> n.startsWith("block/instrument_")).toList());
+        for (Object[] i : INSTRUMENTS) for (String part : new String[] {"_front", "_side", "_top"}) instruments.add("block/" + i[0] + part);
+        names.removeAll(instruments);
+        sheet("build/textures-instruments.png", 6, instruments.subList(3, instruments.size()));
+        sheet("build/textures-instrument-parts.png", 3, instruments.subList(0, 3));
         sheet("build/textures-devices.png", 8, names.stream().filter(n -> n.startsWith("block/") && (!n.contains("signal_") || n.contains("emitter") || n.contains("decoder") || n.contains("lamp") || n.contains("contact"))).toList());
         sheet("build/textures-items.png", 8, names.stream().filter(n -> !n.startsWith("block/")).toList());
         System.out.println(ALL.size() + " textures");

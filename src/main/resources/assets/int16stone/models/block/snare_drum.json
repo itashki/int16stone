@@ -1,0 +1,4 @@
+{
+  "parent": "int16stone:block/instrument",
+  "textures": {"front": "int16stone:block/snare_drum_front", "side": "int16stone:block/snare_drum_side", "top": "int16stone:block/snare_drum_top", "particle": "int16stone:block/snare_drum_side"}
+}

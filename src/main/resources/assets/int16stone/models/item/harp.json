@@ -1,0 +1,4 @@
+{
+  "parent": "int16stone:block/instrument_closed",
+  "textures": {"front": "int16stone:block/harp_front", "side": "int16stone:block/harp_side", "top": "int16stone:block/harp_top", "particle": "int16stone:block/harp_side"}
+}

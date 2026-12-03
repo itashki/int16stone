@@ -1,0 +1,4 @@
+{
+  "parent": "int16stone:block/instrument",
+  "textures": {"front": "int16stone:block/crash_cymbal_front", "side": "int16stone:block/crash_cymbal_side", "top": "int16stone:block/crash_cymbal_top", "particle": "int16stone:block/crash_cymbal_side"}
+}

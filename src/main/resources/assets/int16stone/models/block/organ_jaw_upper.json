@@ -1,0 +1,4 @@
+{
+  "parent": "int16stone:block/instrument_jaw_upper",
+  "textures": {"front": "int16stone:block/organ_front", "particle": "int16stone:block/organ_side"}
+}

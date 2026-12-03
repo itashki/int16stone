@@ -25,7 +25,10 @@ public class Int16stoneClient {
         event.registerBlockEntityRenderer(Int16stone.CONNECTOR_BE.get(), ConnectorRenderer::new);
         event.registerBlockEntityRenderer(Int16stone.SIGNAL_CIRCUIT_BE.get(), CircuitRenderer::new);
         // every plate draws its own wires: a wire is drawn by its lower-UUID end, whatever block that end is on
-        for (var type : Int16stone.postTypes()) event.registerBlockEntityRenderer(type, PlateRenderer::new);
+        for (var type : Int16stone.postTypes()) {
+            if (type != Int16stone.INSTRUMENT_BE.get()) event.registerBlockEntityRenderer(type, PlateRenderer::new);
+        }
+        event.registerBlockEntityRenderer(Int16stone.INSTRUMENT_BE.get(), InstrumentRenderer::new);
         // not a post type (Create's schematic hooks skip it), but its wires are drawn the same way
         if (Int16stone.HAS_CONTACT) event.registerBlockEntityRenderer(Int16stone.SIGNAL_CONTACT_BE.get(), PlateRenderer::new);
         if (ModList.get().isLoaded("create")) com.int16stone.create.client.CreateClient.registerRenderers(event);
@@ -34,10 +37,12 @@ public class Int16stoneClient {
     @SubscribeEvent
     public static void registerReelModel(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
         event.register(ConnectorRenderer.REEL_MODEL);
+        InstrumentRenderer.models().forEach(event::register);
     }
 
     @SubscribeEvent
     public static void clientSetup(FMLClientSetupEvent event) {
+        com.int16stone.InstrumentBlock.sink = MusicOutput::note;
         if (ModList.get().isLoaded("create")) event.enqueueWork(com.int16stone.create.client.CreateClient::registerVisuals);
     }
 
@@ -132,6 +137,7 @@ public class Int16stoneClient {
     @SubscribeEvent
     public static void readerTick(ClientTickEvent.Post event) {
         ReaderHud.onTick(event);
+        MusicOutput.tick();
     }
 
     @SubscribeEvent

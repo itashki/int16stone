@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "int16stone:block/snare_drum"},
+    "facing=east": {"model": "int16stone:block/snare_drum", "y": 90},
+    "facing=south": {"model": "int16stone:block/snare_drum", "y": 180},
+    "facing=west": {"model": "int16stone:block/snare_drum", "y": 270}
+  }
+}

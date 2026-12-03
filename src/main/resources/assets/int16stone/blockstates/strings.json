@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "int16stone:block/strings"},
+    "facing=east": {"model": "int16stone:block/strings", "y": 90},
+    "facing=south": {"model": "int16stone:block/strings", "y": 180},
+    "facing=west": {"model": "int16stone:block/strings", "y": 270}
+  }
+}

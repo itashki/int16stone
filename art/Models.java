@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * Writes the models that are built from boxes: the plates (gates and signal devices, with their blockstates),
  * the connector, the big connector and its reel, the Punch Card Table, the Punch Card Archive, the Signal Lamp and
- * the Signal Contact (with its blockstate).
+ * the Signal Contact (with its blockstate) and the instruments (body, jaws, item models and blockstates).
  * Run from the repo root: java art/Models.java
  * This file is the editable source of those models; it stands in for their .bbmodel files. Textures: art/Textures.java.
  */
@@ -449,6 +449,84 @@ public class Models {
         write(ASSETS + "models/item/signal_contact.json", "{\"parent\": \"int16stone:block/signal_contact\"}");
     }
 
+    // ---- instruments ---------------------------------------------------------------------------------------------
+    static final String[] INSTRUMENTS = {"kick_drum", "snare_drum", "hi_hat", "crash_cymbal", "synth_bass", "bass_guitar", "piano", "organ",
+        "bells", "strings", "harp", "flute", "brass", "synth_lead", "electric_guitar", "choir"};
+
+    /**
+     * An instrument's body, its mouth toward north: a slab (z 8..12) between two frames. The front frame leaves the mouth
+     * open (x 2..14, y 4..12, 8 deep), the back one the socket (x 2..14, y 2..14, 4 deep) with one 2x2 pin on its floor
+     * whose tip is at z 15. The front texture lies over the frame and the closed jaws alike; the sides lend their outer
+     * two pixels to the rim of the socket. Wall and pin strips: art/Textures.java instrumentMouth() and instrumentSocket().
+     */
+    static List<Box> instrumentBody() {
+        List<Box> boxes = new ArrayList<>();
+        Box slab = new Box(0, 0, 8, 16, 16, 12).auto("north", "#mouth").auto("south", "#socket");
+        // the mouth's frame; its inner faces darken from the opening to the back wall
+        Box top = new Box(0, 12, 0, 16, 16, 8).auto("north", "#front", "cull").uv("down", "#mouth", 14, 8, 16, 0);
+        Box bottom = new Box(0, 0, 0, 16, 4, 8).auto("north", "#front", "cull").uv("up", "#mouth", 14, 0, 16, 8);
+        Box west = new Box(0, 4, 0, 2, 12, 8).auto("north", "#front", "cull").uv("east", "#mouth", 8, 14, 0, 16);
+        Box east = new Box(14, 4, 0, 16, 12, 8).auto("north", "#front", "cull").uv("west", "#mouth", 0, 14, 8, 16);
+        // the socket's frame
+        Box backTop = new Box(0, 14, 12, 16, 16, 16).auto("south", "#side", "cull").uv("down", "#socket", 14, 2, 16, 6);
+        Box backBottom = new Box(0, 0, 12, 16, 2, 16).auto("south", "#side", "cull").uv("up", "#socket", 14, 6, 16, 2);
+        Box backWest = new Box(0, 2, 12, 2, 14, 16).auto("south", "#side", "cull").uv("east", "#socket", 12, 14, 16, 16);
+        Box backEast = new Box(14, 2, 12, 16, 14, 16).auto("south", "#side", "cull").uv("west", "#socket", 16, 14, 12, 16);
+        for (Box b : new Box[] {slab, top, bottom, west, east, backTop, backBottom, backWest, backEast}) {
+            if (b.y1 == 16) b.auto("up", "#top", "cull");
+            if (b.y0 == 0) b.auto("down", "#top", "cull");
+            if (b.x0 == 0) b.auto("west", "#side", "cull");
+            if (b.x1 == 16) b.auto("east", "#side", "cull");
+            boxes.add(b);
+        }
+        // the pin: its tip is painted on the floor under it, its sides are strips with the tip toward the opening
+        boxes.add(new Box(7, 7, 12, 9, 9, 15).auto("south", "#socket")
+                .uv("west", "#socket", 3, 14, 0, 16).uv("east", "#socket", 0, 14, 3, 16)
+                .uv("up", "#socket", 0, 3, 2, 0).uv("down", "#socket", 0, 0, 2, 3));
+        return boxes;
+    }
+
+    /**
+     * A jaw, closed: the upper one fills x 2..14, y 8..12, z 1..3, the lower one y 4..8. They stand one pixel behind the
+     * front, so the renderer can slide them apart: the upper jaw up to 3 pixels up, the lower one 3 down, into the solid
+     * frame above and below the mouth, which hides all of a jaw but its lip. No face is culled.
+     * Backs, teeth and edges: art/Textures.java instrumentJaw().
+     */
+    static Box jaw(boolean upper) {
+        Box b = new Box(2, upper ? 8 : 4, 1, 14, upper ? 12 : 8, 3).auto("north", "#front");
+        int v = upper ? 0 : 5;
+        b.face("south", "#jaw", 0, v).face("west", "#jaw", 12, v).uv("east", "#jaw", 14, v, 12, v + 4);
+        // the teeth are on the face that meets the other jaw, the other edge goes into the frame
+        if (upper) b.uv("down", "#jaw", 0, 12, 12, 10).uv("up", "#jaw", 0, 14, 12, 16);
+        else b.uv("up", "#jaw", 0, 12, 12, 14).uv("down", "#jaw", 0, 14, 12, 16);
+        return b;
+    }
+
+    static void instruments() throws Exception {
+        String block = "minecraft:block/block";
+        String[] shared = {"socket", tex("instrument_socket"), "mouth", tex("instrument_mouth")};
+        String[] jawTex = {"jaw", tex("instrument_jaw")};
+        List<Box> closed = new ArrayList<>(instrumentBody());
+        closed.add(jaw(true));
+        closed.add(jaw(false));
+        // the parents hold the boxes and the shared textures; an instrument's models only name its own textures
+        model("instrument", block, null, instrumentBody(), shared);
+        model("instrument_jaw_upper", block, null, List.of(jaw(true)), jawTex);
+        model("instrument_jaw_lower", block, null, List.of(jaw(false)), jawTex);
+        model("instrument_closed", block, null, closed, "socket", shared[1], "mouth", shared[3], "jaw", jawTex[1]); // the item
+        for (String id : INSTRUMENTS) {
+            String[] own = {"front", tex(id + "_front"), "side", tex(id + "_side"), "top", tex(id + "_top"), "particle", tex(id + "_side")};
+            model(id, tex("instrument"), null, List.of(), own);
+            for (String jaw : new String[] {"_jaw_upper", "_jaw_lower"}) {
+                model(id + jaw, tex("instrument" + jaw), null, List.of(), "front", own[1], "particle", own[7]);
+            }
+            StringBuilder item = new StringBuilder("{\n  \"parent\": \"" + tex("instrument_closed") + "\",\n  \"textures\": {");
+            for (int i = 0; i < own.length; i += 2) item.append(i > 0 ? ", " : "").append("\"" + own[i] + "\": \"" + own[i + 1] + "\"");
+            write(ASSETS + "models/item/" + id + ".json", item.append("}\n}").toString());
+            blockstate(id, FACING);
+        }
+    }
+
     public static void main(String[] a) throws Exception {
         contact();
         lamp();
@@ -457,6 +535,7 @@ public class Models {
         bigConnector();
         table();
         archive();
+        instruments();
         System.out.println("models written");
     }
 }

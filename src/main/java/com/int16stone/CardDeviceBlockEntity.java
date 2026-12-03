@@ -105,7 +105,9 @@ public abstract class CardDeviceBlockEntity extends BlockEntity implements MenuP
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
             if (amount <= 0 || card.isEmpty() || !released()) return ItemStack.EMPTY;
-            return simulate ? card.copy() : takeCard();
+            if (!simulate) return takeCard();
+            bake();
+            return card.copy();
         }
 
         @Override

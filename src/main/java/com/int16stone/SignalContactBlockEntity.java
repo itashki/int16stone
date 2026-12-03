@@ -3,6 +3,7 @@ package com.int16stone;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +21,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -54,13 +56,12 @@ public class SignalContactBlockEntity extends BlockEntity implements WireEnd.Hos
 
     /** The centre of the pad, in world space. */
     public Vec3 pad() {
-        return SableCompanion.INSTANCE.projectOutOfSubLevel(level, local(0.5));
+        return project(0.5);
     }
 
-    /** The pad's outward normal, in world space (a sub-level may be turned). */
-    public Vec3 normal() {
-        return SableCompanion.INSTANCE.projectOutOfSubLevel(level, local(1))
-                .subtract(SableCompanion.INSTANCE.projectOutOfSubLevel(level, local(0))).normalize();
+    /** The point {@code out} blocks from the block's centre along the facing, in world space. */
+    private Vec3 project(double out) {
+        return SableCompanion.INSTANCE.projectOutOfSubLevel(level, local(out));
     }
 
     private Vec3 local(double out) {
@@ -99,6 +100,15 @@ public class SignalContactBlockEntity extends BlockEntity implements WireEnd.Hos
         return s == null ? List.of() : List.copyOf(s);
     }
 
+    /**
+     * Drops an unloading level's contacts. The weak keys alone never free a level: each contact in the value set holds
+     * its level, and a client's block entities are not all removed when it leaves a world.
+     */
+    public static void forget(LevelAccessor level) {
+        LOADED.remove(level);
+        PAIRED_AT.remove(level);
+    }
+
     @Override
     public void onLoad() {
         super.onLoad();
@@ -130,20 +140,28 @@ public class SignalContactBlockEntity extends BlockEntity implements WireEnd.Hos
     }
 
     private static void pairAll(Level level) {
-        List<SignalContactBlockEntity> all = new ArrayList<>();
-        for (SignalContactBlockEntity c : loaded(level)) if (!c.isRemoved() && !c.ends.get(0).isShadow()) all.add(c);
+        List<SignalContactBlockEntity> loaded = loaded(level);
+        List<SignalContactBlockEntity> all = new ArrayList<>(loaded.size());
+        Map<BlockPos, Integer> index = new HashMap<>();
+        for (SignalContactBlockEntity c : loaded) {
+            if (c.isRemoved() || c.ends.get(0).isShadow()) {
+                c.setPartner(null); // a contact that lost its slot (removed, shadow) drops its partner too
+                continue;
+            }
+            index.put(c.worldPosition, all.size());
+            all.add(c);
+        }
         List<ContactPairing.Pad> pads = new ArrayList<>(all.size());
         int[] was = new int[all.size()];
         for (int i = 0; i < all.size(); i++) {
             SignalContactBlockEntity c = all.get(i);
-            Vec3 p = c.pad(), n = c.normal();
+            Vec3 inner = c.project(0), outer = c.project(1); // a sub-level moves rigidly, so the pad is halfway between
+            Vec3 p = inner.add(outer).scale(0.5), n = outer.subtract(inner).normalize();
             pads.add(new ContactPairing.Pad(p.x, p.y, p.z, n.x, n.y, n.z));
-            was[i] = -1;
-            for (int j = 0; c.partner != null && j < all.size(); j++) if (all.get(j).worldPosition.equals(c.partner)) was[i] = j;
+            Integer j = c.partner == null ? null : index.get(c.partner);
+            was[i] = j == null ? -1 : j;
         }
         int[] now = ContactPairing.pair(pads, was);
-        // contacts that lost their slot in `all` (removed, shadow) drop their partner too
-        for (SignalContactBlockEntity c : loaded(level)) if (!all.contains(c)) c.setPartner(null);
         for (int i = 0; i < all.size(); i++) all.get(i).setPartner(now[i] < 0 ? null : all.get(now[i]).worldPosition);
     }
 

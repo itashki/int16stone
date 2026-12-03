@@ -269,7 +269,7 @@ public class SignalCircuitBlockEntity extends BlockEntity implements MenuProvide
 
     /** {@code name} as a circuit keeps it: one line, trimmed, at most {@link Circuit#MAX_NAME} chars. */
     public static String cleanName(String name) {
-        name = name.replaceAll("[\\p{Cntrl}]", " ").strip();
+        name = name.replaceAll("[\\p{Cntrl}]", " ").replace("\u00a7", "").strip(); // no control characters or format codes
         return name.length() > Circuit.MAX_NAME ? name.substring(0, Circuit.MAX_NAME).strip() : name;
     }
 

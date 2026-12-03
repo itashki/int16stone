@@ -64,4 +64,12 @@ class ContactPairingTest {
         int[] got = ContactPairing.pair(List.of(east(0), west(0.3), west(0.1)), none(3));
         assertArrayEquals(new int[] {2, -1, 0}, got);
     }
+
+    @Test
+    void padsAcrossACellBorderStillPair() {
+        // 0.49 and 0.51 sit in different BREAK-sized cells; a held pair at 0.45 apart spans two
+        assertArrayEquals(new int[] {1, 0}, ContactPairing.pair(List.of(east(0.49), west(0.51)), none(2)));
+        assertArrayEquals(new int[] {1, 0}, ContactPairing.pair(List.of(east(-0.2), west(0.25)), new int[] {1, 0}));
+        assertArrayEquals(new int[] {-1, -1}, ContactPairing.pair(List.of(east(-1e6), west(1e6)), none(2)));
+    }
 }

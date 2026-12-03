@@ -79,8 +79,10 @@ public class PunchCardItem extends Item {
 
     /** Names {@code stack} {@code name}; a blank name removes it. */
     public static void setName(ItemStack stack, String name) {
-        if (name.isBlank()) stack.remove(DataComponents.CUSTOM_NAME);
-        else stack.set(DataComponents.CUSTOM_NAME, Component.literal(name.strip()));
+        name = net.minecraft.util.StringUtil.filterText(name).strip(); // no format codes or control characters, as at an anvil
+        if (name.length() > MAX_NAME) name = name.substring(0, MAX_NAME).strip();
+        if (name.isEmpty()) stack.remove(DataComponents.CUSTOM_NAME);
+        else stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
     }
 
     /**

@@ -75,10 +75,13 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
     /** Takes each design the server sends (the first one makes the editor live): drops a drag or wire in progress, keeps the selection if its node survives. */
     @Override
     protected void containerTick() {
-        if (menu.design == null || menu.design == applied) {
-            if (unsent) send();
-            return;
-        }
+        ticks++;
+        if (menu.design != null && menu.design != applied) apply();
+        // a typed name goes once the player pauses or leaves the box, not with every key
+        if (nameDirty && (!nameBox.isFocused() || ticks - nameEditedAt >= NAME_DELAY)) send(); else if (unsent) send();
+    }
+
+    private void apply() {
         unsent = false; // the server's design replaces the local one
         int selId = sel >= 0 && sel < design.nodes.size() ? design.nodes.get(sel).id : -1;
         applied = menu.design;
@@ -87,7 +90,14 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         wireStart = null;
         paletteDrag = -1;
         sel = -1;
-        if (!design.name.equals(nameBox.getValue().strip())) {
+        if (nameDirty || ticks - nameEditedAt < NAME_HOLD) {
+            // the player is typing: the box wins over a name the server echoes back late, and goes up if it differs
+            String typed = SignalCircuitBlockEntity.cleanName(nameBox.getValue());
+            if (!typed.equals(design.name)) {
+                design.name = typed;
+                nameDirty = true;
+            }
+        } else if (!design.name.equals(nameBox.getValue().strip())) {
             loading = true;
             nameBox.setValue(design.name);
             loading = false;
@@ -96,21 +106,39 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         updateBoxes();
     }
 
+    /** Ticks a typed name waits for the next key before it is sent. */
+    private static final int NAME_DELAY = 10;
+    /** Ticks after the last key in which the box still wins over a name the server echoes. */
+    private static final int NAME_HOLD = 40;
+    private int ticks, nameEditedAt = -NAME_HOLD;
+    private boolean nameDirty; // the name box changed since the design was last sent
+
     private boolean unsent; // an edit held back by the upload limit; it goes with the next one, or once there is room
 
     /** Posts the whole local design to the server, now or as soon as the upload limit ({@link com.int16stone.Uploads}) has room. */
     protected void send() {
         if (applied == null) return;
+        nameDirty = false; // the design carries the typed name
         net.minecraft.nbt.CompoundTag tag = SignalCircuitBlockEntity.write(design);
         unsent = com.int16stone.Uploads.hold(com.int16stone.Uploads.wireBytes(tag)) > 0;
         if (!unsent) PacketDistributor.sendToServer(new CircuitEditPayload(menu.pos, tag));
     }
 
+    /** Sends the last edit if it was held back (by the upload limit or a name still being typed): the server's own limit has the final word. */
+    private void flush() {
+        if ((unsent || nameDirty) && applied != null) PacketDistributor.sendToServer(new CircuitEditPayload(menu.pos, SignalCircuitBlockEntity.write(design)));
+        unsent = nameDirty = false;
+    }
+
+    @Override
+    public void onClose() {
+        flush(); // before the close packet: the server takes edits only while the menu is open
+        super.onClose();
+    }
+
     @Override
     public void removed() {
-        // the last edit, if it was held back: the server's own limit has the final word
-        if (unsent && applied != null) PacketDistributor.sendToServer(new CircuitEditPayload(menu.pos, SignalCircuitBlockEntity.write(design)));
-        unsent = false;
+        flush();
         super.removed();
     }
 
@@ -134,7 +162,8 @@ public class SignalCircuitScreen extends AbstractContainerScreen<SignalCircuitMe
         nameBox.setResponder(s -> {
             if (loading) return;
             design.name = SignalCircuitBlockEntity.cleanName(s);
-            send();
+            nameDirty = true;
+            nameEditedAt = ticks;
         });
         addRenderableWidget(nameBox);
         setTab(sidesTab);

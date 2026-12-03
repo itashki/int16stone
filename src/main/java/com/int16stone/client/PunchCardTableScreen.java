@@ -28,6 +28,7 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
     private CardSignals loaded; // what the held card held when the list was last loaded from it
     private String loadedName = ""; // and its name then
     private boolean dirty, dragging;
+    private int pending; // ticks left to wait, after a save, for the held card to show what was saved
     private int selected = -1, scroll;
     private Component status = Component.empty();
     private int statusColor = 0xFFFFFF;
@@ -58,10 +59,11 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
         delete = addRenderableWidget(Button.builder(text("delete"), b -> delete()).bounds(leftPos + 8, y + 22, 58, 20).build());
         clear = addRenderableWidget(Button.builder(text("clear"), b -> clear()).bounds(leftPos + 70, y + 22, 58, 20).build());
         save = addRenderableWidget(Button.builder(text("save"), b -> save()).bounds(leftPos + 132, y + 22, 60, 20).build());
+        String typed = name == null ? loadedName : name.getValue(); // a resize keeps an unsaved name
         name = new EditBox(font, leftPos + 8, y + 46, 184, 16, text("name"));
         name.setMaxLength(PunchCardItem.MAX_NAME);
         name.setHint(text("name").withColor(0x888888));
-        name.setValue(loadedName);
+        name.setValue(typed);
         name.setResponder(s -> {
             if (!s.equals(loadedName)) {
                 dirty = true;
@@ -160,7 +162,8 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
         PacketDistributor.sendToServer(new CardUploadPayload(card, java.util.Optional.of(name.getValue())));
         dirty = false;
         loaded = card;
-        loadedName = name.getValue().strip(); // the held card catches up when the server has written it; until then keep the list
+        loadedName = net.minecraft.util.StringUtil.filterText(name.getValue()).strip(); // as the server names the card
+        pending = 40; // the held card catches up when the server has written it; until then keep the list and name
         say(text("saved", rows()), 0xFFFFFF);
     }
 
@@ -184,11 +187,12 @@ public class PunchCardTableScreen extends AbstractContainerScreen<HeldCardMenu> 
         var held = minecraft.player.getMainHandItem();
         boolean card = held.getItem() instanceof PunchCardItem;
         CardSignals now = card ? PunchCardItem.signals(held) : null;
-        if (!dirty && card && !PunchCardItem.name(held).equals(loadedName)) {
+        if (pending > 0) pending = card && now.equals(loaded) && PunchCardItem.name(held).equals(loadedName) ? 0 : pending - 1;
+        if (!dirty && pending == 0 && card && !PunchCardItem.name(held).equals(loadedName)) {
             loadedName = PunchCardItem.name(held);
             name.setValue(loadedName);
         }
-        if (!dirty && card && (!now.equals(loaded) || width != PunchCardItem.width(held))) {
+        if (!dirty && pending == 0 && card && (!now.equals(loaded) || width != PunchCardItem.width(held))) {
             width = PunchCardItem.width(held);
             values.clear();
             values.addElements(0, now.values(), 0, now.size() - now.size() % width); // whole steps only

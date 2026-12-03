@@ -2,7 +2,10 @@ package com.int16stone;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Which Signal Contacts touch: pure, unit-tested. A pad is its centre and outward normal in world space. Two pads pair
@@ -34,19 +37,31 @@ public final class ContactPairing {
      */
     public static int[] pair(List<Pad> pads, int[] was) {
         int n = pads.size();
+        // pads bucketed in BREAK-sized cells: only pads in neighbouring cells can be close enough to pair
+        Map<Long, List<Integer>> cells = new HashMap<>();
+        for (int i = 0; i < n; i++) {
+            Pad a = pads.get(i);
+            cells.computeIfAbsent(cell(cx(a.x), cx(a.y), cx(a.z)), k -> new ArrayList<>(2)).add(i);
+        }
         List<double[]> cands = new ArrayList<>(); // {d2, i, j}
         for (int i = 0; i < n; i++) {
             Pad a = pads.get(i);
-            for (int j = i + 1; j < n; j++) {
-                Pad b = pads.get(j);
-                if (a.nx * b.nx + a.ny * b.ny + a.nz * b.nz > -MAX_ANGLE_COS) continue;
-                double dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
-                double d2 = dx * dx + dy * dy + dz * dz;
-                double max = was[i] == j && was[j] == i ? BREAK : JOIN;
-                if (d2 <= max * max) cands.add(new double[] {d2, i, j});
+            int x = cx(a.x), y = cx(a.y), z = cx(a.z);
+            for (int ox = -1; ox <= 1; ox++) for (int oy = -1; oy <= 1; oy++) for (int oz = -1; oz <= 1; oz++) {
+                List<Integer> near = cells.get(cell(x + ox, y + oy, z + oz));
+                if (near == null) continue;
+                for (int j : near) {
+                    if (j <= i) continue;
+                    Pad b = pads.get(j);
+                    if (a.nx * b.nx + a.ny * b.ny + a.nz * b.nz > -MAX_ANGLE_COS) continue;
+                    double dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+                    double d2 = dx * dx + dy * dy + dz * dz;
+                    double max = was[i] == j && was[j] == i ? BREAK : JOIN;
+                    if (d2 <= max * max) cands.add(new double[] {d2, i, j});
+                }
             }
         }
-        cands.sort((p, q) -> Double.compare(p[0], q[0]));
+        cands.sort(Comparator.<double[]>comparingDouble(c -> c[0]).thenComparingDouble(c -> c[1]).thenComparingDouble(c -> c[2]));
         int[] out = new int[n];
         Arrays.fill(out, -1);
         for (double[] c : cands) {
@@ -57,5 +72,13 @@ public final class ContactPairing {
             }
         }
         return out;
+    }
+
+    private static int cx(double v) {
+        return (int) Math.floor(v / BREAK);
+    }
+
+    private static long cell(int x, int y, int z) {
+        return ((long) x & 0x1FFFFF) << 42 | ((long) y & 0x1FFFFF) << 21 | (long) z & 0x1FFFFF;
     }
 }

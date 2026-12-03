@@ -1,0 +1,7 @@
+- **16 instruments**: Kick Drum, Snare Drum, Hi-Hat, Crash Cymbal, Synth Bass, Bass Guitar, Piano, Organ, Bells, Strings, Harp, Flute, Brass, Synth Lead, Electric Guitar and Choir. Each one plays the note signal on its back pin (pitch, volume and more, listed in its tooltip). The sound is synthesised live. Cut them from an **Instrument Casing** on a stonecutter.
+- **Signal Bit Merger**: joins 16 channels into one value. Bit k is set when channel k carries a signal.
+- **Signal Contact** (with Sable): passes every channel to a contact facing it, for docking ships.
+- Punch Tapes can be dyed.
+- Reworked recipes.
+- Five new advancements.
+- Russian translation of everything new.

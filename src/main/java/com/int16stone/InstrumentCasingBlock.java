@@ -33,9 +33,4 @@ public class InstrumentCasingBlock extends InstrumentBlock {
             InteractionHand hand, BlockHitResult hit) {
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
-
-    @Override
-    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
-        return false;
-    }
 }

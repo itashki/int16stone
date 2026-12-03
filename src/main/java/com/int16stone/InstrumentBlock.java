@@ -96,13 +96,6 @@ public class InstrumentBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
-        // the note's high byte and low byte (see InstrumentBlockEntity.send)
-        if (level.isClientSide) sink.note(level, pos, instrument, (id & 0xff) << 8 | param & 0xff);
-        return true; // the server sends it on to the clients nearby
-    }
-
-    @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
     }

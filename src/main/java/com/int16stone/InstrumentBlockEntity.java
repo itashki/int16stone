@@ -8,14 +8,17 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * An instrument block's pin: it reads one channel (or the biggest, -1) and sends every change of the note signal to
- * nearby clients as a block event, which they play ({@link InstrumentBlock#triggerEvent}). It reads on
+ * the clients that have the block loaded ({@link InstrumentNotePayload}), which play it. It reads on
  * {@link SignalClock}'s sample ticks; a note with the late bit goes out one game tick later. The server plays nothing for
  * the value the pin has when the block loads; instead a client that loads the block starts the note held there (from
  * the update tag), so a held note sounds again after a reload or when a player comes near.
@@ -126,10 +129,10 @@ public class InstrumentBlockEntity extends BlockEntity implements PostHost {
 
     private void send(int signal) {
         // the casing has a pin but plays nothing
-        if (level == null || !(getBlockState().getBlock() instanceof InstrumentBlock b) || b.instrument == null) return;
-        // a block event's two numbers travel as one byte each: the high byte and the low byte; no signal goes out as 0, silence
+        if (!(level instanceof ServerLevel server) || !(getBlockState().getBlock() instanceof InstrumentBlock b) || b.instrument == null) return;
+        // no signal goes out as 0, silence
         int v = signal == SignalNetwork.NONE ? 0 : signal & 0xffff;
-        level.blockEvent(worldPosition, getBlockState().getBlock(), v >> 8, v & 0xff);
+        PacketDistributor.sendToPlayersTrackingChunk(server, new ChunkPos(worldPosition), new InstrumentNotePayload(worldPosition, v));
     }
 
     @Override

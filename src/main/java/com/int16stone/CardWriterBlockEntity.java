@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -62,6 +63,13 @@ public class CardWriterBlockEntity extends CardDeviceBlockEntity {
         if (!dirty || card.isEmpty()) return;
         PunchCardItem.set(card, CardSignals.of(rec.values()));
         dirty = false;
+    }
+
+    @Override
+    protected ItemStack baked() {
+        ItemStack out = card.copy();
+        if (dirty && !out.isEmpty()) PunchCardItem.set(out, CardSignals.of(rec.values()));
+        return out;
     }
 
     /** Whether another step no longer fits. */

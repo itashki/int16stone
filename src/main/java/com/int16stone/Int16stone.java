@@ -316,6 +316,7 @@ public final class Int16stone {
         MENUS.register(bus);
         bus.addListener(CircuitEditPayload::register);
         bus.addListener(CircuitLivePayload::register);
+        bus.addListener(InstrumentNotePayload::register);
         bus.addListener(CircuitDesignPayload::register);
         bus.addListener(BlueprintUploadPayload::register);
         bus.addListener(CardUploadPayload::register);

@@ -4,6 +4,7 @@ import com.int16stone.Instrument;
 import com.int16stone.InstrumentBlockEntity;
 import com.int16stone.Synth;
 import com.mojang.logging.LogUtils;
+import dev.ryanhcode.sable.companion.SableCompanion;
 import java.nio.ShortBuffer;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -80,8 +81,11 @@ public final class MusicOutput {
 
     /** The source's gain toward each ear, from where the camera is and looks. */
     private static void aim(Synth.Source s, BlockPos pos) {
-        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        Vec3 to = Vec3.atCenterOf(pos).subtract(camera.getPosition());
+        Minecraft mc = Minecraft.getInstance();
+        Camera camera = mc.gameRenderer.getMainCamera();
+        // a block on a Sable ship sits in a plot far away; where the ship is now is where it sounds
+        Vec3 at = mc.level == null ? Vec3.atCenterOf(pos) : SableCompanion.INSTANCE.projectOutOfSubLevel(mc.level, Vec3.atCenterOf(pos));
+        Vec3 to = at.subtract(camera.getPosition());
         double d = to.length();
         float att = (float) Math.max(0, 1 - d / RANGE);
         Vector3f left = camera.getLeftVector();

@@ -80,6 +80,11 @@ public abstract class CardDeviceBlockEntity extends BlockEntity implements MenuP
     protected void bake() {
     }
 
+    /** A copy of the card as {@link #bake()} would leave it, without changing the device. */
+    protected ItemStack baked() {
+        return card.copy();
+    }
+
     /** Whether automation may take the card out now: the device is done with it. */
     protected abstract boolean released();
 
@@ -105,9 +110,7 @@ public abstract class CardDeviceBlockEntity extends BlockEntity implements MenuP
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
             if (amount <= 0 || card.isEmpty() || !released()) return ItemStack.EMPTY;
-            if (!simulate) return takeCard();
-            bake();
-            return card.copy();
+            return simulate ? baked() : takeCard();
         }
 
         @Override

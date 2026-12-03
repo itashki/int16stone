@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:story/root",
+  "display": {
+    "icon": {
+      "id": "int16stone:signal_bit_merge"
+    },
+    "title": {
+      "translate": "advancements.int16stone.rebuild.title"
+    },
+    "description": {
+      "translate": "advancements.int16stone.rebuild.description"
+    }
+  },
+  "criteria": {
+    "has_bit_merger": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "int16stone:signal_bit_merge"
+          }
+        ]
+      }
+    }
+  }
+}

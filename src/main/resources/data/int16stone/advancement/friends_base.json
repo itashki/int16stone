@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:story/root",
+  "display": {
+    "icon": {
+      "id": "int16stone:kick_drum"
+    },
+    "title": {
+      "translate": "advancements.int16stone.friends_base.title"
+    },
+    "description": {
+      "translate": "advancements.int16stone.friends_base.description"
+    }
+  },
+  "criteria": {
+    "has_instrument": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#int16stone:instruments"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:story/root",
+  "display": {
+    "icon": {
+      "id": "int16stone:signal_bit_split"
+    },
+    "title": {
+      "translate": "advancements.int16stone.to_bits.title"
+    },
+    "description": {
+      "translate": "advancements.int16stone.to_bits.description"
+    }
+  },
+  "criteria": {
+    "has_bit_splitter": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "int16stone:signal_bit_split"
+          }
+        ]
+      }
+    }
+  }
+}

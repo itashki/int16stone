@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:story/root",
+  "display": {
+    "icon": {
+      "id": "int16stone:punch_card_archive"
+    },
+    "title": {
+      "translate": "advancements.int16stone.archives.title"
+    },
+    "description": {
+      "translate": "advancements.int16stone.archives.description"
+    }
+  },
+  "criteria": {
+    "has_archive": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "int16stone:punch_card_archive"
+          }
+        ]
+      }
+    }
+  }
+}
